@@ -163,6 +163,39 @@ def sentry():
     rows = sorted(d.get("data", []), key=lambda r: -float(r.get("ps_cum") or -99))[:15]
     return [[r.get("des"), r.get("fullname"), float(r.get("ip") or 0), float(r.get("ps_cum") or -99), int(r.get("ts_max") or 0), r.get("range"), float(r.get("diameter") or 0), r.get("n_imp"), r.get("last_obs")] for r in rows]
 
+def gflights():
+    """Every airborne aircraft OpenSky can see, worldwide (anonymous API, a few credits per call)."""
+    d = get("https://opensky-network.org/api/states/all", 60)
+    out = []
+    for st in d.get("states") or []:
+        lon, lat, alt, ground, vel, trk = st[5], st[6], st[7] if st[7] is not None else st[13], st[8], st[9], st[10]
+        if lon is None or lat is None or ground:
+            continue
+        out.append([(st[1] or "").strip(), round(lat, 3), round(lon, 3), int(alt or 0), int(vel or 0), int(trk or 0)])
+    out.sort(key=lambda a: -a[3])
+    return {"t": d.get("time"), "ac": out[:9000], "n": len(out)}
+
+def fires():
+    """NASA FIRMS VIIRS (NOAA-20) active fires, last 24 h, merged to 0.1 degree cells."""
+    req = urllib.request.Request("https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_Global_24h.csv", headers=UA)
+    txt = urllib.request.urlopen(req, timeout=90).read().decode()
+    cells = {}
+    for i, line in enumerate(txt.splitlines()):
+        if i == 0 or not line:
+            continue
+        f = line.split(",")
+        try:
+            la, lo, conf, frp = float(f[0]), float(f[1]), f[8], float(f[11] or 0)
+        except (ValueError, IndexError):
+            continue
+        if conf == "low":
+            continue
+        k = (round(la, 1), round(lo, 1))
+        c = cells.setdefault(k, [0.0, 0])
+        c[0] += frp; c[1] += 1
+    rows = sorted(([k[0], k[1], round(v[0]), v[1]] for k, v in cells.items()), key=lambda r: -r[2])
+    return rows[:7000]
+
 def cycle():
     d = get("https://services.swpc.noaa.gov/json/solar-cycle/observed-solar-cycle-indices.json", 40)
     return [[r["time-tag"], r.get("ssn")] for r in d if r.get("ssn") is not None]
@@ -194,9 +227,9 @@ def run():
     data = {"made": int(time.time()), "loc": [LAT, LON], "stamps": old.get("stamps", {})}
     for name, fn in [("space", swpc), ("sats", sats), ("flights", flights), ("quakes", quakes), ("eonet", eonet),
                      ("marine", marine), ("ships", ships), ("sky", sky), ("donki", donki), ("xray", xray),
-                     ("launches", launches), ("neo", neo), ("sentry", sentry), ("cycle", cycle), ("gmarine", gmarine), ("gweather", gweather), ("today", gibs_today)]:
+                     ("launches", launches), ("neo", neo), ("sentry", sentry), ("cycle", cycle), ("gmarine", gmarine), ("gweather", gweather), ("gflights", gflights), ("fires", fires), ("today", gibs_today)]:
         # Slow-changing feeds are kept for a few hours (CelesTrak asks for no more than one download every two hours)
-        slow = {"sats": 6, "today": 6, "cycle": 24, "launches": 3, "neo": 12, "sentry": 12, "donki": 2, "gmarine": 1, "gweather": 1}
+        slow = {"sats": 6, "today": 6, "cycle": 24, "launches": 3, "neo": 12, "sentry": 12, "donki": 2, "gmarine": 1, "gweather": 1, "gflights": 0, "fires": 2}
         if name in slow and old.get(name) and time.time() - data["stamps"].get(name, 0) < slow[name] * 3600:
             data[name] = old[name]; print(f"  keep {name:<10} (fetched {int((time.time()-data['stamps'].get(name,0))/60)} min ago)"); continue
         v = safe(name, fn)
