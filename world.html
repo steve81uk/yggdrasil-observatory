@@ -66,7 +66,7 @@ body.clean .hud,body.clean .lbl,body.clean .skbar{visibility:hidden}
 <style>.cc{margin-top:12px}.cc .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.cc button{min-width:44px;min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.12);cursor:pointer;background:rgba(11,16,25,.6);font-size:13px;padding:0 10px}.cc button[aria-pressed=true]{border-color:#fff}</style>
 <div id="joy"><i></i></div><div id="walkto"></div>
 <div id="tb" role="group" aria-label="Touch controls"><button id="bsky" type="button" aria-pressed="false" aria-label="Sky mode: point your phone at the sky">✦</button><button id="bphoto" type="button" aria-label="Photo">◎</button><button id="bjump" type="button" aria-label="Jump">⤒</button><button id="act" type="button" aria-label="Enter the nearest place">E</button></div>
-<div id="hint">One thumb: walk · right thumb: look · pinch: zoom · tap the ground: walk there · shake: a raven's hint</div>
+<div id="hint">Hold the ground: sprint there · hold yourself: howl · hold jump: big leap · One thumb: walk · right thumb: look · pinch: zoom · tap the ground: walk there · shake: a raven's hint</div>
 <div class="card" id="skyhud" data-keep><b id="skyhead">Sky mode</b><div class="mut" id="skytxt" style="margin-top:2px">Point your phone at the sky.</div><div style="display:flex;gap:8px;justify-content:center;margin-top:8px"><button class="btn" id="skyx" type="button" style="min-height:36px">Back to walking</button></div></div>
 <div id="slbs"></div>
 <div id="photo"><div class="card" style="text-align:center"><img id="shot" alt="Your photo of Midgard" style="max-width:80vw;max-height:60vh;border-radius:12px;display:block"><div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><a class="btn" id="dl" download="midgard.png">Download</a><button class="btn" id="px" type="button">Back</button></div></div></div>
@@ -263,27 +263,33 @@ cv.addEventListener("pointerdown",e=>{e.preventDefault();cv.setPointerCapture&&c
   if(isTouch(e)&&!joy&&(CTL.lefty?e.clientX>innerWidth*.55:e.clientX<innerWidth*.45)){joy={id:e.pointerId,cx:e.clientX,cy:e.clientY,x:0,y:0};J.style.left=e.clientX+"px";J.style.top=e.clientY+"px";J.style.display="block";Ji.style.transform="";autoT=null;return}
   const others=[...PTR.keys()].filter(id=>id!==e.pointerId&&(!joy||id!==joy.id));
   if(others.length===1){const a=PTR.get(others[0]),b=PTR.get(e.pointerId);pinch={a:others[0],b:e.pointerId,d:Math.hypot(a.x-b.x,a.y-b.y),dist};look=null;return}
-  look={id:e.pointerId,x:e.clientX,y:e.clientY,yo:yawOff,p:pitch}},{passive:false});
+  look={id:e.pointerId,x:e.clientX,y:e.clientY,yo:yawOff,p:pitch};clearTimeout(holdT);const hx=e.clientX,hy=e.clientY,hid=e.pointerId;holdT=setTimeout(()=>{const P=PTR.get(hid);if(look&&look.id===hid&&P&&Math.hypot(P.x-hx,P.y-hy)<10){look.held=1;holdAction(hx,hy)}},500)},{passive:false});
 cv.addEventListener("pointermove",e=>{const P=PTR.get(e.pointerId);if(!P)return;P.x=e.clientX;P.y=e.clientY;
   if(joy&&e.pointerId===joy.id){let x=(e.clientX-joy.cx)/52,y=(e.clientY-joy.cy)/52;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}Ji.style.transform=`translate(${x*38}px,${y*38}px)`;const mm=Math.min(1,m),dz=.12,k=mm<dz?0:(mm-dz)/(1-dz)/(mm||1);joy.x=x*k;joy.y=y*k;return}
   if(pinch&&(e.pointerId===pinch.a||e.pointerId===pinch.b)){const a=PTR.get(pinch.a),b=PTR.get(pinch.b);if(a&&b){const d=Math.hypot(a.x-b.x,a.y-b.y);dist=Math.max(3,Math.min(40,pinch.dist*pinch.d/Math.max(20,d)))}return}
   if(look&&e.pointerId===look.id){const k=(isTouch(e)?1.4:1)*CTL.sens,iv=CTL.inv?-1:1;if(SKY.on){SKY.yaw=look.yo-(e.clientX-look.x)*.005;SKY.pitch=Math.max(-.2,Math.min(1.55,look.p+(e.clientY-look.y)*.005*CTL.sens*(CTL.inv?-1:1)))}else{yawOff=look.yo-(e.clientX-look.x)*.006*k;pitch=Math.max(.05,Math.min(1.35,look.p+(e.clientY-look.y)*.004*k*iv))}}});
-function endPtr(e){const P=PTR.get(e.pointerId);PTR.delete(e.pointerId);
+function endPtr(e){const P=PTR.get(e.pointerId);PTR.delete(e.pointerId);clearTimeout(holdT);
   if(joy&&e.pointerId===joy.id){joy=null;J.style.display="none";return}
   if(pinch&&(e.pointerId===pinch.a||e.pointerId===pinch.b)){pinch=null;return}
-  if(look&&e.pointerId===look.id){look=null;if(e.type==="pointerup"&&P&&Math.hypot(P.x-P.x0,P.y-P.y0)<10&&performance.now()-P.t0<350&&!SKY.on)tapWalk(e.clientX,e.clientY)}}
+  if(look&&e.pointerId===look.id){const wasHeld=look.held;look=null;if(!wasHeld&&e.type==="pointerup"&&P&&Math.hypot(P.x-P.x0,P.y-P.y0)<10&&performance.now()-P.t0<350&&!SKY.on)tapWalk(e.clientX,e.clientY)}}
 ["pointerup","pointercancel","lostpointercapture"].forEach(t=>cv.addEventListener(t,endPtr));
 addEventListener("blur",()=>{PTR.clear();joy=null;look=null;pinch=null;J.style.display="none";for(const k in keys)keys[k]=false});
 cv.addEventListener("contextmenu",e=>e.preventDefault());
+/* press and hold: on the ground, sprint there; on yourself, the companion howls and the raven gives a hint */
+let holdT=null;
+function holdAction(x,y){const r=cv.getBoundingClientRect(),v=new THREE.Vector2((x-r.left)/r.width*2-1,-((y-r.top)/r.height)*2+1);tapRay.setFromCamera(v,cam);
+  if(tapRay.intersectObject(hero,true).length||tapRay.intersectObject(pup,true).length){if(alt<=.01)vy=5;SK.sfx("chime",{i:2});SK.toast(CFG.pet==="none"?"You stretch and look around.":`Your ${CFG.pet} ${CFG.pet==="raven"?"caws":CFG.pet==="fox"?"yips":"howls"} at the sky.`,1800);setTimeout(hint,700);return}
+  const h=tapRay.intersectObject(planet,false)[0];if(!h)return;const u=h.point.clone().normalize();if(gnd(u)<R+.12)return;autoT=u;autoT.run=true;SK.sfx("pop");$("walkto").style.borderColor="#ffd35c"}
 /* tap the ground (or a building) to walk there */
 const tapRay=new THREE.Raycaster();
 function tapWalk(x,y){const r=cv.getBoundingClientRect(),v=new THREE.Vector2((x-r.left)/r.width*2-1,-((y-r.top)/r.height)*2+1);tapRay.setFromCamera(v,cam);
   const h=tapRay.intersectObject(planet,false)[0];if(!h)return;const u=h.point.clone().normalize();if(gnd(u)<R+.12){SK.toast("That's sea. Wanderers don't swim (yet).",1800);return}
-  autoT=u;SK.buzz(12)}
+  autoT=u;SK.buzz(12);$("walkto").style.borderColor=""}
 $("act").onclick=()=>enter();
 $("bset").onclick=()=>{const o=$("setp").style.display==="none";$("setp").style.display=o?"block":"none";$("bset").setAttribute("aria-expanded",o)};
 $("sens").value=CTL.sens;$("inv").checked=CTL.inv;$("lefty").checked=CTL.lefty;$("nobuzz").checked=CTL.nobuzz;ctlSave();
-$("sens").oninput=()=>{CTL.sens=+$("sens").value;ctlSave()};["inv","lefty","nobuzz"].forEach(k=>$(k).onchange=()=>{CTL[k]=$(k).checked;ctlSave()});$("bjump").onclick=()=>{if(alt<=.01){vy=7;SK.buzz(15);SK.sfx("jump")}};$("bphoto").onclick=()=>photo();
+$("sens").oninput=()=>{CTL.sens=+$("sens").value;ctlSave()};["inv","lefty","nobuzz"].forEach(k=>$(k).onchange=()=>{CTL[k]=$(k).checked;ctlSave()});/* hold the jump button to charge a higher leap */
+{let j0=0;$("bjump").addEventListener("pointerdown",e=>{e.preventDefault();j0=performance.now();$("bjump").style.transform="scale(.9)"});$("bjump").addEventListener("pointerup",()=>{$("bjump").style.transform="";if(alt<=.01){const c=Math.min(1,(performance.now()-j0)/900);vy=7+c*9;SK.buzz(15+c*30);SK.sfx("jump")}})}$("bphoto").onclick=()=>photo();
 let near=null;const ray=new THREE.Raycaster();
 function enter(){if(near){SK.buzz([20,40,20]);SK.go?SK.go(near.h):location.href=near.h}}
 /* ---------- sky mode: stand still, look up, see the real sky over you ----------
@@ -338,7 +344,7 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;
     if(autoT.best===undefined||dd<autoT.best-.05){autoT.best=dd;autoT.tb=now}if(dd<1.2||now-autoT.tb>1800){if(dd>=1.2)SK.toast("Something's in the way. Try another route.",1600);autoT=null}else{const left=new V3().crossVectors(up,fwd),a=Math.atan2(d.dot(left),d.dot(fwd));t=Math.max(-1,Math.min(1,a*2.5));if(Math.abs(a)<1.1)f=Math.min(1,dd/3+.35);else{f=0;autoT.tb=now}}}
   {const W=$("walkto");if(autoT){const p=autoT.clone().multiplyScalar(gnd(autoT)).project(cam),r=cv.getBoundingClientRect();if(p.z<1){W.style.display="block";W.style.left=r.left+(p.x+1)/2*r.width+"px";W.style.top=r.top+(1-p.y)/2*r.height+"px"}else W.style.display="none"}else W.style.display="none"}
   if(SKY.on){f=0;t=0}
-  const run=keys.shift?1.8:1;
+  const run=keys.shift||autoT&&autoT.run?1.9:1;
   if(t){fwd.applyAxisAngle(up,t*2.2*dt)}
   if(f){const ang=f*9*run*dt/R,axis=new V3().crossVectors(up,fwd).normalize();up.applyAxisAngle(axis,ang).normalize();fwd.applyAxisAngle(axis,ang)}
   fwd.sub(up.clone().multiplyScalar(fwd.dot(up))).normalize();speedNow+=(Math.abs(f)-speedNow)*Math.min(1,dt*8);

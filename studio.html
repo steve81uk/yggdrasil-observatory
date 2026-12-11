@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Film Studio · Yggdrasil</title>
+<title>Mission Rehearsal · Yggdrasil</title>
 <meta name="claude:search" content="Plan a short film shot by shot with real camera lenses, true sizes in metres and hard cuts, then watch it as a grey-box 3D animatic, record it as a video in your browser and export the shot list, colour key and a contact sheet. Free, no accounts, nothing uploaded.">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
@@ -45,8 +45,8 @@ pre.out{white-space:pre-wrap;font:12px "JetBrains Mono";background:rgba(5,7,13,.
 <div id="stage">
  <canvas id="c" aria-label="Grey-box animatic"></canvas>
  <div id="frame"><div id="burn"></div><div id="act"></div></div>
- <div class="hud sl card pe"><h1 style="font-size:24px">Film Studio</h1>
-  <p class="mut" style="margin:4px 0 0;font-size:13px">Write shots like a camera report. Watch them as a grey box at true scale. Nothing leaves your device.</p>
+ <div class="hud sl card pe"><h1 style="font-size:24px">Mission Rehearsal</h1>
+  <p class="mut" style="margin:4px 0 0;font-size:13px">Block out a launch, a fly-by or a sky event shot by shot, with real lenses and true sizes. Watch it as a grey box, render it, share it. Nothing leaves your device.</p>
   <div class="row2"><select id="preset" class="btn" aria-label="Example film"></select><button class="btn" id="addshot" type="button">+ Shot</button><button class="btn" id="fit" type="button">Fit to length</button></div>
   <div class="row2" style="align-items:center"><label class="mut" style="font-size:13px">Length <input id="len" type="number" min="2" max="120" step="1" style="width:64px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:#070b13;padding:0 6px"> s</label><span id="lenmsg" class="mut" style="font-size:12px"></span></div>
   <div id="shots"></div>
@@ -73,6 +73,18 @@ SK.nav("studio.html","#ffb547");
 const $=id=>document.getElementById(id),esc=SK.esc,V3=THREE.Vector3;
 /* ---------- example films (all sizes in metres, camera positions where a crew could stand) ---------- */
 const PRESETS={
+ launch:{name:"Rocket launch at dawn",len:12,
+  objs:[{n:"Rocket (Falcon 9 class)",k:"block",c:"#f2f2f2",h:70,w:3.7,d:3.7,p:[0,0,0],key:[[0,0],[3,0],[12,520]]},
+        {n:"Launch tower",k:"block",c:"#9aa3b2",h:90,w:8,d:8,p:[12,0,0]},
+        {n:"Engine fire",k:"fire",c:"#ff7a1a",h:12,p:[0,0,0],from:2.6,mv:[[0,0,0,0],[3,0,0,0],[12,0,520,0]]},
+        {n:"Exhaust cloud",k:"smoke",c:"#e8e2d8",h:60,p:[0,0,0],from:2.6},
+        {n:"Photographer at the press site",k:"person",c:"#ff8a3d",h:1.7,p:[300,0,4800]},
+        {n:"Water tower",k:"block",c:"#7d8593",h:40,w:10,d:10,p:[-60,0,30]}],
+  shots:[{d:2.5,lens:24,a:[40,1.2,260],at:[0,30,0],b:[40,1.2,260],bt:[0,30,0],what:"Remote camera 260 m from the pad, locked off. Vapour vents. Countdown."},
+         {d:2,lens:600,a:[300,1.6,4800],at:[0,20,0],b:[300,1.6,4800],bt:[0,40,0],what:"Press site, 4.8 km away, 600 mm: engines light, the clamps let go. Slow tilt up."},
+         {d:2.5,lens:400,a:[-2600,2,1500],at:[0,60,0],b:[-2600,2,1500],bt:[0,260,0],what:"Tracking camera on its mount, 3 km away: following the rocket off the tower."},
+         {d:2,lens:50,a:[300,1.5,4803],at:[300,1.5,4800],b:[300,1.5,4803],bt:[300,1.55,4800],what:"Reverse on the photographer: the light of the launch reaches her face before the sound does."},
+         {d:3,lens:135,a:[6000,180,8000],at:[0,250,0],b:[6000,180,8000],bt:[0,480,0],what:"Long wide from a drone 10 km out: tower, water tower and the climbing plume for scale."}]},
  serpent:{name:"Jörmungandr in the harbour",len:12,
   objs:[{n:"Woman on the quay",k:"person",c:"#ff8a3d",h:1.7,p:[0,0,0]},
         {n:"World Serpent",k:"serpent",c:"#d94a4a",h:300,p:[0,0,-900],key:[[0,-280],[4,-120],[9,0]]},
@@ -106,7 +118,7 @@ function load(id){F=JSON.parse(JSON.stringify(PRESETS[id]));F.id=id;build();pain
 try{const h=location.hash.slice(1);if(h.startsWith("f="))F=JSON.parse(decodeURIComponent(escape(atob(h.slice(2)))));else{const s=localStorage.getItem("ygg-studio");if(s)F=JSON.parse(s)}}catch(e){F=null}
 /* ---------- three.js grey box ---------- */
 const cv=$("c"),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer:coarse)").matches?1.25:1.75));
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ea4ad);scene.fog=new THREE.Fog(0x9ea4ad,1500,6000);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ea4ad);scene.fog=new THREE.Fog(0x9ea4ad,3000,18000);
 scene.add(new THREE.HemisphereLight(0xffffff,0x6b7078,.85));const dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(300,600,200);scene.add(dl);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(20000,20000),new THREE.MeshLambertMaterial({color:0x8a8f97}));ground.rotation.x=-Math.PI/2;scene.add(ground);
 const grid=new THREE.GridHelper(4000,400,0x6d727a,0x7b8088);grid.position.y=.02;scene.add(grid);
@@ -175,7 +187,7 @@ function paint(){$("len").value=F.len;const tot=total();$("lenmsg").innerHTML=Ma
   $("cant").innerHTML=cantList().map(x=>"· "+esc(x)).join("<br>");
   try{localStorage.setItem("ygg-studio",JSON.stringify(F))}catch(e){}}
 function cantList(){const out=[];for(const o of F.objs){if(o.k==="water")out.push(`${o.n}: surface, waves, reflections`);if(o.k==="spray")out.push(`${o.n}: white puffs mark where spray and foam go`);if(o.k==="smoke")out.push(`${o.n}: puffs mark the dust or smoke`);if(o.k==="fire")out.push(`${o.n}: orange discs mark the fire`)}
-  for(const o of F.objs){if(o.k==="person")out.push(`${o.n}: face, expression, clothes, hair`);if(o.k==="serpent"||o.k==="wolf")out.push(`${o.n}: skin or fur, eyes, mouth, how it moves`)}
+  for(const o of F.objs){if(o.k==="person")out.push(`${o.n}: face, expression, clothes, hair`);if(o.n.startsWith("Rocket"))out.push("The launch light and the delay before the sound arrives (about 14 s at 4.8 km)");if(o.k==="serpent"||o.k==="wolf")out.push(`${o.n}: skin or fur, eyes, mouth, how it moves`)}
   out.push("Light, weather, sky and colour grade","Any shadow falling across a face");return out}
 $("shots").addEventListener("change",e=>{const el=e.target,i=+el.dataset.i,k=el.dataset.k;if(!k)return;const s=F.shots[i];
   if(["a","at","b","bt"].includes(k)){const v=el.value.split(/[ ,]+/).map(Number).filter(n=>isFinite(n));if(v.length===3){if(k==="a"&&moveName(s)==="locked off")s.b=v.slice();if(k==="at"&&JSON.stringify(s.at)===JSON.stringify(s.bt))s.bt=v.slice();s[k]=v}}
@@ -228,7 +240,7 @@ $("bshare").onclick=()=>{const u=location.href.split("#")[0]+"#f="+btoa(unescape
 function dialog(h,body,after){$("dlgh").textContent=h;$("dlgb").innerHTML=body;$("dlg").classList.add("on");after&&after()}
 $("dlgx").onclick=()=>$("dlg").classList.remove("on");$("dlg").onclick=e=>{if(e.target.id==="dlg")$("dlg").classList.remove("on")};
 /* ---------- go ---------- */
-if(!F||!F.shots){load("serpent")}else{build();paint();$("preset").value=F.id||"serpent"}
+if(!F||!F.shots){load("launch")}else{build();paint();$("preset").value=F.id||"launch"}
 size();requestAnimationFrame(loop);
 window.STUDIO={F:()=>F,setT:t=>{T=t},shot:()=>shotAt(T)[0]};
 </script></body></html>

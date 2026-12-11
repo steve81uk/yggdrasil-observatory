@@ -118,7 +118,7 @@ function tiles(){const L=SK.loc(),sp=D.space||{},kp=(sp.kp||[]).filter(r=>r[2]!=
     ["drift.html","Drift","#ff3df2",w[1]?Math.round(w[1])+" km/s":"–","Midnight neon city, wet streets and traffic; top speed is the real solar wind","WebGL game"],
     ["flight.html","Bifröst Flight","#5ff0ff",(SK.data.neo||[]).length+" asteroids","Fly the real solar system: barrel rolls, an asteroid run, 3D invaders, a rainbow tube","WebGL game"],
     ["lab.html","Mímir's Lab","#338ced","7 analyses","Tonight's observing window, Gutenberg–Richter, asteroid ranker, sunspots, star colours","Glass charts"],
-    ["studio.html","Film Studio","#ffb547","grey box","Plan a short film with real lenses and true sizes, watch it as a 3D animatic, record it","WebGL tool"]];
+    ["studio.html","Mission Rehearsal","#ffb547","next launch","Block out the next rocket launch or an asteroid fly-by with real lenses and true sizes, then render it","WebGL tool"]];
   $("tiles").innerHTML=T.map(([h,n,c,v,s,tag])=>`<a class="tile" href="${h}" style="--c:${c}"><span class="tag">${esc(tag)}</span><h3>${esc(n)}</h3><span class="s">${esc(s)}</span><span class="v">${esc(v)}</span></a>`).join("");
   $("locb").textContent="Following "+L.name}
 tiles();SK.onLoc(()=>{tiles();rot=SK.loc().lon});SK.watchFeeds(()=>{location.reload()});

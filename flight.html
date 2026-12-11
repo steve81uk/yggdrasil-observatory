@@ -57,7 +57,7 @@ body.cruise #warp{display:block}
   <button type="button" data-m="invaders"><b>Invaders over Midgard</b><span>A 3D fleet built from real satellites marches on Earth. Hold the line.</span></button>
   <button type="button" data-m="tunnel"><b>Bifröst tube</b><span>A rainbow tunnel in the spirit of 1981 tube shooters. Spin round the rim, dodge the spikes.</span></button>
  </div>
- <div class="keys">W/S throttle · arrows or mouse-drag steer · A/D roll · Q/E barrel roll · Shift boost · Space fire · T tilt-steer on phones · Esc menu</div>
+ <div class="keys">Phones: one thumb steers, hold a second finger anywhere to boost · W/S throttle · arrows or mouse-drag steer · A/D roll · Q/E barrel roll · Shift boost · Space fire · T tilt-steer on phones · Esc menu</div>
  <label class="mut" style="font-size:13px;display:inline-flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="tilt"> Steer by tilting the phone</label>
 </div>
 <div id="labels"></div><div id="joy"><i></i></div><div id="thr" aria-label="Throttle"><i id="thri" style="height:40%"></i></div>
@@ -154,14 +154,15 @@ addEventListener("keydown",e=>{if(/input|textarea|select/i.test(e.target.tagName
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 function menu(){running=false;$("menu").style.display="block"}
 $("menu").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(b)start(b.dataset.m)});
-let joy=null,drag=null;const J=$("joy"),Ji=J.querySelector("i");
+let joy=null,drag=null,boostHold=null;const J=$("joy"),Ji=J.querySelector("i");
 if(coarse)document.body.classList.add("touch");
 cv.addEventListener("pointerdown",e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);if(e.pointerType!=="mouse")document.body.classList.add("touch");
+  if(e.pointerType!=="mouse"&&joy){boostHold=e.pointerId;return}
   if(e.pointerType!=="mouse"&&!joy){joy={id:e.pointerId,cx:e.clientX,cy:e.clientY};J.style.left=e.clientX+"px";J.style.top=e.clientY+"px";J.style.display="block";return}
   drag={id:e.pointerId,x:e.clientX,y:e.clientY}});
 cv.addEventListener("pointermove",e=>{if(joy&&e.pointerId===joy.id){let x=(e.clientX-joy.cx)/52,y=(e.clientY-joy.cy)/52;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}Ji.style.transform=`translate(${x*38}px,${y*38}px)`;const dz=m<.12?0:1;STEER.x=x*dz;STEER.y=y*dz;return}
   if(drag&&e.pointerId===drag.id){STEER.x=Math.max(-1,Math.min(1,(e.clientX-drag.x)/120));STEER.y=Math.max(-1,Math.min(1,(e.clientY-drag.y)/120))}});
-const endP=e=>{if(joy&&e.pointerId===joy.id){joy=null;J.style.display="none";STEER.x=STEER.y=0}if(drag&&e.pointerId===drag.id){drag=null;STEER.x=STEER.y=0}};["pointerup","pointercancel","lostpointercapture"].forEach(t=>cv.addEventListener(t,endP));
+const endP=e=>{if(e.pointerId===boostHold)boostHold=null;if(joy&&e.pointerId===joy.id){joy=null;J.style.display="none";STEER.x=STEER.y=0}if(drag&&e.pointerId===drag.id){drag=null;STEER.x=STEER.y=0}};["pointerup","pointercancel","lostpointercapture"].forEach(t=>cv.addEventListener(t,endP));
 cv.addEventListener("wheel",e=>{e.preventDefault();thr=Math.max(0,Math.min(1,thr-e.deltaY*.0008))},{passive:false});
 {const T=$("thr");const set=e=>{const r=T.getBoundingClientRect();thr=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height))};T.addEventListener("pointerdown",e=>{T.setPointerCapture(e.pointerId);set(e)});T.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType!=="mouse")set(e)})}
 const hold=(id,on,off)=>{const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();on()});["pointerup","pointercancel","pointerleave"].forEach(t=>b.addEventListener(t,()=>off&&off()))};
@@ -182,7 +183,7 @@ function over(why){running=false;const k=MODE;if(score>(best[k]||0)){best[k]=sco
 let last=performance.now(),shake=0,tAll=0,fpsN=0,fpsT=0;const camOff=[new V3(0,1.6,7),new V3(0,.35,-.9),new V3(0,8,22)];
 function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAll+=dt;
   // fly
-  if(running){if(keys.w)thr=Math.min(1,thr+dt*.6);if(keys.s)thr=Math.max(0,thr-dt*.6);boost=boost||keys.shift;
+  if(running){if(keys.w)thr=Math.min(1,thr+dt*.6);if(keys.s)thr=Math.max(0,thr-dt*.6);boost=boost||keys.shift||boostHold!=null;
    let sx=STEER.x+(keys.arrowright?1:0)-(keys.arrowleft?1:0),sy=STEER.y+(keys.arrowdown?-1:0)-(keys.arrowup?-1:0),rr=(keys.d?-1:0)+(keys.a?1:0);
    if(MODE==="tunnel"){tubeAng+= -sx*dt*3.2;ship.position.set(Math.cos(tubeAng)*12,Math.sin(tubeAng)*12,ship.position.z-dt*(40+thr*90));ship.quaternion.setFromAxisAngle(new V3(0,0,1),tubeAng+Math.PI/2)}
    else{const rate=1.6,qd=new Q().setFromEuler(new THREE.Euler(-sy*rate*dt,-sx*rate*dt,(rr-sx*.6)*rate*dt*1.2,"XYZ"));ship.quaternion.multiply(qd).normalize();
