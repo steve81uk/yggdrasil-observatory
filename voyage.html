@@ -81,7 +81,7 @@ $("ins").innerHTML=[
  `${Math.round(I.transitShare*100)}% were found by the transit method, so the catalogue is biased towards big planets on tight orbits that pass in front of their star from our point of view. Most planets out there are invisible to that trick.`,
  `Half of all known planets are more than ${Math.round(I.medianLy).toLocaleString()} light-years away. The farthest is about ${Math.round(I.farthestLy).toLocaleString()} light-years out, found by gravitational microlensing.`,
  `Only ${I.hz} known planets are both rocky-sized and get Earth-like sunlight. ${I.within50} of them are within 50 light-years. The nearest is ${esc(I.nearestHZ[0])}, ${I.nearestHZ[1].toFixed(2)} light-years away.`,
- `Highest Earth Similarity Index (radius and sunlight only): ${esc(I.topESI[0][0])} at ${I.topESI[0][1]}, ${I.topESI[0][2]} light-years away. Earth is 1.`,
+ `Highest Earth Similarity Index (size and sunlight only; it measures likeness to Earth, not whether anything can live there): ${esc(I.topESI[0][0])} at ${I.topESI[0][1]}, ${I.topESI[0][2]} light-years away. Earth is 1.`,
  `The first exoplanets were confirmed in ${I.firstYear}, around a dead star (a pulsar). ${I.thisYear} were added in 2026 alone.`].map(x=>`<li>${x}</li>`).join("");
 /* ---- star map ---- */
 const cv=$("map"),ctx=cv.getContext("2d");let W=0,H=0,DP=1;const BW=1800,BH=900;
@@ -129,7 +129,7 @@ function relTrip(o){const L=o.ly,b=tripV,ga=1/Math.sqrt(1-b*b),earth=L/b,ship=ea
    <span class="mut">Or: 1 g all the way (speed up, then slow down)</span><b>${fmtY(ac)} on board</b></div>
    <p class="mut" style="font-size:13px;margin:8px 0 0">The light you see from ${esc(o.host)} tonight left in ${L<4e3?"the year "+Math.round(now-L):"about "+Math.round(L).toLocaleString()+" years ago"}, when ${history(now-L)}.</p></div>`}
 function pick(o,quiet){sel=o;draw();const sp=o.spec?` · ${esc(o.spec)} star`:"";const method=X.methods[o.method];
-  const esiTxt=o.esi!=null?`<div style="margin-top:8px;font-size:13px" class="mut">Earth Similarity Index ${o.esi.toFixed(2)} (radius and starlight)</div><div class="bar"><i style="width:${o.esi*100}%"></i></div>`:"";
+  const esiTxt=o.esi!=null?`<div style="margin-top:8px;font-size:13px" class="mut">Earth Similarity Index ${o.esi.toFixed(2)} (size and starlight only: similarity, not habitability)</div><div class="bar"><i style="width:${o.esi*100}%"></i></div>`:"";
   $("card").innerHTML=`<div class="mut" style="font-size:13px">${o.two?"<span style='color:#ffd35c'>● two-sun system</span> · ":""}${o.hz?"<span style='color:#5dffa8'>● temperate and rocky</span> · ":""}found ${o.year} by ${esc(method.toLowerCase())}</div>
   <h2 style="font-size:26px;margin-top:4px">${esc(o.name)}</h2><div class="mut" style="font-size:14px">around ${esc(o.host)}${sp}</div>
   <div class="big" style="margin-top:10px">${o.ly?o.ly<100?o.ly.toFixed(2):Math.round(o.ly).toLocaleString():"?"} <span style="font-size:15px" class="mut">light-years</span></div>${esiTxt}
