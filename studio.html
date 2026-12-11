@@ -190,7 +190,7 @@ $("len").onchange=()=>{F.len=Math.max(2,Math.min(120,+$("len").value||10));paint
 $("fit").onclick=()=>{const tot=total(),k=F.len/tot;F.shots.forEach(s=>s.d=Math.max(1,Math.round(s.d*k*4)/4));let diff=F.len-total();F.shots[F.shots.length-1].d=Math.max(1,+(F.shots[F.shots.length-1].d+diff).toFixed(2));paint()};
 $("addshot").onclick=()=>{const s=JSON.parse(JSON.stringify(F.shots[shotAt(T)[0]]));s.d=2;s.what="New shot.";F.shots.splice(shotAt(T)[0]+1,0,s);paint()};
 $("preset").innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${esc(p.name)}</option>`).join("");$("preset").onchange=()=>{load($("preset").value);T=0};
-$("play").onclick=()=>{playing=!playing;if(T>=total()-.01)T=0;$("play").textContent=playing?"Pause":"Play"};
+$("play").onclick=()=>{SK.sfx("tick");playing=!playing;if(T>=total()-.01)T=0;$("play").textContent=playing?"Pause":"Play"};
 $("scrub").oninput=()=>{T=$("scrub").value/1000*total();playing=false;$("play").textContent="Play"};
 $("bdir").onclick=()=>{dirView=!dirView;$("bdir").setAttribute("aria-pressed",dirView);$("bdir").classList.toggle("on",dirView);size()};
 addEventListener("keydown",e=>{if(/input|textarea|select/i.test(e.target.tagName))return;if(e.key===" "){e.preventDefault();$("play").click()}if(e.key==="d")$("bdir").click();if(e.key==="ArrowRight")T=Math.min(total()-.01,T+1/24);if(e.key==="ArrowLeft")T=Math.max(0,T-1/24)});

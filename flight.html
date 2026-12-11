@@ -171,11 +171,11 @@ let tiltOn=false,tilt0=null;$("tilt").onchange=async()=>{tiltOn=$("tilt").checke
 SK.onOrient(o=>{if(!tiltOn||o.beta==null)return;if(!tilt0)tilt0={b:o.beta,g:o.gamma};STEER.y=Math.max(-1,Math.min(1,(o.beta-tilt0.b)/25));STEER.x=Math.max(-1,Math.min(1,(o.gamma-tilt0.g)/25))});
 $("wsl").oninput=()=>{dayOff=+$("wsl").value;placePlanets();$("wtxt").textContent=dayOff?(dayOff>0?"+":"")+dayOff+" days":"today"};
 /* ---------- actions ---------- */
-function barrel(dir){if(roll.t>0)return;roll={t:.6,dir};SK.buzz(15)}
+function barrel(dir){if(roll.t>0)return;roll={t:.6,dir};SK.buzz(15);SK.sfx("warp")}
 const boltGeo=new THREE.CylinderGeometry(.06,.06,3,6);boltGeo.rotateX(Math.PI/2);
-let lastFire=0;function fire(){if(!running||MODE==="cruise"&&!keys.f&&false)return;const t=performance.now();if(t-lastFire<140)return;lastFire=t;
+let lastFire=0;function fire(){if(!running)return;const t=performance.now();if(t-lastFire<140)return;lastFire=t;SK.sfx("laser");
   for(const s of[-1,1]){const b=new THREE.Mesh(boltGeo,new THREE.MeshBasicMaterial({color:0xff3df2}));b.position.copy(ship.position).add(new V3(s*1.5,0,-.5).applyQuaternion(ship.quaternion));b.quaternion.copy(ship.quaternion);b.userData={v:fwd().multiplyScalar(260),life:1.6};scene.add(b);bolts.push(b)}}
-function hit(dmg,why){if(roll.t>0&&why==="bolt"){score+=5;return}shield-=dmg;$("flash").style.opacity=1;setTimeout(()=>$("flash").style.opacity=0,180);shake=.6;SK.buzz([60,30,60]);if(shield<=0)over(why)}
+function hit(dmg,why){if(roll.t>0&&why==="bolt"){score+=5;SK.sfx("pop");return}shield-=dmg;SK.sfx(shield-0<=0?"boom":"hit");$("flash").style.opacity=1;setTimeout(()=>$("flash").style.opacity=0,180);shake=.6;SK.buzz([60,30,60]);if(shield<=0)over(why)}
 function over(why){running=false;const k=MODE;if(score>(best[k]||0)){best[k]=score;try{localStorage.setItem("ygg-flight-best",JSON.stringify(best))}catch(e){}}
   $("menu").style.display="block";$("menu").querySelector("p").innerHTML=`<b>${why==="earth"?"The fleet reached Midgard.":"Shields down."}</b> Score ${Math.round(score).toLocaleString()} (best ${Math.round(best[k]||0).toLocaleString()}). Pick a run.`}
 /* ---------- loop ---------- */
@@ -192,7 +192,7 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAll+=dt;
     ship.userData.spd=spd;const mv=fwd().multiplyScalar(spd*dt);ship.position.add(mv);cam.position.add(mv);
     if(roll.t>0){const rt=new V3(1,0,0).applyQuaternion(ship.quaternion);ship.position.add(rt.multiplyScalar(roll.dir*18*dt))}}
    if(MODE!=="tunnel"&&MODE!=="cruise")score+=dt*(10+thr*30)}
-  boost=false;
+  SK.bed("engine").set(running?Math.min(1,thr*.8+(boost?.4:0)):-1);boost=false;
   // barrel roll animates the body only
   if(roll.t>0){roll.t=Math.max(0,roll.t-dt);body.rotation.z=-roll.dir*(1-roll.t/.6)*Math.PI*2}else body.rotation.z*=.85;
   ship.userData.flame.scale.set(1,.4+thr*1.6+(keys.shift?1:0),1);ship.userData.flame.material.opacity=.5+Math.random()*.4;
@@ -206,7 +206,7 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAll+=dt;
   if(running&&MODE!=="tunnel"){for(const m of [sun,...PL]){const r=(m===sun?70:m.userData.r)+1.5;if(ship.position.distanceTo(m.position)<r){if(MODE==="cruise"){ship.position.copy(m.position).add(ship.position.clone().sub(m.position).normalize().multiplyScalar(r+.5));shake=.3}else hit(100,"crash")}}}
   // mode logic
   if(running&&MODE==="rocks"){const Dd=rocks.userData.d,f=fwd();for(const d of Dd){const rel=d.p.clone().sub(ship.position);if(rel.dot(f)<-20)spawnRock(d,false);if(rel.length()<d.s+1.1&&roll.t<=0){hit(25,"rock");spawnRock(d,false)}}syncRocks(tAll);
-    for(let i=0;i<rings.length;i++){const r=rings[i],rel=r.position.clone().sub(ship.position);if(rel.length()<6.5&&!r.userData.hit){r.userData.hit=true;score+=100;SK.buzz(20);r.material.color.set(0xffd35c)}if(rel.dot(f)<-15)placeRing(r,3+Math.random()*3)}
+    for(let i=0;i<rings.length;i++){const r=rings[i],rel=r.position.clone().sub(ship.position);if(rel.length()<6.5&&!r.userData.hit){r.userData.hit=true;score+=100;SK.buzz(20);SK.sfx("rune");r.material.color.set(0xffd35c)}if(rel.dot(f)<-15)placeRing(r,3+Math.random()*3)}
     // label the nearest named asteroid with its real numbers
     let nb=null,nd=1e9;for(const d of Dd){if(!d.neo)continue;const L=d.p.distanceTo(ship.position);if(L<nd&&d.p.clone().sub(ship.position).dot(f)>0){nd=L;nb=d}}
     if(nb&&nd<200){const n=nb.neo;$("tgt").innerHTML=`${esc(n.n)} · passes Earth ${esc(n.when.slice(5))} UTC at ${(n.au*389).toFixed(1)} lunar distances · ${n.v.toFixed(1)} km/s · about ${n.km<1?Math.round(n.km*1000)+" m":n.km.toFixed(1)+" km"} wide`}else $("tgt").textContent="";}
@@ -221,7 +221,7 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAll+=dt;
     if(tube)tube.position.z=Math.floor(ship.position.z/20)*20;$("tgt").textContent="Steer left and right to run round the rim · barrel roll to phase through a spike"}
   // bolts
   for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.position.addScaledVector(b.userData.v,dt);b.userData.life-=dt;let dead=b.userData.life<=0;
-    if(MODE==="invaders")for(let j=invaders.length-1;j>=0;j--){if(invaders[j].position.distanceTo(b.position)<3.4){world.remove(invaders[j]);invaders.splice(j,1);score+=50;dead=true;SK.buzz(8);break}}
+    if(MODE==="invaders")for(let j=invaders.length-1;j>=0;j--){if(invaders[j].position.distanceTo(b.position)<3.4){world.remove(invaders[j]);invaders.splice(j,1);score+=50;dead=true;SK.buzz(8);SK.sfx("pop");break}}
     if(MODE==="rocks"&&rocks){for(const d of rocks.userData.d)if(d.p.distanceTo(b.position)<d.s+.5){score+=20;spawnRock(d,false);dead=true;break}}
     if(MODE==="tunnel")for(const s of spikes)if(s.position.distanceTo(b.position)<2){s.position.z-=14*55;score+=30;dead=true;break}
     if(dead){scene.remove(b);bolts.splice(i,1)}}

@@ -78,3 +78,28 @@ html.skquake body{animation:skq .18s 8;box-shadow:inset 0 0 160px rgba(255,60,30
  .skzoom{bottom:max(12px,env(safe-area-inset-bottom));right:10px}
 }
 .sktoast{pointer-events:none}.sktoast a,.sktoast button{pointer-events:auto}
+
+/* realm menus: glass with a pointer spotlight, staggered arrival, rune glyphs and a live number per item */
+.skmenu{min-width:300px;padding:10px;transform-origin:var(--ox,40px) -8px;transform:translateY(-6px) scale(.96);transition:opacity .18s,transform .22s cubic-bezier(.2,.9,.3,1.2)}
+.skmenu::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(220px circle at var(--mx,-200px) var(--my,-200px),color-mix(in srgb,var(--acc) 18%,transparent),transparent 70%)}
+.skmenu::after{content:"";position:absolute;top:-6px;left:calc(var(--ox,40px) - 6px);width:12px;height:12px;transform:rotate(45deg);background:rgba(22,30,48,.9);border-left:1px solid rgba(255,255,255,.1);border-top:1px solid rgba(255,255,255,.1)}
+.skmenu .realm{display:flex;justify-content:space-between;align-items:baseline}.skmenu .realm i{font:italic 500 12px Georgia,serif;letter-spacing:0;text-transform:none;color:var(--mut)}
+.skmenu a{position:relative;display:grid;grid-template-columns:28px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;opacity:0;transform:translateX(-10px)}
+.skmenu.on a{animation:skin .32s cubic-bezier(.2,.9,.3,1) forwards;animation-delay:calc(var(--k)*45ms + 40ms)}
+@keyframes skin{to{opacity:1;transform:none}}
+.skmenu a em{grid-row:span 2;font-style:normal;font-size:20px;color:var(--acc);text-align:center;transition:transform .25s;text-shadow:0 0 12px color-mix(in srgb,var(--acc) 60%,transparent)}
+.skmenu a:hover em,.skmenu a:focus-visible em{transform:rotate(-12deg) scale(1.25)}
+.skmenu a b{grid-column:2}.skmenu a span{grid-column:2}
+.skmenu a small{grid-column:3;grid-row:1/span 2;font:500 11px "JetBrains Mono",monospace;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:99px;padding:3px 8px;white-space:nowrap}
+.skmenu a:hover small{border-color:var(--acc);color:var(--acc)}
+/* the bar: an underline that glides to whatever you point at */
+.skbar{position:sticky}.skbar .glide{position:absolute;bottom:4px;height:2px;border-radius:2px;background:var(--acc);box-shadow:0 0 10px var(--acc);transition:left .28s cubic-bezier(.2,.9,.3,1),width .28s cubic-bezier(.2,.9,.3,1),opacity .2s;pointer-events:none;opacity:0}
+/* glass cards: a soft light follows the pointer, and tiles tilt a touch */
+.card{--gx:-300px;--gy:-300px}
+.card.skglow{background-image:radial-gradient(260px circle at var(--gx) var(--gy),rgba(255,255,255,.07),transparent 70%),linear-gradient(145deg,rgba(22,30,48,.62),rgba(8,12,22,.55))}
+.sktilt{transition:transform .25s cubic-bezier(.2,.9,.3,1);transform-style:preserve-3d;will-change:transform}
+/* arrival: every page fades in out of the rainbow bridge */
+@keyframes skarrive{from{opacity:0}to{opacity:1}}
+body{animation:skarrive .45s ease-out both}
+@media (prefers-reduced-motion:reduce){body{animation:none}.skmenu a{opacity:1;transform:none}}
+.sksound{margin-left:4px}

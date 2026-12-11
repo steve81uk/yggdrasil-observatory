@@ -244,7 +244,7 @@ const rimL=new THREE.DirectionalLight(0x9fd0ff,.45);scene.add(rimL,rimL.target);
 /* ---------- movement on a sphere ---------- */
 let up=START.clone(),fwd=new V3(0,0,1);fwd.sub(up.clone().multiplyScalar(fwd.dot(up))).normalize();
 let vy=0,alt=0,yawOff=0,pitch=.35,dist=9,speedNow=0;const keys={};
-addEventListener("keydown",e=>{if(/input|textarea/i.test(e.target.tagName))return;keys[e.key.toLowerCase()]=true;if(e.key===" "&&alt<=.01){vy=7;e.preventDefault()}if(e.key.toLowerCase()==="e")enter();if(e.key.toLowerCase()==="p")photo();if(e.key.toLowerCase()==="k")skyMode(!SKY.on);if(e.key.toLowerCase()==="h")hint();if(e.key==="Escape"&&SKY.on)skyMode(false);if(e.key.toLowerCase()==="g"&&comp){glow=!glow;SK.toast(glow?"Glow on":"Glow off",1500)}});
+addEventListener("keydown",e=>{if(/input|textarea/i.test(e.target.tagName))return;keys[e.key.toLowerCase()]=true;if(e.key===" "&&alt<=.01){vy=7;e.preventDefault();SK.sfx("jump")}if(e.key.toLowerCase()==="e")enter();if(e.key.toLowerCase()==="p")photo();if(e.key.toLowerCase()==="k")skyMode(!SKY.on);if(e.key.toLowerCase()==="h")hint();if(e.key==="Escape"&&SKY.on)skyMode(false);if(e.key.toLowerCase()==="g"&&comp){glow=!glow;SK.toast(glow?"Glow on":"Glow off",1500)}});
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 cv.addEventListener("wheel",e=>{e.preventDefault();dist=Math.max(4,Math.min(40,dist*(e.deltaY>0?1.1:.9)))},{passive:false});
 /* ---------- touch, mouse and pen: one pointer system ----------
@@ -283,9 +283,9 @@ function tapWalk(x,y){const r=cv.getBoundingClientRect(),v=new THREE.Vector2((x-
 $("act").onclick=()=>enter();
 $("bset").onclick=()=>{const o=$("setp").style.display==="none";$("setp").style.display=o?"block":"none";$("bset").setAttribute("aria-expanded",o)};
 $("sens").value=CTL.sens;$("inv").checked=CTL.inv;$("lefty").checked=CTL.lefty;$("nobuzz").checked=CTL.nobuzz;ctlSave();
-$("sens").oninput=()=>{CTL.sens=+$("sens").value;ctlSave()};["inv","lefty","nobuzz"].forEach(k=>$(k).onchange=()=>{CTL[k]=$(k).checked;ctlSave()});$("bjump").onclick=()=>{if(alt<=.01){vy=7;SK.buzz(15)}};$("bphoto").onclick=()=>photo();
+$("sens").oninput=()=>{CTL.sens=+$("sens").value;ctlSave()};["inv","lefty","nobuzz"].forEach(k=>$(k).onchange=()=>{CTL[k]=$(k).checked;ctlSave()});$("bjump").onclick=()=>{if(alt<=.01){vy=7;SK.buzz(15);SK.sfx("jump")}};$("bphoto").onclick=()=>photo();
 let near=null;const ray=new THREE.Raycaster();
-function enter(){if(near){SK.buzz([20,40,20]);location.href=near.h}}
+function enter(){if(near){SK.buzz([20,40,20]);SK.go?SK.go(near.h):location.href=near.h}}
 /* ---------- sky mode: stand still, look up, see the real sky over you ----------
    With motion sensors the view follows your phone (point it at the sky). Without, drag to look around. Pinch or scroll to zoom. */
 const SKY={on:false,sensor:false,yaw:0,pitch:.6,fov:70,q:new THREE.Quaternion()};
@@ -311,7 +311,7 @@ function skyLabels(now,el){if(!frame.sp||now-frame.sp>20000){frame.sp=now;skyPre
 function hint(){const left=runeObjs.filter(r=>!r.done);if(!left.length){SK.toast("Huginn: every rune is yours. Go to Mímir's Well.",3500);return}
   let best=null,bd=1e9;for(const r of left){const d=r.u.distanceTo(up)*R;if(d<bd){bd=d;best=r}}const d=best.u.clone().sub(up),l=new V3().crossVectors(up,fwd),a=Math.atan2(d.dot(l),d.dot(fwd))*180/Math.PI;
   const side=Math.abs(a)<25?"straight ahead":Math.abs(a)>155?"behind you":a>0?"to your left":"to your right";SK.buzz([30,40,30]);if(alt<=.01)vy=5;
-  SK.toast(`<b>Huginn</b> croaks: a rune lies about <b>${Math.round(bd)} m ${side}</b>.`,4000)}
+  SK.sfx("chime",{i:4});SK.toast(`<b>Huginn</b> croaks: a rune lies about <b>${Math.round(bd)} m ${side}</b>.`,4000)}
 SK.onShake(hint);$("bhint").onclick=hint;
 /* GPS: put the real sky of where you are standing over Midgard (kept on this device only) */
 $("bgeo").onclick=()=>SK.geo(()=>setTimeout(()=>location.reload(),900));
@@ -384,13 +384,13 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   // clouds drift with the real wind
   const wk=(skyNow.wind_speed_10m||5)*.0008*dt;clouds.children.forEach(c=>{c.userData.u.applyAxisAngle(new V3(0,1,0),wk).normalize();c.position.copy(c.userData.u.clone().multiplyScalar(R+12));c.lookAt(0,0,0)});
   // the real ISS
-  if(!frame.iss||now-frame.iss>1000){frame.iss=now;const la=issLook(d);iss.visible=!!(la&&la.el>0);if(iss.visible){const ea=la.el*Math.PI/180,aa=la.az*Math.PI/180;iss.position.copy(hero.position.clone().add(up.clone().multiplyScalar(Math.sin(ea)*200)).add(north.clone().multiplyScalar(Math.cos(ea)*Math.cos(aa)*200)).add(east.clone().multiplyScalar(Math.cos(ea)*Math.sin(aa)*200)))}hudWx(el)}
+  if(!frame.iss||now-frame.iss>1000){frame.iss=now;const la=issLook(d);iss.visible=!!(la&&la.el>0);if(iss.visible){const ea=la.el*Math.PI/180,aa=la.az*Math.PI/180;iss.position.copy(hero.position.clone().add(up.clone().multiplyScalar(Math.sin(ea)*200)).add(north.clone().multiplyScalar(Math.cos(ea)*Math.cos(aa)*200)).add(east.clone().multiplyScalar(Math.cos(ea)*Math.sin(aa)*200)))}hudWx(el);SK.bed("wind").set(Math.min(1,(skyNow.wind_speed_10m||8)/40))}
   // sites: proximity, labels, animated bits
   near=null;let bd=1e9;for(const s of SITES){const dd=s.up.distanceTo(up)*R;if(dd<5&&dd<bd){bd=dd;near=s}s.ring.material.opacity=dd<5?.7:.0;if(s.obj.userData.spin)s.obj.userData.spin.rotation.y+=dt;
     const p=s.obj.position.clone().add(s.up.clone().multiplyScalar(s.type==="tree"?12:6)).project(cam);const vis=p.z<1&&s.up.dot(up)>.93&&Math.abs(p.x)<1.1&&Math.abs(p.y)<1.1;s.el.style.display=vis?"block":"none";if(vis){s.el.style.left=(p.x+1)/2*innerWidth+"px";s.el.style.top=53+(1-p.y)/2*(innerHeight-53)+"px"}}
-  if(near!==frame.lastNear){frame.lastNear=near;if(near)SK.buzz(10)}const P=$("prompt");if(near){P.style.display="block";P.innerHTML=`<b>${esc(near.n)}</b><span class="mut" style="font-size:13px">${esc(near.tag)}</span><div style="margin-top:6px">${document.body.classList.contains("touch")?`<button class="btn pe" type="button" onclick="enter()" style="min-height:36px;margin-top:2px;pointer-events:auto">Enter</button>`:`<kbd>E</kbd>Enter`}</div>`}else P.style.display="none";
+  if(near!==frame.lastNear){frame.lastNear=near;if(near){SK.buzz(10);SK.sfx("chime",{i:SITES.indexOf(near)})}}const P=$("prompt");if(near){P.style.display="block";P.innerHTML=`<b>${esc(near.n)}</b><span class="mut" style="font-size:13px">${esc(near.tag)}</span><div style="margin-top:6px">${document.body.classList.contains("touch")?`<button class="btn pe" type="button" onclick="enter()" style="min-height:36px;margin-top:2px;pointer-events:auto">Enter</button>`:`<kbd>E</kbd>Enter`}</div>`}else P.style.display="none";
   // runes
-  for(const r of runeObjs){if(r.done)continue;r.s.position.y=2.4+Math.sin(now/400+r.i)*.25;if(r.u.distanceTo(up)*R<2.2){r.done=true;SK.buzz([40,60,90]);scene.remove(r.g);got.add(r.i);try{localStorage.setItem("midgard-runes",JSON.stringify([...got]))}catch(e){}const R0=RUNES[r.i],q=ED[R0[3]];
+  for(const r of runeObjs){if(r.done)continue;r.s.position.y=2.4+Math.sin(now/400+r.i)*.25;if(r.u.distanceTo(up)*R<2.2){r.done=true;SK.buzz([40,60,90]);SK.sfx("rune");scene.remove(r.g);got.add(r.i);try{localStorage.setItem("midgard-runes",JSON.stringify([...got]))}catch(e){}const R0=RUNES[r.i],q=ED[R0[3]];
     SK.toast(`<b style="font-size:20px">${R0[0]} ${R0[1]}</b> rune found (${got.size} of 9)<br>${esc(R0[2])}${q?`<br><i class="mut" style="font-family:Georgia,serif">"${esc(q.text.slice(0,140))}${q.text.length>140?"…":""}" (${esc(q.where)})</i>`:""}`,8000);quest();
     if(got.size===9&&SK.dragon)setTimeout(SK.dragon,1500)}}
   minimap();

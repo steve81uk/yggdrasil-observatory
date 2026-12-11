@@ -128,7 +128,7 @@ if(coarse)document.body.classList.add("touch");
 const T=new Map();$("touch").addEventListener("pointerdown",e=>{if(!run)return;T.set(e.pointerId,e.clientX<innerWidth/2?-1:1);$("touch").setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(t=>$("touch").addEventListener(t,e=>T.delete(e.pointerId)));
 const hold=(id,k)=>{const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();keys[k]=true});["pointerup","pointercancel","pointerleave"].forEach(t=>b.addEventListener(t,()=>keys[k]=false))};hold("bbrake","s");hold("bnitro","n");
 let tiltOn=false,tilt0=null,tiltS=0;$("tilt").onchange=async()=>{tiltOn=$("tilt").checked;if(tiltOn){await SK.startOrient();tilt0=null}};SK.onOrient(o=>{if(!tiltOn||o.gamma==null)return;if(tilt0==null)tilt0=o.gamma;tiltS=Math.max(-1,Math.min(1,(o.gamma-tilt0)/22))});
-function crash(c){speed*=.25;shake=.8;crashT=1.4;SK.buzz([80,40,80]);c.z-=60;$("ev").textContent="Bumper kissed. Speed lost.";if(++crashes>=3)over()}
+function crash(c){speed*=.25;shake=.8;crashT=1.4;SK.buzz([80,40,80]);SK.sfx("hit");c.z-=60;$("ev").textContent="Bumper kissed. Speed lost.";if(++crashes>=3)over()}
 let crashes=0;
 function over(){run=false;crashes=0;if(dist>best){best=dist;try{localStorage.setItem("ygg-midnight-best",best)}catch(e){}}$("best").textContent="Best "+Math.round(best).toLocaleString()+" km";
   $("msg").style.display="block";$("msg").innerHTML=`<h2>Three strikes</h2><p>You drove ${Math.round(dist).toLocaleString()} km at solar-wind pace (the real wind is ${Math.round(VW)} km/s right now). The city will still be here.</p><div style="display:flex;gap:8px;justify-content:center"><button class="btn on" id="go2" type="button">Again</button><a class="btn" href="drift86.html" style="display:inline-grid;place-items:center;text-decoration:none">Classic 1986</a></div>`;$("go2").onclick=start}
@@ -143,7 +143,7 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAll+=dt;
   // drive
   let st=(keys.arrowleft||keys.a?-1:0)+(keys.arrowright||keys.d?1:0);for(const v of T.values())st+=v;if(tiltOn)st+=tiltS;st=Math.max(-1,Math.min(1,st));
   const usingN=(keys.shift||keys.n)&&nitro>0&&run;const top=TOP*(usingN?1.35:1);
-  if(run){const gas=keys.arrowup||keys.w||coarse&&!keys.s?1:0,brake=keys.arrowdown||keys.s?1:0;speed+=((gas?top:top*.55)-speed)*dt*(gas?.55:.3)-brake*dt*90;speed=Math.max(20,speed);if(usingN)nitro=Math.max(0,nitro-dt*.25);crashT=Math.max(0,crashT-dt)}else speed+=(70-speed)*dt;
+  if(run){const gas=keys.arrowup||keys.w||coarse&&!keys.s?1:0,brake=keys.arrowdown||keys.s?1:0;speed+=((gas?top:top*.55)-speed)*dt*(gas?.55:.3)-brake*dt*90;speed=Math.max(20,speed);if(usingN){if(!step.n)SK.sfx("nitro");nitro=Math.max(0,nitro-dt*.25)}step.n=usingN;crashT=Math.max(0,crashT-dt)}else speed+=(70-speed)*dt;
   const ms=speed/3.6;dist+=run?(VW*dt)*(speed/TOP):0;
   steer+=(st-steer)*Math.min(1,dt*6);x=Math.max(-6.4,Math.min(6.4,x+steer*dt*(6+ms*.25)));
   player.position.set(x,0,0);player.rotation.y=-steer*.12;player.rotation.z=steer*.04;
@@ -157,9 +157,9 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAll+=dt;
   // traffic: slower cars in lanes, they drift a little
   for(const c of cars){c.z+=dz-c.v/3.6*dt;if(c.z>30){c.z-=420+Math.random()*80;c.lane=Math.random()*4|0;c.v=45+Math.random()*40}if(c.z<-460)c.z+=420;c.m.position.set(LANES[c.lane]+Math.sin(tAll*.7+c.z)*.15,0,c.z);
     if(run&&crashT<=0&&Math.abs(c.z)<4.2&&Math.abs(LANES[c.lane]-x)<1.9)crash(c)
-    else if(run&&Math.abs(c.z)<4.5&&Math.abs(LANES[c.lane]-x)<3&&!c.near){c.near=1;dist+=5;$("ev").textContent="Near miss! +5 km"}if(c.z>6)c.near=0}
+    else if(run&&Math.abs(c.z)<4.5&&Math.abs(LANES[c.lane]-x)<3&&!c.near){c.near=1;dist+=5;SK.sfx("pop");$("ev").textContent="Near miss! +5 km"}if(c.z>6)c.near=0}
   for(const o of orbs){o.z+=dz;if(o.z>20){o.z-=360+Math.random()*120;o.lane=Math.random()*4|0}o.m.position.set(LANES[o.lane],1+Math.sin(tAll*3+o.z)*.25,o.z);o.m.rotation.y+=dt*2;
-    if(run&&Math.abs(o.z)<2.2&&Math.abs(LANES[o.lane]-x)<1.6){nitro=Math.min(1,nitro+.35);o.z-=360;SK.buzz(20);$("ev").textContent="Aurora cell: nitro charged"}}
+    if(run&&Math.abs(o.z)<2.2&&Math.abs(LANES[o.lane]-x)<1.6){nitro=Math.min(1,nitro+.35);o.z-=360;SK.buzz(20);SK.sfx("rune");$("ev").textContent="Aurora cell: nitro charged"}}
   // rain falls and blows past
   {const a=rain.geometry.attributes.position.array;for(let i=0;i<a.length;i+=6){a[i+1]-=dt*22;a[i+4]-=dt*22;a[i+2]+=dz*.6;a[i+5]+=dz*.6;if(a[i+1]<0||a[i+2]>8){const xx=(Math.random()-.5)*50,yy=18+Math.random()*8,zz=-Math.random()*90;a.set([xx,yy,zz,xx+.1,yy-.9-ms*.012,zz+.3+ms*.02],i)}}rain.geometry.attributes.position.needsUpdate=true}
   // camera: chase with speed shake and fov kick
@@ -167,6 +167,7 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAll+=dt;
   shake=Math.max(0,shake-dt);const sh=(k>.7?(k-.7)*.12:0)+shake*.35;cam.position.x+=(Math.random()-.5)*sh;cam.position.y+=(Math.random()-.5)*sh;cam.lookAt(x*.6,camMode===2?0:1.1,-22);cam.rotation.z+=-steer*.025;
   cam.fov+=((60+k*18+(usingN?8:0))-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();player.visible=camMode!==1;
   speedLines(k+(usingN?.2:0));
+  SK.bed("engine").set(run?Math.min(1,speed/TOP):.15);SK.bed("rain").set(.6);
   // HUD
   $("speedo").firstChild.nodeValue=Math.round(speed);$("ni").style.width=Math.round(nitro*100)+"%";$("score").textContent=Math.round(dist).toLocaleString()+" km";
   fpsN++;fpsT+=dt;if(fpsT>2.5){const f=fpsN/fpsT;if(f<32&&PR>.75){PR=Math.max(.75,PR-.2);ren.setPixelRatio(PR);size()}if(f<24&&comp){comp=null}fpsN=0;fpsT=0}

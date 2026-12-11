@@ -73,8 +73,22 @@ SK.nav=(cur,accent)=>{
   document.body.prepend(bar);
   const menu=document.createElement("div");menu.className="skmenu";document.body.appendChild(menu);let openG=null;
   const closeM=()=>{menu.classList.remove("on");openG=null;bar.querySelectorAll(".grp").forEach(b=>b.setAttribute("aria-expanded","false"))};
-  bar.querySelectorAll(".grp").forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.g;if(openG===i){closeM();return}openG=i;bar.querySelectorAll(".grp").forEach(x=>x.setAttribute("aria-expanded",x===b));const g=GROUPS[i],r=b.getBoundingClientRect();
-    menu.innerHTML=`<div class="realm">${g[1]}</div>`+g[2].map(([h,n,d])=>`<a href="${h}"${h===cur?' aria-current="page"':""}><b>${n}</b><span>${d}</span></a>`).join("");menu.style.left=Math.max(8,Math.min(innerWidth-300,r.left))+"px";menu.style.top=(r.bottom+6)+"px";menu.classList.add("on")});
+  /* realm menus: open on hover (desktop) or tap, items arrive in a stagger with a live number each, a spotlight follows the pointer, arrow keys move */
+  const RUNE=["ᚠ","ᚢ","ᚦ","ᚨ","ᚱ","ᚲ","ᚷ","ᚹ","ᚺ","ᚾ","ᛁ","ᛃ"];
+  const live=h=>{const D=SK.data,sp=D.space||{},kp=(sp.kp||[]).filter(r=>r[2]!=="p").at(-1),w=(sp.wind||[]).at(-1),n=x=>(+x).toLocaleString(),sats=[].concat(...Object.values(D.sats||{}).map(a=>a||[])).length,wk=(D.quakes||[]).filter(q=>q[4]>Date.now()-7*864e5).length;
+    return({"planet.html":D.gflights?n(D.gflights.n)+" aircraft":"live","deeptime.html":"750 Myr","sea.html":(D.ships||[]).length?n((D.ships||[]).length)+" ships":"waves","quake.html":n(wk)+" quakes","radar.html":n((D.flights||[]).length)+" overhead","aurora.html":kp?"Kp "+(+kp[1]).toFixed(1):"Kp","links.html":w?Math.round(w[1])+" km/s":"chain","sky.html":"5,044 stars","orbit.html":n(sats)+" sats","voyage.html":"6,000+ worlds","ragnarok.html":(D.sentry||[]).length+" threats","outbreak.html":"day 0","flight.html":(D.neo||[]).length+" rocks","drift.html":w?Math.round(140+Math.min(160,(w[1]-250)*.35))+" km/h":"go","lab.html":"7 charts","studio.html":"24 fps"})[h]||""};
+  let hoverT=null;const hoverable=matchMedia("(hover:hover)").matches;
+  function openMenu(b){const i=+b.dataset.g;openG=i;bar.querySelectorAll(".grp").forEach(x=>x.setAttribute("aria-expanded",x===b));const g=GROUPS[i],r=b.getBoundingClientRect();
+    menu.innerHTML=`<div class="realm"><span>${g[1]}</span><i>${g[0]}</i></div>`+g[2].map(([h,n,d],k)=>`<a href="${h}" style="--k:${k}"${h===cur?' aria-current="page"':""}><em>${RUNE[(i*4+k)%RUNE.length]}</em><b>${n}</b><span>${d}</span><small>${SK.esc(live(h))}</small></a>`).join("");
+    menu.style.left=Math.max(8,Math.min(innerWidth-330,r.left-10))+"px";menu.style.top=(r.bottom+8)+"px";menu.style.setProperty("--ox",Math.max(20,r.left+r.width/2-parseFloat(menu.style.left))+"px");
+    menu.classList.remove("on");void menu.offsetWidth;menu.classList.add("on");SK.sfx&&SK.sfx("open")}
+  bar.querySelectorAll(".grp").forEach(b=>{b.onclick=e=>{e.stopPropagation();if(openG===+b.dataset.g&&!b._hov){closeM();return}b._hov=false;openMenu(b)};
+    if(hoverable){b.addEventListener("pointerenter",()=>{clearTimeout(hoverT);hoverT=setTimeout(()=>{if(openG!==+b.dataset.g){b._hov=true;openMenu(b)}},openG===null?160:40)});b.addEventListener("pointerleave",()=>clearTimeout(hoverT))}
+    b.addEventListener("keydown",e=>{if(e.key==="ArrowDown"){e.preventDefault();openMenu(b);setTimeout(()=>{const a=menu.querySelector("a");a&&a.focus()},30)}})});
+  if(hoverable){let leaveT=null;menu.addEventListener("pointerleave",()=>{leaveT=setTimeout(closeM,350)});menu.addEventListener("pointerenter",()=>clearTimeout(leaveT));bar.addEventListener("pointerleave",e=>{if(!menu.contains(e.relatedTarget))leaveT=setTimeout(()=>{if(!menu.matches(":hover"))closeM()},450)})}
+  menu.addEventListener("pointermove",e=>{const r=menu.getBoundingClientRect();menu.style.setProperty("--mx",e.clientX-r.left+"px");menu.style.setProperty("--my",e.clientY-r.top+"px")});
+  menu.addEventListener("keydown",e=>{const L=[...menu.querySelectorAll("a")],i=L.indexOf(document.activeElement);if(e.key==="ArrowDown"){e.preventDefault();L[(i+1)%L.length].focus()}if(e.key==="ArrowUp"){e.preventDefault();L[(i-1+L.length)%L.length].focus()}});
+  menu.addEventListener("pointerover",e=>{const a=e.target.closest("a");if(a&&a!==menu._last){menu._last=a;SK.sfx&&SK.sfx("tick")}});
   addEventListener("click",e=>{if(!menu.contains(e.target))closeM()});addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});addEventListener("scroll",closeM,{passive:true});
   const dl=document.createElement("div");dl.className="skdlg";dl.innerHTML=`<form><h3>Where are you?</h3><p class="mut" style="margin:0">Every open module follows this place.</p><div class="chips">${PLACES.map(p=>`<button type="button" data-n="${p[0]}">${p[0]}</button>`).join("")}</div><div class="row"><input id="sklat" inputmode="decimal" placeholder="Latitude" aria-label="Latitude"><input id="sklon" inputmode="decimal" placeholder="Longitude" aria-label="Longitude"></div><div class="row"><button type="button" class="btn" id="skx">Close</button><button class="go" type="submit">Use this spot</button></div></form>`;
   document.body.appendChild(dl);
@@ -84,6 +98,13 @@ SK.nav=(cur,accent)=>{
   dl.addEventListener("click",e=>{if(e.target===dl)dl.classList.remove("on");const b=e.target.closest("[data-n]");if(b){const p=PLACES.find(x=>x[0]===b.dataset.n);SK.setLoc({name:p[0],lat:p[1],lon:p[2]});dl.classList.remove("on")}});
   dl.querySelector("form").onsubmit=e=>{e.preventDefault();const la=parseFloat(dl.querySelector("#sklat").value),lo=parseFloat(dl.querySelector("#sklon").value);if(Math.abs(la)<=90&&Math.abs(lo)<=180){SK.setLoc({name:"My spot",lat:la,lon:lo});dl.classList.remove("on")}};
   {const wb=document.createElement("button");wb.type="button";wb.className="m";wb.id="skwb";wb.textContent="Warp ᛉ";wb.title="Jump to a page, place or time (Ctrl K)";wb.onclick=e=>{e.stopPropagation();warpMenu()};const lc=bar.querySelector(".loc");if(lc)lc.prepend(wb);else bar.appendChild(wb)}
+
+  {const sb=document.createElement("button");sb.type="button";sb.className="m sksound";sb.id="sksnd";sb.title="Sound: off, quiet cues, or cues plus a soft ambient pad";sb.onclick=e=>{e.stopPropagation();ac();if(!soundOn)setSound(true,false);else if(!ambOn)setSound(true,true);else setSound(false,false);SK.sfx("pop")};const lc=bar.querySelector(".loc");if(lc)lc.prepend(sb);setSound(soundOn,ambOn)}
+  {const gl=document.createElement("i");gl.className="glide";bar.appendChild(gl);const put=el=>{if(!el){gl.style.opacity=0;return}const r=el.getBoundingClientRect(),br=bar.getBoundingClientRect();gl.style.left=r.left-br.left+bar.scrollLeft+10+"px";gl.style.width=Math.max(10,r.width-20)+"px";gl.style.opacity=1};
+   bar.addEventListener("pointerover",e=>{const m=e.target.closest(".m");if(m){put(m);if(m!==bar._last){bar._last=m;SK.sfx("tick")}}});bar.addEventListener("pointerleave",()=>{bar._last=null;put(bar.querySelector('[aria-current]'))});setTimeout(()=>put(bar.querySelector('[aria-current]')),60)}
+  if(matchMedia("(hover:hover)").matches){addEventListener("pointermove",e=>{const c=e.target.closest&&e.target.closest(".card");if(!c)return;const r=c.getBoundingClientRect();c.classList.add("skglow");c.style.setProperty("--gx",e.clientX-r.left+"px");c.style.setProperty("--gy",e.clientY-r.top+"px")},{passive:true});
+   let tl=null;addEventListener("pointermove",e=>{const t=e.target.closest&&e.target.closest("a.tile,.sktile");if(tl&&tl!==t){tl.style.transform="";tl=null}if(!t)return;tl=t;t.classList.add("sktilt");const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;t.style.transform=`perspective(700px) rotateX(${-y*6}deg) rotateY(${x*8}deg) translateZ(4px)`},{passive:true})}
+  if(!/world|flight|drift/.test(cur))SK.onShake(()=>warpMenu());
   paintLoc();secrets();
   {const f=dl.querySelector("form"),g=document.createElement("button");g.type="button";g.className="go";g.textContent="Use my device location";g.style.background="#0b1019";g.style.color="var(--ink)";g.style.border="1px solid var(--acc)";g.onclick=()=>SK.geo(()=>dl.classList.remove("on"));f.insertBefore(g,f.querySelector(".chips"))}
   setTimeout(()=>SK.panels(),0);
@@ -133,8 +154,51 @@ SK.panels=(root=document)=>{const T=new Set();
   addEventListener("pointerdown",e=>{if(!SK.compact())return;if(e.target.closest(".skbar,.skmenu,.skdlg,.sktoast,.skzoom,button,a,input,select,textarea,label"))return;for(const t of list)if(!t.contains(e.target)&&!t.classList.contains("skmin"))t._skset(true)},true);
   if(SK.compact())setTimeout(()=>list.forEach(t=>{if(!t.matches(":focus-within"))t._skset(true)}),6000);
   return list};
+/* ---- sound: tiny synthesised cues, no files. Quiet by default, off with one tap, remembered on this device.
+   Browsers only allow sound after you touch or click, so nothing plays until then. ---- */
+let AC=null,MASTER=null,soundOn=true,ambOn=false;try{const v=localStorage.getItem("ygg-sound");if(v!==null)soundOn=v==="1";ambOn=localStorage.getItem("ygg-amb")==="1"}catch(e){}
+function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();MASTER=AC.createGain();MASTER.gain.value=.5;const comp=AC.createDynamicsCompressor();MASTER.connect(comp);comp.connect(AC.destination)}if(AC.state==="suspended")AC.resume();return AC}
+["pointerdown","keydown"].forEach(t=>addEventListener(t,()=>{if(soundOn)ac();if(ambOn&&ambF)ambF()},{once:true,capture:true}));
+let noiseBuf=null;function noise(){if(!noiseBuf){const a=ac(),b=a.createBuffer(1,a.sampleRate*1.5,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noiseBuf=b}return noiseBuf}
+function tone(f,dur,{type="sine",vol=.12,f2=null,at=.005,delay=0,pan=0}={}){const a=ac();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain(),p=a.createStereoPanner?a.createStereoPanner():null;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);if(p){p.pan.value=pan;g.connect(p);p.connect(MASTER)}else g.connect(MASTER);o.start(t);o.stop(t+dur+.05)}
+function hiss(dur,{from=400,to=4000,vol=.08,q=1.2,delay=0}={}){const a=ac();if(!a)return;const t=a.currentTime+delay,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=noise();f.type="bandpass";f.Q.value=q;f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.3);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(MASTER);s.start(t);s.stop(t+dur+.05)}
+const PENTA=[523.25,587.33,659.25,783.99,880,1046.5];
+SK.sfx=(name,opt={})=>{if(!soundOn||!ac())return;switch(name){
+  case"tick":tone(1900,.035,{vol:.025,type:"triangle"});break;
+  case"open":tone(660,.12,{vol:.04});tone(990,.16,{vol:.03,delay:.05});break;
+  case"close":tone(740,.1,{vol:.03,f2:520});break;
+  case"whoosh":hiss(.55,{from:300,to:3500,vol:.07});tone(220,.5,{vol:.03,f2:880,type:"sine"});break;
+  case"rune":PENTA.slice(0,4).forEach((f,i)=>tone(f*1.5,.5,{vol:.05,delay:i*.08,type:"triangle"}));break;
+  case"chime":tone(PENTA[(opt.i||0)%6],.6,{vol:.05,type:"triangle"});break;
+  case"jump":tone(330,.18,{vol:.04,f2:520});break;
+  case"laser":tone(1400,.12,{vol:.035,f2:300,type:"square",pan:opt.pan||0});break;
+  case"hit":tone(90,.35,{vol:.16,f2:40});hiss(.25,{from:2000,to:300,vol:.06});break;
+  case"boom":tone(70,.6,{vol:.18,f2:30});hiss(.6,{from:1500,to:100,vol:.08});break;
+  case"pop":tone(880,.08,{vol:.05,f2:1760,type:"triangle"});break;
+  case"nitro":hiss(.8,{from:200,to:6000,vol:.08,q:.7});break;
+  case"warp":hiss(.4,{from:6000,to:400,vol:.05});tone(1320,.25,{vol:.03,f2:330});break;
+  case"toast":tone(1046.5,.18,{vol:.025,type:"triangle"});break;}};
+/* continuous engine or wind beds that a page can steer: SK.bed("engine").set(0..1) */
+const beds={};SK.bed=kind=>{if(beds[kind])return beds[kind];let drive=null;
+  const build=()=>{const a=ac();if(!a)return null;const g=a.createGain();g.gain.value=0;g.connect(MASTER);
+    if(kind==="engine"){const o1=a.createOscillator(),o2=a.createOscillator(),f=a.createBiquadFilter();o1.type="sawtooth";o2.type="square";f.type="lowpass";f.frequency.value=400;o1.connect(f);o2.connect(f);f.connect(g);o1.start();o2.start();
+      return k=>{const t=a.currentTime;o1.frequency.setTargetAtTime(45+k*120,t,.1);o2.frequency.setTargetAtTime(45.7+k*121,t,.1);f.frequency.setTargetAtTime(250+k*1400,t,.1);g.gain.setTargetAtTime(k<0?0:.022+k*.03,t,.15)}}
+    const s=a.createBufferSource(),f=a.createBiquadFilter();s.buffer=noise();s.loop=true;f.type=kind==="rain"?"highpass":"lowpass";f.frequency.value=kind==="rain"?2500:500;s.connect(f);f.connect(g);s.start();
+    return k=>{const t=a.currentTime;if(kind!=="rain")f.frequency.setTargetAtTime(250+Math.max(0,k)*900,t,.4);g.gain.setTargetAtTime(k<0?0:(kind==="rain"?.012:.02)*(.3+k),t,.4)}};
+  const api={set(k){if(!soundOn||!AC&&!navigator.userActivation?.hasBeenActive){if(drive)drive(-1);return}if(!drive)drive=build();if(drive)drive(k)},stop(){if(drive)drive(-1)}};
+  addEventListener("visibilitychange",()=>{if(document.hidden)api.stop()});beds[kind]=api;return api};
+/* ambient pad: two slow, quiet chords, only if switched on */
+let ambF=null,ambG=null;function ambStart(){const a=ac();if(!a||ambG)return;ambG=a.createGain();ambG.gain.value=0;ambG.connect(MASTER);const f=a.createBiquadFilter();f.type="lowpass";f.frequency.value=900;f.connect(ambG);
+  [[130.81,196,261.63],[110,164.81,220]].forEach((ch,ci)=>ch.forEach(fr=>{const o=a.createOscillator(),gg=a.createGain();o.type="sine";o.frequency.value=fr*(1+(Math.random()-.5)*.004);gg.gain.value=0;o.connect(gg);gg.connect(f);o.start();
+    const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=1/24;lg.gain.value=.012;lfo.connect(lg);lg.connect(gg.gain);lfo.start(a.currentTime+ci*12);gg.gain.value=.012}));ambG.gain.setTargetAtTime(.5,a.currentTime,3)}
+ambF=()=>{if(ambOn&&soundOn)ambStart()};
+function setSound(on,amb){soundOn=on;if(amb!==undefined)ambOn=amb;try{localStorage.setItem("ygg-sound",soundOn?"1":"0");localStorage.setItem("ygg-amb",ambOn?"1":"0")}catch(e){}
+  if(MASTER)MASTER.gain.setTargetAtTime(soundOn?.5:0,AC.currentTime,.05);if(ambG)ambG.gain.setTargetAtTime(ambOn&&soundOn?.5:0,AC.currentTime,1);if(soundOn&&ambOn)ambStart();const b=document.getElementById("sksnd");if(b){b.textContent=!soundOn?"Sound off":ambOn?"Sound + ambient":"Sound on";b.setAttribute("aria-pressed",soundOn)}}
+SK.setSound=setSound;SK.soundOn=()=>soundOn;
 /* ---- Bifröst: travel between pages through the rainbow bridge, and a Warp menu for places, pages and times ---- */
-function bifrost(href){if(SK.reducedMotion){location.href=href;return}const c=document.createElement("canvas");c.style.cssText="position:fixed;inset:0;width:100vw;height:100vh;z-index:120;pointer-events:none";document.body.appendChild(c);
+function bifrost(href){SK.sfx&&SK.sfx("whoosh");if(SK.reducedMotion){location.href=href;return}const c=document.createElement("canvas");c.style.cssText="position:fixed;inset:0;width:100vw;height:100vh;z-index:120;pointer-events:none";document.body.appendChild(c);
   const g=c.getContext("2d"),W=c.width=innerWidth,H=c.height=innerHeight,t0=performance.now(),cols=["#ff3d3d","#ff9a3d","#ffe23d","#5dffa8","#3dd2ff","#6f5dff","#d85dff"];
   (function f(now){const k=Math.min(1,(now-t0)/520);g.fillStyle=`rgba(3,4,10,${.15+k*.5})`;g.fillRect(0,0,W,H);const cx=W/2,cy=H/2;
     for(let i=0;i<42;i++){const a=i/42*Math.PI*2+k*2,r0=(1-k)*40+k*30,r1=Math.hypot(W,H)*(.2+k*.9);g.strokeStyle=cols[i%7];g.lineWidth=2+k*6;g.globalAlpha=.4+k*.5;g.beginPath();g.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);g.lineTo(cx+Math.cos(a+k*.6)*r1,cy+Math.sin(a+k*.6)*r1);g.stroke()}
@@ -142,7 +206,7 @@ function bifrost(href){if(SK.reducedMotion){location.href=href;return}const c=do
 SK.go=bifrost;
 document.addEventListener("click",e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target||a.hasAttribute("download"))return;
   const u=new URL(a.href,location.href);if(u.origin!==location.origin||!/\.html$/.test(u.pathname)||u.pathname===location.pathname&&u.hash)return;e.preventDefault();bifrost(u.href)});
-function warpMenu(){let d=document.getElementById("skwarp");if(!d){d=document.createElement("div");d.id="skwarp";d.className="skdlg";d.innerHTML=`<form style="width:min(520px,94vw)"><h3>Warp ᛉ</h3><p class="mut" style="margin:0;font-size:13px">Jump to a page, a place or a time. Type to filter. Ctrl K or / opens this anywhere.</p><input id="skwq" placeholder="Try aurora, Tokyo, 250 million, surprise…" autocomplete="off" aria-label="Warp to"><div id="skwl" style="max-height:52vh;overflow:auto;display:grid;gap:4px"></div></form>`;document.body.appendChild(d);
+function warpMenu(){SK.sfx&&SK.sfx("warp");let d=document.getElementById("skwarp");if(!d){d=document.createElement("div");d.id="skwarp";d.className="skdlg";d.innerHTML=`<form style="width:min(520px,94vw)"><h3>Warp ᛉ</h3><p class="mut" style="margin:0;font-size:13px">Jump to a page, a place or a time. Type to filter. Ctrl K or / opens this anywhere.</p><input id="skwq" placeholder="Try aurora, Tokyo, 250 million, surprise…" autocomplete="off" aria-label="Warp to"><div id="skwl" style="max-height:52vh;overflow:auto;display:grid;gap:4px"></div></form>`;document.body.appendChild(d);
    const items=[...MODS.map(([h,n])=>({t:n,s:"page",go:()=>bifrost(h)})),...GROUPS.flatMap(g=>g[2].map(([h,n,ds])=>({t:n,s:ds,go:()=>bifrost(h)}))),
      ...PLACES.map(p=>({t:p[0],s:"place: every module follows",go:()=>{SK.setLoc({name:p[0],lat:p[1],lon:p[2]});d.classList.remove("on");toast("Now following "+p[0],2000)}})),
      {t:"My device location",s:"place: GPS, kept on this device",go:()=>{SK.geo();d.classList.remove("on")}},
@@ -157,7 +221,7 @@ function warpMenu(){let d=document.getElementById("skwarp");if(!d){d=document.cr
 SK.warp=warpMenu;
 addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"||e.key==="/"&&!/input|textarea|select/i.test(e.target.tagName)){e.preventDefault();warpMenu()}if(e.key==="Escape"){const d=document.getElementById("skwarp");if(d)d.classList.remove("on")}});
 /* ---- hidden things. They only wake when Silly is on. Hint: the brand rune. ---- */
-function toast(html,ms=7000){const t=document.createElement("div");t.className="sktoast";t.innerHTML=html;document.body.appendChild(t);requestAnimationFrame(()=>t.classList.add("on"));setTimeout(()=>{t.classList.remove("on");setTimeout(()=>t.remove(),600)},ms)}
+function toast(html,ms=7000){SK.sfx&&SK.sfx("toast");const t=document.createElement("div");t.className="sktoast";t.innerHTML=html;document.body.appendChild(t);requestAnimationFrame(()=>t.classList.add("on"));setTimeout(()=>{t.classList.remove("on");setTimeout(()=>t.remove(),600)},ms)}
 SK.toast=toast;SK.dragon=()=>{if(silly)dragon()};
 function dragon(){if(SK.reducedMotion)return toast("<b>Níðhöggr</b> stirs under the roots, but you asked for less motion, so it stays put.");
   const c=document.createElement("canvas");c.className="skdragon";document.body.appendChild(c);const g=c.getContext("2d"),dp=Math.min(devicePixelRatio,2);c.width=innerWidth*dp;c.height=innerHeight*dp;g.scale(dp,dp);
