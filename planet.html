@@ -39,8 +39,8 @@
   <div id="labels"></div>
 </div>
 <script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/textures.js"></script><script src="data/today.js"></script><script src="data/sky.js"></script><script src="data/astronomy.js"></script><script src="core.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/satellite.js/6.0.2/satellite.min.js"></script>
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/satellite.min.js"></script>
 <script>
 {
 SK.nav("planet.html","#3fe0d0");
@@ -150,7 +150,28 @@ function bodyCard(n){const i=COS[n];if(!i)return;const km=i.dist*AUkm,lt=km/2997
 
 $("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;on[k]=!on[k];b.setAttribute("aria-pressed",on[k]);if(k==="photo")usePhoto.value=on[k]?1:0;else if(k==="space")cosmos.visible=on[k];else if(G[k])G[k].visible=on[k]&&(k!=="ufo"||SK.silly())};
 const mark=new THREE.Mesh(new THREE.RingGeometry(.02,.03,32),new THREE.MeshBasicMaterial({color:0x3fe0d0,side:THREE.DoubleSide}));scene.add(mark);mark.visible=false;
+/* ---------- render upgrades: a scattering atmosphere shell and ocean sun-glint ---------- */
+const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.06,96,64),new THREE.ShaderMaterial({uniforms:{sun:sunU},side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:"varying vec3 vN;varying vec3 vW;void main(){vN=normalize(normal);vW=normalize((modelMatrix*vec4(position,1.)).xyz);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+  fragmentShader:"uniform vec3 sun;varying vec3 vN;varying vec3 vW;void main(){float rim=pow(max(0.,.78-dot(normalize(cameraPosition),vN)*0.),1.)*0.;vec3 V=normalize(cameraPosition-vW*1.06);float f=pow(1.-abs(dot(V,vN)),2.6);float lit=smoothstep(-.35,.45,dot(vN,normalize(sun)));vec3 day=vec3(.32,.62,1.),dusk=vec3(1.,.48,.25);vec3 c=mix(dusk,day,smoothstep(0.,.5,dot(vN,normalize(sun))));gl_FragColor=vec4(c*f*(.15+lit*1.1),f*(.1+lit*.9));}"}));
+scene.add(atmo);
+/* ---------- myth layer: Jörmungandr, the Midgard Serpent, coiled round the world in the ocean, biting its own tail ---------- */
+G.serpent=new THREE.Group();{const N=520,pts=[];const tilt=new THREE.Quaternion().setFromEuler(new THREE.Euler(.38,0,.22));
+  for(let i=0;i<=N;i++){const t=i/N*Math.PI*2*.965,r=1+.045*Math.sin(t*11)+.012*Math.sin(t*37);pts.push(new THREE.Vector3(Math.cos(t)*r,.03*Math.sin(t*7),Math.sin(t)*r).applyQuaternion(tilt))}
+  const curve=new THREE.CatmullRomCurve3(pts),S=N,R=10,fr=curve.computeFrenetFrames(S,false),pos=[],nor=[],uv=[],idx=[];
+  for(let i=0;i<=S;i++){const u=i/S,P=curve.getPointAt(u),rad=.004+.02*Math.pow(u,.7)*(u>.97?(1-u)/.03*.6+.4:1);for(let j=0;j<=R;j++){const a=j/R*Math.PI*2,n=fr.normals[i].clone().multiplyScalar(Math.cos(a)).add(fr.binormals[i].clone().multiplyScalar(Math.sin(a)));pos.push(P.x+n.x*rad,P.y+n.y*rad,P.z+n.z*rad);nor.push(n.x,n.y,n.z);uv.push(u,j/R)}}
+  for(let i=0;i<S;i++)for(let j=0;j<R;j++){const a=i*(R+1)+j,b=a+R+1;idx.push(a,b,a+1,b,b+1,a+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
+  const mat=new THREE.ShaderMaterial({uniforms:{sun:sunU,t:{value:0}},vertexShader:"varying vec3 vN;varying vec2 vU;void main(){vN=normalize((modelMatrix*vec4(normal,0.)).xyz);vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:"uniform vec3 sun;uniform float t;varying vec3 vN;varying vec2 vU;void main(){float sc=step(.5,fract(vU.x*900.+step(.5,fract(vU.y*5.))*.5));vec3 c=mix(vec3(.05,.22,.16),vec3(.12,.42,.3),sc);c=mix(c,vec3(.8,.75,.45),smoothstep(.75,1.,abs(vU.y*2.-1.))*.25);float l=max(dot(vN,normalize(sun)),0.);c*= .18+l*1.1;c+=vec3(.1,1.,.6)*pow(1.-abs(vN.z),4.)*.05;gl_FragColor=vec4(c,1.);}"});
+  G.serpent.add(new THREE.Mesh(g,mat));G.serpent.userData.mat=mat;
+  const hp=curve.getPointAt(1),ht=curve.getTangentAt(1),head=new THREE.Group();const skull=new THREE.Mesh(new THREE.ConeGeometry(.032,.11,8),new THREE.MeshBasicMaterial({color:0x123a2a}));skull.rotation.x=Math.PI/2;head.add(skull);
+  for(const sd of[-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.007,8,6),new THREE.MeshBasicMaterial({color:0xffd35c}));eye.position.set(sd*.014,.012,-.01);head.add(eye)}
+  head.position.copy(hp);head.lookAt(hp.clone().add(ht));G.serpent.add(head);G.serpent.userData.axis=new THREE.Vector3(0,1,0).applyQuaternion(tilt)}
+scene.add(G.serpent);G.serpent.visible=SK.norse();SK.onNorse(v=>{G.serpent.visible=v;paintMyth()});
+function paintMyth(){let m=document.getElementById("myth");if(!m){m=document.createElement("div");m.id="myth";m.className="mut norse";m.style.cssText="font-size:12px;margin-top:4px";$("foot").appendChild(m)}m.innerHTML="Myth layer: <b style='color:#5dffa8'>Jörmungandr</b>, the Midgard Serpent, lies in the ocean round the world, biting its own tail (Völuspá 50, Snorri's Gylfaginning). The data on this globe is real; the serpent isn't. Switch with ᚱ Norse."}
 $("foot").innerHTML=(TODAY?`Base photo: NASA VIIRS (NOAA-20) true colour mosaic for ${esc(TODAY.date)}, polar night filled with Blue Marble. `:"Run collect.py to wrap the globe in yesterday's real satellite photo. ")+`Waves: ${GM.length} sea points · winds: ${GW.length} weather points (Open-Meteo) · ${GF?GF.length.toLocaleString()+" aircraft (adsb.lol, ODbL)":"aircraft near you (adsb.lol)"} · ${(D.fires||[]).length.toLocaleString()} fire clusters (NASA FIRMS).`;
+paintMyth();
 /* probe */
 const ray=new THREE.Raycaster();
 function probe(e){const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);const hit=ray.intersectObject(earth)[0];if(!hit)return;
@@ -182,7 +203,7 @@ if(location.hash==="#waves"){on.wind=false}
 function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<h&&!size.d){dist=tgtDist=4.6;size.d=1}}
 new ResizeObserver(size).observe(stage);size();
 let lt=performance.now();
-function frame(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;if(auto&&!SK.reducedMotion&&dist<20)tgt.az+=dt*2;if(!auto&&Date.now()-last>10000)auto=true;
+function frame(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;if(G.serpent.visible&&!SK.reducedMotion){G.serpent.rotateOnAxis(G.serpent.userData.axis,-dt*.03)}if(auto&&!SK.reducedMotion&&dist<20)tgt.az+=dt*2;if(!auto&&Date.now()-last>10000)auto=true;
   az+=(tgt.az-az)*Math.min(1,dt*4);el+=(tgt.el-el)*Math.min(1,dt*4);dist*=Math.pow(tgtDist/dist,Math.min(1,dt*3));focus.lerp(focusT,Math.min(1,dt*3));
   cam.position.copy(V3(el,az,dist)).add(focus);cam.lookAt(focus);cam.near=Math.max(.005,dist*.002);cam.updateProjectionMatrix();
   const now=new Date(),s=SK.sun(now);sunU.value.copy(V3(s.lat,s.lon));

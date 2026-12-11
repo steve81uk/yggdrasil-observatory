@@ -16,6 +16,7 @@ a{color:var(--acc)}
 </style></head><body><div class="wrap">
 <h1>Sources and credits</h1>
 <p class="mut">Yggdrasil is built entirely from free, open data and open-source code. This page credits each source, gives its licence and citation, and says what its numbers are and aren't good for. Live data is collected once an hour by a script and served from a cache, so visitors never hit the providers directly.</p>
+<section class="card" id="health" style="margin:14px 0"><h2 style="font-size:20px">Data health right now</h2><p class="mut" style="font-size:13px;margin:4px 0 8px">Every hour a GitHub Action collects each feed, checks its shape, retries if the provider is busy, and falls back to the last good copy if it fails. This is the report from the last run.</p><div id="hbody" class="mut">No health report in this snapshot yet.</div></section>
 <div id="list"></div>
 </div>
 <script src="data/feeds.js"></script><script src="core.js"></script>
@@ -56,4 +57,7 @@ const G=[
  ["SILSO sunspot number","275 years of monthly sunspots in Mímir's Lab.","CC BY-NC 4.0, Royal Observatory of Belgium.","https://www.sidc.be/SILSO/"],
  ["d3","Map projections for the deep-time globe.","ISC.","https://d3js.org/"]]]];
 document.getElementById("list").innerHTML=G.map(([h,items])=>`<h2>${SK.esc(h)}</h2>`+items.map(([n,w,l,u])=>`<div class="card"><b>${u?`<a href="${u}" rel="noopener">${SK.esc(n)}</a>`:SK.esc(n)}</b><p>${SK.esc(w)}</p>${l?`<div class="l">${SK.esc(l)}</div>`:""}</div>`).join("")).join("");
+
+{const H=(SK.data||{}).health,L=(SK.data||{}).licences||{};if(H){const col={ok:"#5dffa8",cached:"#6cb8ff",stale:"#ffb547",failed:"#ff4f8b"},lab={ok:"fresh",cached:"reused (slow feed)",stale:"last good copy",failed:"missing"};
+ document.getElementById("hbody").innerHTML=`<p style="margin:0 0 8px">Run ${SK.ago(H.made)}: <b style="color:#5dffa8">${H.summary.ok} fresh</b>, ${H.summary.cached} reused, <b style="color:#ffb547">${H.summary.stale} stale</b>, <b style="color:#ff4f8b">${H.summary.failed} missing</b>. Critical feeds missing: ${H.critical_missing.length?H.critical_missing.join(", "):"none"}.</p><table style="width:100%;border-collapse:collapse;font-size:13px">${Object.entries(H.feeds).map(([k,v])=>`<tr style="border-top:1px solid rgba(255,255,255,.06)"><td style="padding:4px 6px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${col[v.status]};margin-right:6px"></span>${SK.esc(k)}</td><td style="padding:4px 6px">${lab[v.status]}${v.age_min!=null?`, ${v.age_min} min old`:""}${v.records!=null?`, ${v.records} records`:""}${v.reason?`<br><span class="mut" style="font-size:12px">${SK.esc(v.reason)}</span>`:""}</td><td class="mut" style="padding:4px 6px;font-size:12px">${SK.esc(L[k]||"")}</td></tr>`).join("")}</table>`}}
 </script></body></html>

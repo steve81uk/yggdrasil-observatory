@@ -138,3 +138,35 @@ html.skimm #skfab{display:grid;place-items:center}
  html.skimm #live{width:min(240px,32vw)!important;font-size:11px!important}
  html.skimm #skfs{top:auto;bottom:calc(env(safe-area-inset-bottom) + 10px);right:50%;transform:translateX(50%)}
 }
+
+/* Norse layer: ravens and the squirrel */
+html[data-norse=off] .norse{display:none!important}
+.skraven{position:fixed;z-index:65;border:0;background:none;padding:6px;cursor:pointer;animation:skfly linear forwards;filter:drop-shadow(0 0 6px rgba(160,200,255,.35))}
+.skraven .w1,.skraven .w2{transform-origin:32px 16px;animation:skflap .5s ease-in-out infinite alternate}
+.skraven .w2{animation-delay:-.25s}
+@keyframes skflap{from{transform:scaleY(1)}to{transform:scaleY(-.6)}}
+@keyframes skfly{0%{translate:0 0}25%{translate:calc(var(--d)*30vw) -18px}50%{translate:calc(var(--d)*60vw) 10px}75%{translate:calc(var(--d)*90vw) -12px}100%{translate:calc(var(--d)*120vw) 0}}
+.skrat{position:fixed;z-index:65;top:40px;left:-40px;border:0;background:none;font-size:20px;cursor:pointer;animation:skrun 9s linear forwards}
+@keyframes skrun{0%{left:-40px}45%{left:48vw;top:40px}50%{left:50vw;top:30px}55%{left:52vw;top:40px}100%{left:110vw}}
+
+/* Warp sheet: realms grid and toggles (this is the main menu on phones) */
+.skrealms{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:4px 0}
+.skrealms div{display:grid;gap:2px;align-content:start}.skrealms b{font:600 11px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.skrealms a{display:block;padding:7px 8px;border-radius:10px;background:#070b13;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px;min-height:36px}
+.skrealms a:hover{border-color:var(--acc)}
+.sktog{display:flex;flex-wrap:wrap;gap:6px}.sktog .go{background:#0b1019!important;color:var(--ink)!important;border:1px solid var(--line)!important;font-weight:500!important;min-height:44px}
+#skwarp form{max-height:calc(100dvh - 24px);overflow:auto}
+/* phones: a calm bar. Brand, the live ticker, Menu and nothing else; everything lives in the Warp sheet */
+@media (max-width:760px){
+ .skbar{overflow:hidden}
+ .skbar>a.m,.skbar>button.grp,.skbar #sksnd,.skbar #sknorse,.skbar #sksilly{display:none!important}
+ .skbar .loc>button:not(#skwb){display:none}
+ .skbar #skwb{display:inline-flex!important;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--acc)!important;border-radius:99px;color:var(--ink)}
+ .skbar #skwb::before{content:"Menu ";margin-right:4px}
+ .skbar .sknow{flex:1;min-width:0;max-width:none}
+ .skmb{width:40px;height:40px;top:4px;right:4px}
+ .skmin{max-height:52px!important}
+}
+@media (pointer:coarse){.skbar a.m,.skbar button.m{min-height:44px}}
+
+@media (max-width:520px){.skrealms{grid-template-columns:repeat(2,1fr)}.skrealms a{padding:6px 8px;font-size:12.5px}}

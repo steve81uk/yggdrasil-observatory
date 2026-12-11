@@ -1,6 +1,52 @@
-# Yggdrasil
+# Yggdrasil: an open-data Earth and space observatory
 
-The world tree, rebuilt from open data. Fifteen modules in three realms (Earth, Space, What if), one shared look, one shared location, one data feed. Every page works on its own and they all follow each other. Sköll, the wolf that chases the Sun, is the space-weather forecasting engine inside.
+**Live:** https://steve81uk.github.io/yggdrasil-observatory/ · **Android:** [latest APK](https://github.com/steve81uk/yggdrasil-observatory/releases/latest) · installable as a web app on any phone
+
+![The planet page: yesterday's NASA photo of Earth with live waves, winds, aircraft, fires and hazards](docs/screens/planet.jpg)
+
+- **A real data pipeline.** A GitHub Action collects 19 free public feeds every hour (space weather, earthquakes, satellites, aircraft, wildfires, weather, oceans, asteroids, launches), checks each one's shape, retries when a provider is busy, falls back to the last good copy, writes a health report, and deploys the site.
+- **Twenty modules on that one feed.** A 3D globe, a walkable planet with the real sky, an aurora forecast with an in-browser neural network, a data lab with real statistics, an exoplanet atlas, an impact physics lab and three games, all reading the same hourly snapshot.
+- **No servers, no accounts, no cost.** Static files on GitHub Pages, everything computed in the browser, offline after the first visit.
+
+## What this demonstrates
+
+| Skill | Where to look |
+|---|---|
+| Hourly ETL from many providers, with schema validation, retries with backoff, last-good fallback and a health report | `collect.py`, `.github/workflows/pages.yml`, `data/health.json` (live: [credits.html](https://steve81uk.github.io/yggdrasil-observatory/credits.html)) |
+| CI/CD: collect, deploy, then a data-health gate that goes red if critical feeds are missing; Android build on every push | `.github/workflows/` |
+| Statistics on live data: Aki maximum-likelihood b-value with Shi–Bolt error, observing-window scoring, asteroid ranking | `lab.html`, `quake.html` |
+| Machine learning in the browser: a small NumPy-trained ensemble for 3-hour Kp, run client-side | `aurora.html`, `data/model.js` |
+| Orbital mechanics and astronomy: SGP4 satellite passes, planet positions, sky charts | `orbit.html`, `sky.html`, `flight.html` |
+| Rendering and interaction: WebGL (three.js), Canvas, glass UI, Web Audio, touch, motion sensors, PWA | `world.html`, `planet.html`, `core.js` |
+| Honest data use: every number labelled with its source and licence; myth content is a separate, switchable layer | `credits.html`, `DATA-LICENSES.md` |
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  P[19 public feeds<br/>NOAA, USGS, NASA, CelesTrak,<br/>adsb.lol, Open-Meteo, JPL...] -->|hourly| C[collect.py<br/>validate · retry · fallback]
+  L[last published data.js] --> C
+  C --> F[data/feeds.js<br/>one snapshot]
+  C --> H[data/health.json]
+  F --> S[20 static pages<br/>core.js shared nav, sound, sensors]
+  S --> B((Browser / PWA / APK))
+  H --> G{health gate in CI}
+```
+
+| Path | What lives there |
+|---|---|
+| `collect.py` | The collector: one function per feed, `VALID` schema checks, `get()` with retries, health report, licences |
+| `core.js`, `core.css` | Shared navigation, Warp menu, location, sound engine, sensors, panels, transitions, Norse layer |
+| `*.html` | One self-contained page per module |
+| `data/` | Static catalogues (stars, plates, exoplanets) plus the hourly `feeds.js` and `health.json` (generated, not committed) |
+| `vendor/` | Pinned, self-hosted three.js r128, satellite.js 6.0.2 and d3 7.8.5 |
+| `android-app/` | Capacitor wrapper built into an APK by CI |
+
+| ![Midgard](docs/screens/midgard.jpg) | ![Mímir's Lab](docs/screens/lab.jpg) |
+|---|---|
+| ![Bifröst Flight](docs/screens/flight.jpg) | ![Neon Drift](docs/screens/drift.jpg) |
+
+## Modules
 
 | Module | What it does | Drawn with |
 |---|---|---|
@@ -14,23 +60,31 @@ The world tree, rebuilt from open data. Fifteen modules in three realms (Earth, 
 | sea.html | Wave flow field (Open-Meteo marine), Baltic AIS ships, rubber ducks | Canvas flow field |
 | quake.html | A week of USGS quakes replayed as rings and music, NASA EONET hazards | SVG + WebAudio |
 | outbreak.html | Silly zombie agent model: real flights and ships spread it, real night speeds it up | Canvas agent sim |
-| world.html | Midgard: a small cel-shaded planet to walk round with Sköll the wolf. Every landmark opens a module. The sky follows the real Sun at your location, clouds follow real cloud cover, the aurora follows real Kp, and the real ISS crosses overhead when it is really above you. Nine runes to collect | WebGL toon shading |
+| world.html | Midgard: a small cel-shaded planet with wind grass and sky islands, to walk round with your companion. Touch joystick, tap or hold to walk, sky mode that follows your phone. Every landmark opens a module. The sky follows the real Sun at your location, clouds follow real cloud cover, the aurora follows real Kp, and the real ISS crosses overhead when it is really above you. Nine runes to collect | WebGL toon shading |
 | mimir.html | Mímir's Well: ask questions about life, the sky and the future. Calculators run on live data (aurora odds, ISS passes, travel with relativity, impacts, Moon, daylight) and a checked knowledge base answers the big questions with confidence labels and sources | Question engine |
 | deeptime.html | Earth from 750 million years ago to now on real plate reconstructions (GPlates, Merdith 2021): Snowball Earth, Pangaea, the Great Dying, the Chicxulub impact replayed, where your crust was, day length from fossil growth bands, and where the Sun was in the galaxy | Canvas orthographic globe (d3-geo) |
 | voyage.html | All 6,476 confirmed exoplanets (NASA Exoplanet Archive) on a star map; two-sun systems, temperate rocky worlds, Earth Similarity Index, "could anything live there", lightspeed travel with real time dilation and 1 g ship time, and a two-suns sky simulator for five real circumbinary planets | Canvas star map + simulator |
 | ragnarok.html | Worst-case lab: asteroid impacts anywhere using the Collins, Melosh and Marcus (2005) equations; Carrington and Miyake-class solar storms on today's real Kp, Sun and satellites; supervolcano ash riding today's real winds; dangerous stars overhead now. Each paired with its line from the Eddas | Canvas map, physics |
-| drift.html | Synthwave racer: speed is the real solar wind, mountains are real Kp | WebGL game |
+| drift.html | Neon Drift: Midnight. A rainy neon city drive; top speed is the real solar wind, underglow the real Kp | WebGL game |
 | flight.html | Bifröst Flight: arcade space flight past planets at real positions (astronomy-engine), time warp, asteroid run named after this week's real close approaches, 3D invaders made of real satellites, a rainbow tube | WebGL game |
 | lab.html | Mímir's Lab: glass charts with hover and table views: tonight's observing window, Gutenberg–Richter b-value, asteroid follow-up ranker, sky layer cake, sunspots since 1749, X-ray flares, star colour–magnitude diagram | Canvas charts |
 | drift86.html | The original synthwave Neon Drift | WebGL game |
-| studio.html | Film Studio: shot list with lenses in mm and true sizes in metres, grey-box 3D animatic, director's view, records video in the browser, contact sheet, prompt pack | WebGL tool |
-| world.html | Midgard: walk a tiny planet; touch joystick, tap-to-walk, sky mode that follows your phone, shake for hints | WebGL game |
+| studio.html | Mission Rehearsal: block out a rocket launch or asteroid fly-by shot by shot with real lenses and true sizes; grey-box 3D, director's view, frame-exact MP4 render, contact sheet | WebGL tool |
 
 ## Use it
 
 Online: the GitHub Pages site refreshes its data every hour and can be installed as an app (Add to Home Screen on a phone, or the install icon in Chrome or Edge).
 
 Offline: download the repo, run `python collect.py` once, then double-click `index.html`.
+
+
+## Known limitations
+
+- Each page is a single HTML file with inline code; there is no build step or test suite yet. The trade-off was speed of iteration for a solo project.
+- three.js is pinned at r128 (2021) so every page shares one renderer API; moving to a current release is planned.
+- Free AIS ship data only covers the Baltic; there is no free, keyless global source.
+- The aircraft layer samples 12 busy airspace hubs (adsb.lol rate limits), not the whole world.
+- Asteroid sizes come from brightness with an assumed albedo, so they can be off by a factor of two.
 
 ## Refresh the data
 
@@ -59,7 +113,7 @@ Turn Silly on, then try typing a few names from the Eddas on any page. Clicking 
 
 ## The model
 
-`F:\Skoll\train_skoll.py` trains the Sköll Kp-3h ensemble (4 small neural networks, pure NumPy) on 246,000 hours of NASA OMNI data (1998 to 2020), validates on 2021 to 2022 and tests on 2023 to 2026. Test error 0.78 Kp against 0.89 for persistence; 67% of storm hours caught. Weights live in `data/model.js` and run in the browser.
+`train_skoll.py` (kept outside this repo; model card below) trains the Sköll Kp-3h ensemble (4 small neural networks, pure NumPy) on 246,000 hours of NASA OMNI data (1998 to 2020), validates on 2021 to 2022 and tests on 2023 to 2026. Test error 0.78 Kp against 0.89 for persistence; 67% of storm hours caught. Weights live in `data/model.js` and run in the browser.
 
 ## Sources
 

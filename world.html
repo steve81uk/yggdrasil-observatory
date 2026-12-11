@@ -44,6 +44,7 @@ html,body{overscroll-behavior:none}
 .slb.p{color:#ffd35c}
 body.lefty #tb{right:auto;left:max(14px,env(safe-area-inset-left))}
 body.touch #tb{display:grid}body.touch .keys{display:none}body.touch #hint{display:block}
+@media(max-width:480px){.qt{display:none!important}#prompt{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 160px)!important;left:50%!important;transform:translateX(-50%)!important;width:min(260px,calc(100vw - 40px))!important;text-align:center!important}.tl{width:min(230px,calc(100vw - 120px))!important}}
 body.sky .tl,body.sky .qt,body.sky .mm,body.sky #prompt,body.sky .lbl{display:none!important}body.sky #skyhud{display:block}
 #photo{position:fixed;inset:53px 0 0 0;z-index:9;display:none;place-items:center;background:rgba(0,0,0,.6)}
 @media (pointer:coarse){.keys{display:none}}
@@ -70,21 +71,23 @@ body.clean .hud,body.clean .lbl,body.clean .skbar{visibility:hidden}
 <div class="card" id="skyhud" data-keep><b id="skyhead">Sky mode</b><div class="mut" id="skytxt" style="margin-top:2px">Point your phone at the sky.</div><div style="display:flex;gap:8px;justify-content:center;margin-top:8px"><button class="btn" id="skyx" type="button" style="min-height:36px">Back to walking</button></div></div>
 <div id="slbs"></div>
 <div id="photo"><div class="card" style="text-align:center"><img id="shot" alt="Your photo of Midgard" style="max-width:80vw;max-height:60vh;border-radius:12px;display:block"><div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><a class="btn" id="dl" download="midgard.png">Download</a><button class="btn" id="px" type="button">Back</button></div></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/satellite.js/6.0.2/satellite.min.js"></script>
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/examples/CopyShader.js"></script><script src="vendor/three/examples/LuminosityHighPassShader.js"></script><script src="vendor/three/examples/EffectComposer.js"></script><script src="vendor/three/examples/RenderPass.js"></script><script src="vendor/three/examples/ShaderPass.js"></script><script src="vendor/three/examples/UnrealBloomPass.js"></script>
+<script src="vendor/satellite.min.js"></script>
 <script src="data/feeds.js"></script><script src="data/edda.js"></script><script src="data/sky.js"></script><script src="data/astronomy.js"></script><script src="core.js"></script><script src="sci.js"></script>
 <script>
 SK.nav("world.html","#5dffa8");
 const $=id=>document.getElementById(id),esc=SK.esc,D=SK.data,ED=window.SKOLL_EDDA.lines,V3=THREE.Vector3;
 const R=70;
 /* ---------- renderer ---------- */
-const cv=$("c"),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});let PR=Math.min(devicePixelRatio,matchMedia("(pointer:coarse)").matches?1.5:1.75);ren.setPixelRatio(PR);
+const cv=$("c"),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});/* adaptive quality: phones start at 1.25x, low-power devices (4 GB or less, or 4 cores or fewer) at 1x with no glow; frame time steps it down further */
+const LOWPOW=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);let PR=Math.min(devicePixelRatio,LOWPOW?1:matchMedia("(pointer:coarse)").matches?1.25:1.75);ren.setPixelRatio(PR);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,1,.1,900);
 let comp=null,bloom=null,glow=true;
-function size(){const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight-53;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloom.setSize(w,h)}}addEventListener("resize",size);size();
+function size(){const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight-53;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloom.setSize(w/2,h/2)}}addEventListener("resize",size);size();
 /* soft bloom so runes, lamps, the sun and the aurora glow; switches itself off on slow machines */
 try{if(THREE.EffectComposer&&THREE.UnrealBloomPass){comp=new THREE.EffectComposer(ren);comp.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(cv.clientWidth||innerWidth,cv.clientHeight||innerHeight-53),.55,.6,.82);comp.addPass(bloom);size()}}catch(e){comp=null}
+if(LOWPOW)glow=false;
 /* cel shading: a 3-step gradient map, plus inked outlines from back-face hulls */
 const gm=(()=>{const d=new Uint8Array([70,70,70,255,160,160,160,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
 const toon=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:gm,...o});

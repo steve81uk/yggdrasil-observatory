@@ -5,7 +5,7 @@ Standard library only. Run:  python collect.py            (once)
                              python collect.py --loop 10  (every 10 min)
 Optional: python collect.py --lat 51.48 --lon 0.0
 """
-import json, gzip, urllib.request, time, sys, os, datetime as dt
+import json, gzip, urllib.request, urllib.error, time, sys, os, datetime as dt
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "data", "feeds.js")
 args = sys.argv[1:]
@@ -14,19 +14,84 @@ def arg(name, default):
 LAT, LON = arg("--lat", 51.4769), arg("--lon", -0.0005)
 UA = {"User-Agent": "SkollEarthOS/1.0 (personal hobby dashboard)", "Accept-Encoding": "gzip"}
 
-def get(url, timeout=25):
-    r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout)
-    b = r.read()
-    if r.headers.get("Content-Encoding") == "gzip" or b[:2] == b"\x1f\x8b":
-        b = gzip.decompress(b)
-    return json.loads(b)
+class Transient(Exception):
+    """Provider down, slow or rate-limiting: worth a retry."""
+
+def get(url, timeout=25, tries=3):
+    """GET JSON with retries and exponential backoff (1 s, 3 s) for timeouts, 5xx and 429.
+    A 4xx other than 429 is the provider telling us the request is wrong, so it is not retried."""
+    for k in range(tries):
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout)
+            b = r.read()
+            if r.headers.get("Content-Encoding") == "gzip" or b[:2] == b"\x1f\x8b":
+                b = gzip.decompress(b)
+            return json.loads(b)
+        except urllib.error.HTTPError as e:
+            if e.code != 429 and e.code < 500:
+                raise
+            err = e
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            err = e
+        if k < tries - 1:
+            time.sleep((1, 3, 9)[k] * (3 if getattr(err, "code", 0) == 429 else 1))
+    raise Transient(f"{type(err).__name__}: {err}")
+
+# ---- schema checks: a feed that answers but has changed shape is caught here, not in the browser ----
+def _rows(n, width=None, cols=None):
+    def check(v):
+        if not isinstance(v, list): return "expected a list"
+        if len(v) < n: return f"only {len(v)} rows (expected at least {n})"
+        if width and any(not isinstance(r, list) or len(r) < width for r in v[:50]): return f"rows shorter than {width} fields"
+        if cols:
+            for i, t in cols.items():
+                if any(not isinstance(r[i], t) for r in v[:50] if r[i] is not None): return f"field {i} is not {t.__name__}"
+    return check
+def _keys(*ks, sub=None):
+    def check(v):
+        if not isinstance(v, dict): return "expected an object"
+        miss = [k for k in ks if k not in v]
+        if miss: return "missing " + ", ".join(miss)
+        if sub: return sub(v)
+    return check
+NUM = (int, float)
+VALID = {
+    "space": _keys("kp", "wind", sub=lambda v: None if len(v.get("wind") or []) > 10 else "solar wind series is empty"),
+    "sats": _keys("stations", sub=lambda v: None if sum(len(x or []) for x in v.values()) > 50 else "fewer than 50 orbits"),
+    "quakes": _rows(20, 6, {0: NUM, 1: NUM, 2: NUM}),
+    "sky": _keys("hourly"),
+    "neo": _rows(1, 5),
+    "sentry": _rows(5, 5),
+    "xray": _rows(50, 2),
+    "launches": _rows(1, 4),
+    "cycle": _rows(1000, 2),
+    "fires": _rows(10, 4, {0: NUM, 1: NUM}),
+    "gflights": _keys("ac", "n", sub=lambda v: None if v["n"] > 100 else f"only {v['n']} aircraft"),
+    "gmarine": _rows(50), "gweather": _rows(100),
+}
+CRITICAL = ["space", "quakes", "sats", "sky"]
+LICENCES = {"space": "NOAA SWPC, public domain", "sats": "CelesTrak (T.S. Kelso), free use with credit", "flights": "adsb.lol, ODbL 1.0",
+    "gflights": "adsb.lol, ODbL 1.0", "quakes": "USGS, public domain", "eonet": "NASA EONET, public domain", "marine": "Open-Meteo, CC BY 4.0",
+    "gmarine": "Open-Meteo, CC BY 4.0", "gweather": "Open-Meteo, CC BY 4.0", "sky": "Open-Meteo, CC BY 4.0", "ships": "Fintraffic Digitraffic, CC BY 4.0",
+    "donki": "NASA CCMC DONKI, public domain", "xray": "NOAA SWPC, public domain", "launches": "The Space Devs Launch Library 2, free tier with credit",
+    "neo": "NASA JPL SBDB close-approach API, public domain", "sentry": "NASA JPL Sentry, public domain", "cycle": "SILSO, Royal Observatory of Belgium, CC BY-NC 4.0",
+    "fires": "NASA FIRMS, no restrictions, credit requested", "today": "NASA GIBS / Worldview, public domain"}
+HEALTH = {}
 
 def safe(name, fn):
     t = time.time()
     try:
-        v = fn(); print(f"  ok   {name:<10} {time.time()-t:4.1f}s"); return v
+        v = fn()
+        bad = VALID[name](v) if name in VALID else None
+        if bad:
+            raise ValueError("schema: " + bad)
+        n = len(v) if isinstance(v, (list, dict)) else 1
+        HEALTH[name] = {"status": "ok", "seconds": round(time.time() - t, 1), "records": n}
+        print(f"  ok   {name:<10} {time.time()-t:4.1f}s  {n} records"); return v
     except Exception as e:
-        print(f"  skip {name:<10} {type(e).__name__}: {str(e)[:80]}"); return None
+        kind = "down" if isinstance(e, Transient) else "schema" if str(e).startswith("schema") else "error"
+        HEALTH[name] = {"status": "failed", "kind": kind, "reason": f"{type(e).__name__}: {str(e)[:120]}", "seconds": round(time.time() - t, 1)}
+        print(f"  skip {name:<10} [{kind}] {type(e).__name__}: {str(e)[:80]}"); return None
 
 def swpc():
     B = "https://services.swpc.noaa.gov/"
@@ -120,7 +185,7 @@ def gibs_today():
     """NASA GIBS VIIRS true colour mosaic of yesterday's whole Earth -> data/today.js (data URI so WebGL can use it from disk)."""
     import base64
     for back in (1, 2, 3):
-        d = (dt.datetime.utcnow() - dt.timedelta(days=back)).strftime("%Y-%m-%d")
+        d = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=back)).strftime("%Y-%m-%d")
         url = ("https://wvs.earthdata.nasa.gov/api/v1/snapshot?REQUEST=GetSnapshot&LAYERS=VIIRS_NOAA20_CorrectedReflectance_TrueColor"
                f"&CRS=EPSG:4326&TIME={d}&BBOX=-90,-180,90,180&FORMAT=image/jpeg&WIDTH=2048&HEIGHT=1024")
         b = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA["User-Agent"]}), timeout=90).read()
@@ -133,7 +198,7 @@ def gibs_today():
     raise RuntimeError("no usable mosaic")
 
 def donki():
-    start = (dt.datetime.utcnow() - dt.timedelta(days=30)).strftime("%Y-%m-%d")
+    start = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)).strftime("%Y-%m-%d")
     rows = get(f"https://api.nasa.gov/DONKI/CME?startDate={start}&api_key=DEMO_KEY", 60)
     out = []
     for c in rows:
@@ -173,7 +238,7 @@ def gflights():
     seen = {}
     for la, lo in HUBS:
         try:
-            d = get(f"https://api.adsb.lol/v2/point/{la}/{lo}/250", 30)
+            d = get(f"https://api.adsb.lol/v2/point/{la}/{lo}/250", 30, 1)
         except Exception:
             continue
         for a in d.get("ac") or []:
@@ -242,13 +307,24 @@ def run():
         # Slow-changing feeds are kept for a few hours (CelesTrak asks for no more than one download every two hours)
         slow = {"sats": 6, "today": 6, "cycle": 24, "launches": 3, "neo": 12, "sentry": 12, "donki": 2, "gmarine": 1, "gweather": 1, "gflights": 0, "fires": 2}
         if name in slow and old.get(name) and time.time() - data["stamps"].get(name, 0) < slow[name] * 3600:
-            data[name] = old[name]; print(f"  keep {name:<10} (fetched {int((time.time()-data['stamps'].get(name,0))/60)} min ago)"); continue
+            data[name] = old[name]; HEALTH[name] = {"status": "cached", "age_min": int((time.time()-data["stamps"].get(name,0))/60)}; print(f"  keep {name:<10} (fetched {HEALTH[name]['age_min']} min ago)"); continue
         v = safe(name, fn)
         if v is not None:
             data[name] = v; data["stamps"][name] = int(time.time())
         elif name in old:
-            data[name] = old[name]; print(f"       {name:<10} kept the last good copy")
+            data[name] = old[name]; HEALTH[name]["status"] = "stale"; HEALTH[name]["age_min"] = int((time.time()-data["stamps"].get(name,0))/60); print(f"       {name:<10} kept the last good copy ({HEALTH[name]['age_min']} min old)")
+    crit = [c for c in CRITICAL if HEALTH.get(c, {}).get("status") == "failed" and c not in data]
+    health = {"made": data["made"], "feeds": HEALTH, "critical_missing": crit,
+              "summary": {k: sum(1 for h in HEALTH.values() if h["status"] == k) for k in ("ok", "cached", "stale", "failed")}}
+    data["health"] = health; data["licences"] = LICENCES
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(os.path.join(HERE, "data", "health.json"), "w", encoding="utf-8") as f:
+        json.dump(health, f, indent=1)
+    print("  health", health["summary"], "critical missing:", crit or "none")
+    gh = os.environ.get("GITHUB_OUTPUT")
+    if gh:
+        with open(gh, "a") as f:
+            f.write(f"critical={len(crit)}\nfailed={health['summary']['failed']+health['summary']['stale']}\n")
     tmp = OUT + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write("window.SKOLL_DATA=" + json.dumps(data, separators=(",", ":")) + ";\n")

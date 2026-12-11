@@ -78,6 +78,10 @@ function drawSky(d){const L=SK.loc(),lst=((A.SiderealTime(d)+L.lon/15)%24+24)%24
   ctx.restore();
   ctx.strokeStyle="#2a3550";ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,rad,0,7);ctx.stroke();
   ctx.fillStyle="#e8eef7";ctx.font="600 14px Inter";ctx.textAlign="center";[["N",0],["E",90],["S",180],["W",270]].forEach(([t,a])=>{const [x,y]=proj(-6,a,cx,cy,rad);ctx.fillText(t,x,y+5)});ctx.textAlign="left";
+  /* myth layer: Sköll chases the Sun and Hati the Moon round the rim (Grímnismál 39). Their places follow the real Sun and Moon azimuths. */
+  if(SK.norse()){const sun=bodies.find(b=>b.n==="Sun"),moon=bodies.find(b=>b.n==="Moon");ctx.textAlign="center";
+    for(const [b,n] of [[sun,"Sköll"],[moon,"Hati"]]){if(!b)continue;const a2=b.az-14+Math.sin(performance.now()/700)*1.5,[x,y]=proj(-11,a2,cx,cy,rad);ctx.save();ctx.translate(x,y);ctx.font="22px serif";ctx.globalAlpha=.9;ctx.fillText("🐺",0,8);ctx.restore();ctx.font="italic 12px Georgia,serif";ctx.fillStyle="#c8d3e6";const [lx,ly]=proj(-17,a2,cx,cy,rad);ctx.fillText(n,lx,ly+4)}
+    ctx.textAlign="left";ctx.font="11px Inter";ctx.fillStyle="#8b97ab";ctx.fillText("Myth: Sköll and Hati, the wolves chasing the Sun and Moon. Switch with ᚱ Norse.",14,H-14);ctx.fillStyle="#e8eef7"}
   if(picked&&picked.kind!=="cons"){}
   $("sub").textContent=`${S.stars.length.toLocaleString()} real stars over ${SK.loc().name}. ${moonName(mp.ph)}, ${Math.round(mp.ill*100)}% lit. Sun ${Math.round(sunAlt)}° ${sunAlt<0?"below":"above"} the horizon.`}
 /* orrery */

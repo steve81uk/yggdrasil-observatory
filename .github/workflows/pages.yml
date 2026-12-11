@@ -20,13 +20,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      critical: ${{ steps.collect.outputs.critical }}
+      failed: ${{ steps.collect.outputs.failed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Collect live feeds (centred on Greenwich)
-        run: python collect.py --lat 51.4769 --lon -0.0005 || echo "Some feeds failed; the site shows what it has."
+      - name: Fetch the last published data (so slow feeds are reused and a failed feed falls back to its last good copy)
+        run: |
+          mkdir -p data
+          curl -sf -m 60 -o data/feeds.js https://steve81uk.github.io/yggdrasil-observatory/data/feeds.js || echo "No previous data published yet"
+          curl -sf -m 60 -o data/today.js https://steve81uk.github.io/yggdrasil-observatory/data/today.js || true
+      - name: Collect live feeds (centred on Greenwich), with schema checks and retries
+        id: collect
+        run: python collect.py --lat 51.4769 --lon -0.0005
+      - name: Show data health
+        if: always()
+        run: cat data/health.json || true
       - name: Refresh exoplanets (manual runs, and Mondays at 03 UTC)
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(date -u +%u%H)" = "103" ]; then python build_worlds.py --exo || true; fi
@@ -42,3 +54,14 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  health:
+    # Runs after deploy: the site always publishes the best data it has, but this job goes red
+    # when more than one critical feed (Kp and solar wind, earthquakes, satellites, weather) had no data at all.
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Data health gate
+        run: |
+          echo "critical feeds missing: ${{ needs.build.outputs.critical }}, feeds failed this run: ${{ needs.build.outputs.failed }}"
+          if [ "${{ needs.build.outputs.critical }}" -gt 1 ]; then echo "::error::More than one critical feed is missing"; exit 1; fi
+          if [ "${{ needs.build.outputs.failed }}" -gt 0 ]; then echo "::warning::${{ needs.build.outputs.failed }} feed(s) failed this run and fell back to their last good copy"; fi

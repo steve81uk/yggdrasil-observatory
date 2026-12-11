@@ -68,7 +68,7 @@ python collect.py --loop 10</pre>
     <p>Add <code>--lat 55.95 --lon -3.19</code> to centre aircraft and weather on somewhere else.</p>
   </div>
 </section>
-<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/exo.js"></script><script src="core.js"></script>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="core.js"></script>
 <script>
 {
 SK.nav("index.html","#5dffa8");
@@ -96,7 +96,9 @@ function draw(){const el=$("ascii"),cols=Math.max(40,Math.min(96,Math.floor(el.c
     run+="\n"}
   out+=prev?`<span class="${prev}">${run}</span>`:run;el.innerHTML=out;
   $("tl1").textContent=`lon ${Math.round(((rot+540)%360)-180)}°  sun over ${sun.lat.toFixed(0)}°, ${sun.lon.toFixed(0)}°`}
-let lastD=0;function loop(t){if(t-lastD>110){if(!SK.reducedMotion)rot+=1.2;draw();lastD=t}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+/* the ASCII globe redraws about 5 times a second, and not at all when it is off screen or the tab is hidden */
+let lastD=0,globeVis=true;try{const gEl=document.querySelector("pre, #globe, .ascii");if(gEl&&window.IntersectionObserver)new IntersectionObserver(es=>{globeVis=es[0].isIntersecting}).observe(gEl)}catch(e){}
+function loop(t){if(globeVis&&!document.hidden&&t-lastD>200){if(!SK.reducedMotion)rot+=2;draw();lastD=t}requestAnimationFrame(loop)}requestAnimationFrame(loop);
 /* live tiles */
 function tiles(){const L=SK.loc(),sp=D.space||{},kp=(sp.kp||[]).filter(r=>r[2]!=="p"),w=(sp.wind||[]).at(-1)||[],fl=(D.flights&&D.flights.ac)||[],q=D.quakes||[],ships=D.ships||[],sats=D.sats||{};
   const nSat=Object.values(sats).reduce((a,v)=>a+v.length,0),inR=fl.filter(a=>SK.dist(L.lat,L.lon,a[1],a[2])<150).length,big=q.reduce((a,b)=>!a||b[0]>a[0]?b:a,null),mov=ships.filter(s=>(s[3]||0)>.5).length;

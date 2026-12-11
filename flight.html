@@ -63,8 +63,8 @@ body.cruise #warp{display:block}
 <div id="labels"></div><div id="joy"><i></i></div><div id="thr" aria-label="Throttle"><i id="thri" style="height:40%"></i></div>
 <div id="tb" role="group" aria-label="Flight buttons"><button id="brl" type="button" aria-label="Barrel roll left">⟲</button><button id="bfire" class="f" type="button" aria-label="Fire">✦</button><button id="brr" type="button" aria-label="Barrel roll right">⟳</button><button id="bmenu" type="button" aria-label="Menu">☰</button><button id="bboost" type="button" aria-label="Boost">⇑</button><button id="bcam" type="button" aria-label="Change camera">◎</button></div>
 <div id="flash"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/examples/CopyShader.js"></script><script src="vendor/three/examples/LuminosityHighPassShader.js"></script><script src="vendor/three/examples/EffectComposer.js"></script><script src="vendor/three/examples/RenderPass.js"></script><script src="vendor/three/examples/ShaderPass.js"></script><script src="vendor/three/examples/UnrealBloomPass.js"></script>
 <script src="data/feeds.js"></script><script src="data/sky.js"></script><script src="data/astronomy.js"></script><script src="core.js"></script>
 <script>
 SK.nav("flight.html","#5ff0ff");
@@ -74,7 +74,7 @@ const cv=$("c"),coarse=matchMedia("(pointer:coarse)").matches;let PR=Math.min(de
 const ren=new THREE.WebGLRenderer({canvas:cv,antialias:!coarse,powerPreference:"high-performance"});ren.setPixelRatio(PR);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,1,.05,60000);scene.add(cam);
 let comp=null,bloom=null;try{comp=new THREE.EffectComposer(ren);comp.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),1.1,.5,.35);comp.addPass(bloom)}catch(e){comp=null}
-function size(){const w=cv.clientWidth,h=cv.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloom.setSize(w,h)}}addEventListener("resize",size);size();
+function size(){const w=cv.clientWidth,h=cv.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloom.setSize(w/2,h/2)}}addEventListener("resize",size);size();
 scene.add(new THREE.AmbientLight(0x404a66,.55));const sunLight=new THREE.PointLight(0xfff2dd,2.2,0,0);scene.add(sunLight);
 /* ---------- real stars on a far sphere ---------- */
 {const S=(window.SKOLL_SKY||{stars:[]}).stars,pos=[],col=[];for(const s of S){const ra=s[0]*Math.PI/180,de=s[1]*Math.PI/180,r=40000;pos.push(r*Math.cos(de)*Math.cos(ra),r*Math.sin(de),-r*Math.cos(de)*Math.sin(ra));const b=Math.max(.25,1-(s[2]+1)/7.5),bv=s[3]||0;col.push(b*(bv<0?.8:1),b*(bv>1.2?.8:.95),b*(bv>.8?.7:1))}
