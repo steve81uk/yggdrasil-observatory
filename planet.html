@@ -104,7 +104,7 @@ G.air=dots(GW,p=>p[2]==null?null:heat(p[2]),1.012,.1);
 /* hazards */
 {const EC={wildfires:[1,.6,.24],volcanoes:[1,.24,.24],severeStorms:[.42,.72,1],seaLakeIce:[.9,.93,.97]};const P=[],C=[];for(const e of D.eonet||[]){P.push(...SK.ll(e[2],e[3],1.01));C.push(...(EC[e[0]]||[.8,.8,.8]))}G.hazards=pts(P,C,.06)}
 {const P=[],C=[];for(const s of D.ships||[]){P.push(...SK.ll(s[1],s[2],1.003));C.push(1,.83,.36)}G.ships=pts(P,C,.012)}
-/* every airborne aircraft OpenSky sees (falls back to the local adsb.lol snapshot); height exaggerated 20x so cruise levels show */
+/* aircraft around 12 world hubs from adsb.lol (falls back to the local adsb.lol snapshot); height exaggerated 20x so cruise levels show */
 const GF=(D.gflights&&D.gflights.ac)||null;
 {const P=[],C=[];if(GF)for(const a of GF){P.push(...SK.ll(a[1],a[2],1+a[3]/6371e3*20));const h=Math.min(1,a[3]/12000);C.push(1,.55+.35*h,.2+.3*h)}else for(const a of (D.flights&&D.flights.ac)||[]){P.push(...SK.ll(a[1],a[2],1+(a[3]||0)*.3048/6371e3*20));C.push(1,.71,.28)}G.flights=pts(P,C,.009)}
 /* NASA FIRMS active fires in the last 24 h, brighter = more fire radiative power */
@@ -150,7 +150,7 @@ function bodyCard(n){const i=COS[n];if(!i)return;const km=i.dist*AUkm,lt=km/2997
 
 $("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;on[k]=!on[k];b.setAttribute("aria-pressed",on[k]);if(k==="photo")usePhoto.value=on[k]?1:0;else if(k==="space")cosmos.visible=on[k];else if(G[k])G[k].visible=on[k]&&(k!=="ufo"||SK.silly())};
 const mark=new THREE.Mesh(new THREE.RingGeometry(.02,.03,32),new THREE.MeshBasicMaterial({color:0x3fe0d0,side:THREE.DoubleSide}));scene.add(mark);mark.visible=false;
-$("foot").innerHTML=(TODAY?`Base photo: NASA VIIRS (NOAA-20) true colour mosaic for ${esc(TODAY.date)}, polar night filled with Blue Marble. `:"Run collect.py to wrap the globe in yesterday's real satellite photo. ")+`Waves: ${GM.length} sea points · winds: ${GW.length} weather points (Open-Meteo) · ${GF?GF.length.toLocaleString()+" aircraft (OpenSky Network)":"aircraft near you (adsb.lol)"} · ${(D.fires||[]).length.toLocaleString()} fire clusters (NASA FIRMS).`;
+$("foot").innerHTML=(TODAY?`Base photo: NASA VIIRS (NOAA-20) true colour mosaic for ${esc(TODAY.date)}, polar night filled with Blue Marble. `:"Run collect.py to wrap the globe in yesterday's real satellite photo. ")+`Waves: ${GM.length} sea points · winds: ${GW.length} weather points (Open-Meteo) · ${GF?GF.length.toLocaleString()+" aircraft (adsb.lol, ODbL)":"aircraft near you (adsb.lol)"} · ${(D.fires||[]).length.toLocaleString()} fire clusters (NASA FIRMS).`;
 /* probe */
 const ray=new THREE.Raycaster();
 function probe(e){const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);const hit=ray.intersectObject(earth)[0];if(!hit)return;

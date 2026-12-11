@@ -163,17 +163,28 @@ def sentry():
     rows = sorted(d.get("data", []), key=lambda r: -float(r.get("ps_cum") or -99))[:15]
     return [[r.get("des"), r.get("fullname"), float(r.get("ip") or 0), float(r.get("ps_cum") or -99), int(r.get("ts_max") or 0), r.get("range"), float(r.get("diameter") or 0), r.get("n_imp"), r.get("last_obs")] for r in rows]
 
+# 12 busy-airspace hubs, 250 nm each: 12 calls an hour is 288 a day, well inside adsb.lol's 500/day.
+HUBS = [(51.5,-0.5),(48.9,8.5),(41.5,-74),(34,-118),(41.9,-87.9),(33.6,-84.4),(25.2,55.3),
+        (35.6,139.7),(22.3,114.1),(1.35,103.9),(-33.9,151.2),(-23.5,-46.6)]
+
 def gflights():
-    """Every airborne aircraft OpenSky can see, worldwide (anonymous API, a few credits per call)."""
-    d = get("https://opensky-network.org/api/states/all", 60)
-    out = []
-    for st in d.get("states") or []:
-        lon, lat, alt, ground, vel, trk = st[5], st[6], st[7] if st[7] is not None else st[13], st[8], st[9], st[10]
-        if lon is None or lat is None or ground:
+    """Airborne aircraft around 12 world hubs from adsb.lol (community feeders, ODbL 1.0, redistribution allowed with credit).
+    OpenSky's licence forbids public redistribution, so it is not used."""
+    seen = {}
+    for la, lo in HUBS:
+        try:
+            d = get(f"https://api.adsb.lol/v2/point/{la}/{lo}/250", 30)
+        except Exception:
             continue
-        out.append([(st[1] or "").strip(), round(lat, 3), round(lon, 3), int(alt or 0), int(vel or 0), int(trk or 0)])
-    out.sort(key=lambda a: -a[3])
-    return {"t": d.get("time"), "ac": out[:9000], "n": len(out)}
+        for a in d.get("ac") or []:
+            alt = a.get("alt_baro")
+            if a.get("lat") is None or alt in (None, "ground"):
+                continue
+            seen[a.get("hex")] = [(a.get("flight") or "").strip(), round(a["lat"], 3), round(a["lon"], 3),
+                                  int(float(alt) * 0.3048), int((a.get("gs") or 0) * 0.5144), int(a.get("track") or 0)]
+        time.sleep(1.5)
+    out = sorted(seen.values(), key=lambda r: -r[3])
+    return {"t": int(time.time()), "ac": out[:9000], "n": len(out), "src": "adsb.lol"}
 
 def fires():
     """NASA FIRMS VIIRS (NOAA-20) active fires, last 24 h, merged to 0.1 degree cells."""
