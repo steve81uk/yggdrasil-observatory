@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sources and credits</title>
+<meta name="claude:search" content="Every data source, model and library behind Yggdrasil, with licence, required attribution and citation, plus what each number can and cannot be used for.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: plain and exact, like a good reference list.
+   IDEA: credit every source properly and say what each one is fit for.
+   LAYOUT: a single readable column of glass cards, grouped by kind. */
+.wrap{max-width:900px;margin:0 auto;padding:clamp(20px,4vw,44px) 16px 70px}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:22px;margin:28px 0 10px}
+.card{margin:0 0 10px;padding:14px 16px}.card b{font-family:Sora}.card p{margin:4px 0 0;font-size:14px}.card .l{font-size:12px;color:var(--mut);margin-top:6px}
+a{color:var(--acc)}
+</style></head><body><div class="wrap">
+<h1>Sources and credits</h1>
+<p class="mut">Yggdrasil is built entirely from free, open data and open-source code. This page credits each source, gives its licence and citation, and says what its numbers are and aren't good for. Live data is collected once an hour by a script and served from a cache, so visitors never hit the providers directly.</p>
+<div id="list"></div>
+</div>
+<script src="data/feeds.js"></script><script src="core.js"></script>
+<script>
+SK.nav("credits.html","#5dffa8");
+const G=[
+["Live data",[
+ ["NOAA Space Weather Prediction Center","Solar wind, magnetic field, Kp, 3-day forecast, OVATION aurora, GOES X-rays, sunspot cycle.","US government work, public domain.","https://www.swpc.noaa.gov/"],
+ ["NASA DONKI","Coronal mass ejection catalogue.","Public domain. Uses NASA's DEMO_KEY.","https://kauai.ccmc.gsfc.nasa.gov/DONKI/"],
+ ["CelesTrak","Satellite orbital elements (OMM/GP), fetched no more than every 6 hours as CelesTrak asks.","Free with attribution. SGP4 propagation per Vallado, Crawford, Hujsak and Kelso, AIAA 2006-6753.","https://celestrak.org/"],
+ ["adsb.lol","Aircraft positions, one cached snapshot per hour.","Open Database License (ODbL 1.0): attribution and share-alike apply to derived databases.","https://adsb.lol/"],
+ ["Open-Meteo","Weather, cloud cover, global wind grid and marine waves.","Weather data by Open-Meteo.com, CC BY 4.0. Non-commercial free tier.","https://open-meteo.com/"],
+ ["USGS Earthquake Hazards Program","Earthquakes M2.5+ over the past week. b-values shown are our own derived calculation.","US government work, public domain.","https://earthquake.usgs.gov/"],
+ ["NASA EONET","Natural hazard events: volcanoes, wildfires, storms, icebergs.","Public domain.","https://eonet.gsfc.nasa.gov/"],
+ ["Fintraffic Digitraffic","Baltic ship positions (AIS).","CC BY 4.0, source: Fintraffic / digitraffic.fi.","https://www.digitraffic.fi/"],
+ ["NASA GIBS","Daily VIIRS true-colour Earth image.","Public domain. We acknowledge the use of imagery from NASA Worldview, part of NASA's Earth Science Data and Information System (ESDIS).","https://earthdata.nasa.gov/gibs"],
+ ["NASA JPL CNEOS: close approaches and Sentry","Asteroid flybys and the impact-risk list.","Public domain.","https://cneos.jpl.nasa.gov/"],
+ ["The Space Devs Launch Library 2","Upcoming launches.","Free API, with attribution.","https://thespacedevs.com/"]]],
+["Catalogues and models",[
+ ["NASA Exoplanet Archive","Planetary Systems Composite Parameters table. The Earth Similarity Index shown is our own calculation from radius and starlight only (after Schulze-Makuch et al. 2011). It measures likeness to Earth, not habitability.","Operated by Caltech under contract with NASA. This research has made use of the NASA Exoplanet Archive.","https://exoplanetarchive.ipac.caltech.edu/"],
+ ["GPlates Web Service and the Merdith et al. (2021) plate model","Coastlines and point positions reconstructed 0 to 750 million years ago. Uncertainty grows with age; palaeolongitude is poorly constrained before Pangaea.","Merdith, A. S. et al. (2021), Extending full-plate tectonic models into deep time, Earth-Science Reviews 214, 103477, doi:10.1016/j.earscirev.2020.103477. GPlates is GPL v2; EarthByte models are CC BY.","https://gws.gplates.org/"],
+ ["NASA OMNI hourly data","Training data for the Sköll Kp-3h neural network, 1998 to 2026 (via the Hugging Face mirror juliensimon/omni-solar-wind-parameters).","Papitashvili, N. E. and King, J. H. (2020), OMNI Hourly Data, NASA Space Physics Data Facility, doi:10.48322/1shr-ht18. Acknowledgement: NASA/GSFC Space Physics Data Facility OMNIWeb. Mirror is CC BY 4.0.","https://omniweb.gsfc.nasa.gov/"],
+ ["Impact equations","Collins, G. S., Melosh, H. J. and Marcus, R. A. (2005), Earth Impact Effects Program, Meteoritics and Planetary Science 40, 817-840. Order-of-magnitude regional estimates, not casualty or climate forecasts; least reliable for very oblique and ocean impacts.","",""],
+ ["d3-celestial star data","Stars, constellation lines and the Milky Way outline for the sky map.","BSD 3-Clause, Olaf Frohn.","https://github.com/ofrohn/d3-celestial"],
+ ["Natural Earth via world-atlas","Coastlines.","Public domain.","https://www.naturalearthdata.com/"],
+ ["Magnetic latitude","Computed from a centred dipole using the IGRF pole position. Good to a few degrees for aurora; poor near the South Atlantic Anomaly. A future version will use IGRF-14 with AACGM-v2.","",""]]],
+["Places, text and myths",[
+ ["OpenStreetMap","Real places near your Outbreak click, via the Overpass API (at most one live query a minute per browser, cached for a week).","© OpenStreetMap contributors, Open Database License.","https://www.openstreetmap.org/copyright"],
+ ["Wikipedia geosearch","Names of notable nearby places for Outbreak stories.","Text CC BY-SA 4.0. Titles only are used.","https://www.mediawiki.org/wiki/API:Geosearch"],
+ ["BigDataCloud reverse geocoding","Neighbourhood and city names for Outbreak stories.","Free client-side API, with attribution.","https://www.bigdatacloud.com/"],
+ ["The Elder and Younger Eddas","Translated by Benjamin Thorpe (1866) and I. A. Blackwell. Project Gutenberg eBook #14726.","Public domain.","https://www.gutenberg.org/ebooks/14726"]]],
+["Code",[
+ ["three.js r128","WebGL rendering, including the UnrealBloom post-processing pass.","MIT.","https://threejs.org/"],
+ ["satellite.js","SGP4/SDP4 orbit propagation in the browser.","MIT.","https://github.com/shashwatak/satellite-js"],
+ ["astronomy-engine","Planet, Moon and Sun positions.","MIT, Don Cross.","https://github.com/cosinekitty/astronomy"],
+ ["d3","Map projections for the deep-time globe.","ISC.","https://d3js.org/"]]]];
+document.getElementById("list").innerHTML=G.map(([h,items])=>`<h2>${SK.esc(h)}</h2>`+items.map(([n,w,l,u])=>`<div class="card"><b>${u?`<a href="${u}" rel="noopener">${SK.esc(n)}</a>`:SK.esc(n)}</b><p>${SK.esc(w)}</p>${l?`<div class="l">${SK.esc(l)}</div>`:""}</div>`).join("")).join("");
+</script></body></html>
