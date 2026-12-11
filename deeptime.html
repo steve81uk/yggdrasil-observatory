@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep time</title>
+<meta name="claude:search" content="A rotating globe of Earth reconstructed by real plate tectonics from 750 million years ago to today, using the GPlates Merdith 2021 model. Scrub through Snowball Earth, the Great Dying, the dinosaurs and the Chicxulub impact; see where your own patch of crust was, how long the day was, and where the Sun was in the galaxy.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a geologist reading Völuspá aloud by a fire.
+   IDEA: Earth's own time machine. One slider, 750 million years, real plate positions.
+   PICTURE: orthographic canvas globe, ancient oceans and continents, ice caps in icehouse ages, your crust marked, impacts replayed.
+   COLOUR and TYPE: shared night palette, amber accent for deep time, Sora and Inter.
+   LAYOUT: globe fills the stage, era card left, "you then" card right, timeline across the foot. */
+#g{cursor:grab}#g:active{cursor:grabbing}
+.l{left:16px;top:16px;width:min(390px,calc(100% - 32px))}
+.l h1{font-size:clamp(28px,3.4vw,40px)}
+.r{right:16px;top:16px;width:min(340px,calc(100% - 32px));bottom:110px}.r .card{max-height:100%;overflow:auto}.l{bottom:110px}.l .card{max-height:100%;overflow:auto}
+.foot{left:16px;right:16px;bottom:14px}
+.era{font-family:Sora;font-size:22px;margin:4px 0 2px}
+.facts{margin:8px 0 0;padding-left:18px;font-size:14px}.facts li{margin:3px 0}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:6px 12px;font-size:14px}.kv b{font-family:Sora;text-align:right}
+.tl{position:relative;height:58px;margin-top:6px}
+.tl input{position:absolute;left:0;right:0;top:0;width:100%;accent-color:var(--amb);height:30px;margin:0}
+.ticks{position:absolute;left:0;right:0;top:30px;height:28px}
+.ticks button{position:absolute;transform:translateX(-50%);background:none;border:0;color:var(--mut);font-size:11px;cursor:pointer;padding:2px 3px;white-space:nowrap}
+.ticks button.ev{color:var(--amb)}
+.ticks button[aria-current]{color:var(--ink);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+blockquote{margin:10px 0 0;padding:8px 12px;border-left:2px solid var(--amb);font:italic 14px/1.45 Georgia,serif;color:#e9dcc4;background:rgba(255,181,71,.06);border-radius:0 10px 10px 0}
+blockquote small{display:block;font:12px Inter;color:var(--mut);font-style:normal;margin-top:4px}
+#gal{width:100%;height:120px;display:block;margin-top:6px}
+@media(max-width:820px){.r{display:none}.l p.mut{display:none}.l{width:calc(100% - 32px)}}
+</style></head><body>
+<div class="stagefill"><canvas id="g" aria-label="Globe of Earth at the chosen time"></canvas>
+  <div class="hud l"><div class="card pe">
+    <h1>Deep time</h1>
+    <p class="mut" style="margin:4px 0 0;font-size:14px">Real plate reconstructions (GPlates, Merdith et al. 2021). Drag the globe, scroll to zoom, scrub the timeline.</p>
+    <div class="era" id="era"></div>
+    <div class="mut" id="age" style="font-size:14px"></div>
+    <ul class="facts" id="facts"></ul>
+    <div class="row" style="margin-top:10px"><button class="btn" id="play" type="button">Play the history</button><button class="btn" id="boom" type="button" style="display:none"></button></div>
+    <div id="quote"></div>
+  </div></div>
+  <div class="hud r"><div class="card pe">
+    <h3 style="font-family:Sora">You, back then</h3>
+    <div class="kv" style="margin-top:8px" id="you"></div>
+    <h3 style="font-family:Sora;margin-top:12px;font-size:15px">Where the Sun was in the galaxy</h3>
+    <canvas id="gal" aria-label="The Sun's position in the Milky Way then and now"></canvas>
+    <div class="mut" id="galt" style="font-size:13px"></div>
+  </div></div>
+  <div class="hud foot"><div class="card pe" style="padding:10px 16px">
+    <div class="tl"><input type="range" id="t" min="0" max="17" step="1" value="0" aria-label="Millions of years ago"><div class="ticks" id="ticks"></div></div>
+  </div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="data/feeds.js"></script><script src="data/deep.js"></script><script src="data/edda.js"></script><script src="core.js"></script>
+<script>
+SK.nav("deeptime.html","#ffb547");
+const $=id=>document.getElementById(id),esc=SK.esc,DEEP=window.SKOLL_DEEP,ED=window.SKOLL_EDDA.lines;
+const T=Object.keys(DEEP.times).map(Number).sort((a,b)=>a-b);
+/* ice: 0 none, 1 polar caps, 2 big polar ice, 3 snowball. Broad-brush from the geological record. */
+const ERA={
+0:{n:"Today",p:"Holocene",ice:1,f:["Seven continents, one species counting them.","CO₂ is over 420 ppm and rising, higher than any time in at least 800,000 years."]},
+20:{n:"Miocene",p:"Neogene",ice:1,f:["Grasslands spread and horses grow tall to graze them.","Apes live across Africa and Eurasia.","Antarctica has been iced over since about 34 million years ago."]},
+50:{n:"Eocene hothouse",p:"Paleogene",ice:0,f:["No permanent ice at either pole.","Crocodile relatives and palm-like plants lived near the Arctic (Ellesmere Island fossils).","Early whales still had legs."]},
+66:{n:"The day the dinosaurs ended",p:"Cretaceous–Paleogene boundary",ice:0,ev:"impact",f:["An asteroid about 10 km wide hits Chicxulub, Mexico. The crater is about 180 km across.","Around three quarters of all species die out, including every non-bird dinosaur.","The Deccan Traps in India are erupting huge floods of lava at the same time."]},
+100:{n:"Mid-Cretaceous",p:"Cretaceous",ice:0,f:["Sea level is far higher than today; shallow seas flood the continents.","Flowering plants are spreading fast.","T. rex will not appear for another 30 million years."]},
+150:{n:"Late Jurassic",p:"Jurassic",ice:0,f:["Brachiosaurus, Stegosaurus and Allosaurus walk the floodplains.","Archaeopteryx, half bird and half dinosaur, flies in Bavaria.","The Atlantic is a narrow young sea."]},
+200:{n:"End-Triassic extinction",p:"Triassic–Jurassic boundary",ice:0,ev:"camp",f:["Around 201 million years ago, giant eruptions tear Pangaea apart (the Central Atlantic Magmatic Province).","About three quarters of species are lost.","Dinosaurs survive and take over."]},
+252:{n:"The Great Dying",p:"Permian–Triassic boundary",ice:0,ev:"traps",f:["The worst mass extinction ever: roughly 80 to 90 percent of marine species vanish.","The Siberian Traps pour out millions of cubic kilometres of lava.","Oceans warm, lose oxygen and acidify."]},
+300:{n:"Coal forests",p:"Carboniferous",ice:2,f:["Pangaea is assembling.","Giant dragonfly relatives (Meganeura) have wings about 70 cm across.","Today's coal comes from these swamp forests."]},
+350:{n:"First steps on land",p:"Carboniferous",ice:1,f:["Four-limbed animals have crawled out of the water (Tiktaalik lived about 375 million years ago).","Forests already cover the land."]},
+400:{n:"Age of Fishes",p:"Devonian",ice:0,f:["Armoured fish rule the seas.","The first true forests appear around 385 million years ago.","A year has roughly 400 days (fossil coral growth bands)."]},
+445:{n:"Ordovician ice",p:"Late Ordovician",ice:2,ev:"ice",f:["A glaciation centred on Gondwana triggers the first big mass extinction.","Life is almost entirely in the sea."]},
+500:{n:"Cambrian seas",p:"Cambrian",ice:0,f:["Trilobites everywhere.","Land is bare rock and microbial crust: no plants, no animals."]},
+541:{n:"Cambrian explosion",p:"Ediacaran–Cambrian",ice:0,f:["Most animal body plans appear in a geological blink.","Eyes, shells and predators arrive."]},
+600:{n:"Ediacaran",p:"Ediacaran",ice:1,f:["Just after Snowball Earth thawed.","Soon after: the first large soft-bodied lifeforms (about 575 million years ago)."]},
+650:{n:"Snowball Earth",p:"Cryogenian, Marinoan glaciation",ice:3,ev:"ice",f:["Ice reaches close to the equator.","Life survives in pockets of open water and under the ice.","Volcanic CO₂ eventually builds up and melts it all in a sudden greenhouse."]},
+700:{n:"Snowball Earth",p:"Cryogenian, Sturtian glaciation",ice:3,ev:"ice",f:["The longest global glaciation known, about 717 to 660 million years ago."]},
+750:{n:"Rodinia breaks up",p:"Tonian",ice:1,f:["One supercontinent, Rodinia, is splitting.","All life is single-celled or simple algae."]}};
+const QUOTE={66:"surt",200:"tremble",252:"fimbul",650:"gap",700:"gap",0:"ygg",541:"lif",445:"gap",750:"daughter",50:"lif"};
+/* days per year: fossil records (de Winter 2020 ~372 at 70 Ma; Wells 1963 ~400 at 380 Ma; Williams 2000 ~400 at 620 Ma) */
+const DAYS=[[0,365.25],[70,372],[380,400],[620,400],[760,405]];
+const daysAt=t=>{for(let i=1;i<DAYS.length;i++)if(t<=DAYS[i][0]){const [a,x]=DAYS[i-1],[b,y]=DAYS[i];return x+(y-x)*(t-a)/(b-a)}return 405};
+const LAT=[["Svalbard",78],["Oslo",60],["Edinburgh",56],["Cambridge",52],["Paris",49],["Rome",42],["Cairo",30],["Riyadh",25],["Dakar",15],["Singapore",1],["Nairobi",-1],["Lima",-12],["Johannesburg",-26],["Cape Town",-34],["Melbourne",-38],["Wellington",-41],["Ushuaia",-55],["the Antarctic coast",-67],["the South Pole",-90]];
+const likeLat=la=>LAT.reduce((b,c)=>Math.abs(c[1]-la)<Math.abs(b[1]-la)?c:b)[0];
+/* polygons to GeoJSON with rings fixed to d3's winding */
+const GEO={};
+function geo(t){if(GEO[t])return GEO[t];const polys=DEEP.times[t].map(a=>{const r=[];for(let i=0;i<a.length;i+=2)r.push([a[i]/2,a[i+1]/2]);r.push(r[0]);let f={type:"Polygon",coordinates:[r]};if(d3.geoArea(f)>2*Math.PI)f.coordinates[0].reverse();return f.coordinates});return GEO[t]={type:"MultiPolygon",coordinates:polys}}
+const cv=$("g"),ctx=cv.getContext("2d");let W=0,H=0,DP=1;
+const pr=d3.geoOrthographic().clipAngle(90).precision(.4),path=d3.geoPath(pr,ctx),grat=d3.geoGraticule10();
+let rot=[0,-25],zoom=1,ti=0,anim=null;
+SK.fit(cv,(w,h,dp)=>{W=w;H=h;DP=dp;draw()});
+function base(){return Math.min(W,H)*.40*zoom}
+function center(){return W>820?[W*.5+20,H*.47]:[W/2,H*.5]}
+function draw(){if(!W)return;const t=T[ti],e=ERA[t];ctx.setTransform(DP,0,0,DP,0,0);ctx.clearRect(0,0,W,H);
+  pr.scale(base()).translate(center()).rotate(rot);
+  const [cx,cy]=center(),r=base();
+  // glow
+  const gl=ctx.createRadialGradient(cx,cy,r*.9,cx,cy,r*1.25);gl.addColorStop(0,"rgba(255,181,71,.18)");gl.addColorStop(1,"rgba(255,181,71,0)");ctx.fillStyle=gl;ctx.beginPath();ctx.arc(cx,cy,r*1.25,0,7);ctx.fill();
+  // ocean
+  const oc=ctx.createRadialGradient(cx-r*.35,cy-r*.35,r*.1,cx,cy,r);const sb=e.ice===3;oc.addColorStop(0,sb?"#b8d4e6":t<=66?"#1d5a8a":"#1b4f78");oc.addColorStop(1,sb?"#5f8199":"#071a2e");
+  ctx.beginPath();path({type:"Sphere"});ctx.fillStyle=oc;ctx.fill();
+  ctx.beginPath();path(grat);ctx.strokeStyle="rgba(255,255,255,.06)";ctx.lineWidth=.6;ctx.stroke();
+  // land, coloured by climate
+  const sph=path.area({type:"Sphere"}),pa=d3.geoPath(pr);ctx.beginPath();for(const c of geo(t).coordinates){const f={type:"Polygon",coordinates:c};if(pa.area(f)<sph*.8)path(f)}ctx.fillStyle=sb?"#e8f1f6":t===0?"#3d6b45":t<=150?"#5d7a3c":t<=400?"#6e7b46":"#8a7a5c";ctx.fill();ctx.strokeStyle="rgba(255,240,210,.35)";ctx.lineWidth=.7;ctx.stroke();
+  // ice caps
+  if(e.ice&&e.ice<3){const deg=e.ice===2?28:16;for(const s of [1,-1]){if(t===0||t===20)if(s===1&&e.ice===1){}ctx.beginPath();path(d3.geoCircle().center([0,90*s]).radius(s===1&&t<=20?12:deg)());ctx.fillStyle="rgba(235,245,255,.72)";ctx.fill()}}
+  if(sb){ctx.beginPath();path({type:"Sphere"});ctx.fillStyle="rgba(240,248,255,.25)";ctx.fill()}
+  // terminator shading
+  const sh=ctx.createRadialGradient(cx-r*.45,cy-r*.45,r*.2,cx,cy,r*1.02);sh.addColorStop(0,"rgba(255,255,255,.08)");sh.addColorStop(.7,"rgba(0,0,0,0)");sh.addColorStop(1,"rgba(0,0,0,.55)");ctx.beginPath();path({type:"Sphere"});ctx.fillStyle=sh;ctx.fill();
+  // markers
+  const P=DEEP.pts;marker(P.Cambridge[t],"You","#3fe0d0");
+  if(t===66){marker(P.Chicxulub[t],"Chicxulub","#ff5d3d");marker(P["Deccan Traps"][t],"Deccan Traps","#ff9a3d")}
+  if(t===252)marker(P["Siberian Traps"][t],"Siberian Traps","#ff5d3d");
+  if(anim)anim.draw(ctx,path,pr);
+  ctx.beginPath();path({type:"Sphere"});ctx.strokeStyle="rgba(255,220,170,.35)";ctx.lineWidth=1;ctx.stroke()}
+function marker(c,label,col){if(!c)return;const v=d3.geoRotation(rot)(c);if(Math.cos(v[1]*Math.PI/180)*Math.cos(v[0]*Math.PI/180)<0)return;const [x,y]=pr(c);ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#05070d";ctx.stroke();ctx.font="600 12px Inter";ctx.fillStyle="#fff";ctx.shadowColor="#000";ctx.shadowBlur=4;ctx.fillText(label,x+9,y+4);ctx.shadowBlur=0}
+/* drag + zoom */
+let drag=null;cv.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,r:rot.slice()};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{if(!drag)return;const k=70/zoom/Math.max(1,Math.min(W,H)/600);rot=[drag.r[0]+(e.clientX-drag.x)*k/100*1.6,Math.max(-90,Math.min(90,drag.r[1]-(e.clientY-drag.y)*k/100*1.6))];draw()});
+addEventListener("pointerup",()=>drag=null);
+cv.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(.5,Math.min(8,zoom*(e.deltaY>0?.9:1.1)));draw()},{passive:false});
+let pinch=null;cv.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch)zoom=Math.max(.5,Math.min(8,zoom*d/pinch));pinch=d;draw()}},{passive:true});cv.addEventListener("touchend",()=>pinch=null);
+/* timeline */
+$("ticks").innerHTML=T.map((t,i)=>`<button type="button" data-i="${i}" class="${ERA[t].ev?"ev":""}" style="left:${(i/(T.length-1))*100}%">${t?t:"Now"}</button>`).join("");
+$("ticks").onclick=e=>{const b=e.target.closest("button");if(b)setT(+b.dataset.i)};
+$("t").oninput=e=>setT(+e.target.value);
+function setT(i){ti=i;$("t").value=i;const t=T[i],e=ERA[t];anim=null;
+  [...$("ticks").children].forEach((b,j)=>j===i?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current"));
+  $("era").textContent=e.n;$("age").textContent=(t?t+" million years ago · ":"")+e.p;
+  $("facts").innerHTML=e.f.map(x=>`<li>${esc(x)}</li>`).join("");
+  const q=QUOTE[t]&&ED[QUOTE[t]];$("quote").innerHTML=q?`<blockquote>${esc(q.text)}<small>${esc(q.where)}. ${esc(q.pair)}</small></blockquote>`:"";
+  const bb=$("boom");bb.style.display=e.ev==="impact"||e.ev==="traps"||e.ev==="camp"?"":"none";bb.textContent=e.ev==="impact"?"Replay the impact":"Watch the eruption";
+  const c=DEEP.pts.Cambridge[t];if(c&&!drag)rot=[-c[0],-Math.max(-60,Math.min(60,c[1]))];
+  you(t);galaxy(t);draw();
+  if(e.ev==="impact"&&!SK.reducedMotion)setTimeout(()=>{if(ti===i)impact()},500)}
+function you(t){const c=DEEP.pts.Cambridge[t],days=daysAt(t),hrs=24*365.25/days,lt=t*1e6;
+  const rows=[];
+  if(c)rows.push(["Your crust was at",`${Math.abs(c[1]).toFixed(0)}°${c[1]>=0?"N":"S"}`],["Climate band like",likeLat(c[1])]);else rows.push(["Your crust","off the map (not yet assembled)"]);
+  rows.push(["Days in a year",`≈ ${Math.round(days)}`],["A day lasted",`≈ ${Math.floor(hrs)} h ${Math.round((hrs%1)*60)} min`]);
+  if(t){rows.push(["Light from that Earth is now",`${t} million light-years out`]);rows.push(["To see it with a telescope",`a mirror ${t/2} million light-years away`])}
+  $("you").innerHTML=rows.map(([a,b])=>`<span class="mut">${esc(a)}</span><b>${esc(b)}</b>`).join("")}
+/* galaxy: Sun orbits ~26,000 ly out, one lap ~230 million years */
+function galaxy(t){const c=$("gal"),dp=Math.min(devicePixelRatio,2),w=c.clientWidth,h=c.clientHeight;c.width=w*dp;c.height=h*dp;const g=c.getContext("2d");g.scale(dp,dp);const cx=w/2,cy=h/2,R=Math.min(w,h)*.42;
+  for(let a=0;a<2;a++){g.beginPath();for(let k=0;k<200;k++){const th=k/200*9+a*Math.PI,rr=R*.15+k/200*R*1.1;const x=cx+Math.cos(th)*rr,y=cy+Math.sin(th)*rr*.55;k?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle="rgba(180,170,255,.25)";g.lineWidth=6;g.stroke()}
+  const core=g.createRadialGradient(cx,cy,0,cx,cy,R*.3);core.addColorStop(0,"rgba(255,230,180,.9)");core.addColorStop(1,"rgba(255,230,180,0)");g.fillStyle=core;g.beginPath();g.arc(cx,cy,R*.3,0,7);g.fill();
+  const ang=t/230*Math.PI*2,s=(a,col,lab)=>{const x=cx+Math.cos(a)*R*.62,y=cy+Math.sin(a)*R*.62*.55;g.beginPath();g.arc(x,y,4,0,7);g.fillStyle=col;g.fill();g.font="600 11px Inter";g.fillStyle=col;g.fillText(lab,x+6,y-4)};
+  if(t)s(-Math.PI/2-ang,"#ffb547",t+" Ma");s(-Math.PI/2,"#3fe0d0","now");
+  const laps=t/230,chord=2*26000*Math.abs(Math.sin(ang/2));
+  $("galt").textContent=t?`The Sun has gone ${laps.toFixed(2)} times round the galaxy since then (one lap ≈ 230 million years at about 220 km/s). That spot in space is now about ${Math.round(chord).toLocaleString()} light-years away from us. Your location in time is also a location in space.`:"The Sun is about 26,000 light-years from the galactic centre, going round once every 230 million years or so."}
+/* impact + eruption animations, drawn on the globe */
+function impact(){const c=DEEP.pts.Chicxulub[66];if(!c)return;rot=[-c[0],-c[1]+10];const t0=performance.now();
+  anim={draw(ctx,path,pr){const s=(performance.now()-t0)/1000;const [x,y]=pr(c);
+    if(s<1){const k=1-s;ctx.beginPath();ctx.moveTo(x-260*k-6,y-220*k-6);ctx.lineTo(x-260*k,y-220*k);ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.stroke();const tr=ctx.createLinearGradient(x-260*k-120,y-220*k-100,x-260*k,y-220*k);tr.addColorStop(0,"rgba(255,140,60,0)");tr.addColorStop(1,"rgba(255,200,120,.9)");ctx.beginPath();ctx.moveTo(x-260*k-120,y-220*k-100);ctx.lineTo(x-260*k,y-220*k);ctx.strokeStyle=tr;ctx.lineWidth=4;ctx.stroke();return}
+    const u=s-1;if(u<.35){ctx.fillStyle=`rgba(255,245,220,${.9-u*2.4})`;ctx.fillRect(0,0,W,H)}
+    for(const [rad,col] of [[Math.min(170,u*30),"rgba(255,120,60,"],[Math.min(90,u*14),"rgba(255,220,140,"]]){ctx.beginPath();path(d3.geoCircle().center(c).radius(Math.max(.5,rad))());ctx.strokeStyle=col+Math.max(0,.9-u/9)+")";ctx.lineWidth=2.5;ctx.stroke()}
+    ctx.beginPath();path(d3.geoCircle().center(c).radius(Math.min(8,1+u*3))());ctx.fillStyle="rgba(255,90,40,.75)";ctx.fill();
+    if(u>2){const a=Math.min(.55,(u-2)/6);ctx.beginPath();path({type:"Sphere"});ctx.fillStyle=`rgba(30,20,15,${a})`;ctx.fill()}
+    if(u<12)requestAnimationFrame(draw)}};
+  draw()}
+function erupt(name){const c=DEEP.pts[name][T[ti]];if(!c)return;rot=[-c[0],-c[1]];const t0=performance.now();
+  anim={draw(ctx,path){const s=(performance.now()-t0)/1000;for(let k=0;k<3;k++){ctx.beginPath();path(d3.geoCircle().center(c).radius(2+((s*2+k*3)%12))());ctx.strokeStyle=`rgba(255,${80+k*40},40,${.5-((s*2+k*3)%12)/26})`;ctx.lineWidth=2;ctx.stroke()}
+    ctx.beginPath();path(d3.geoCircle().center(c).radius(4+Math.sin(s*3))());ctx.fillStyle="rgba(255,80,30,.6)";ctx.fill();if(s<10)requestAnimationFrame(draw)}};draw()}
+$("boom").onclick=()=>{const e=ERA[T[ti]].ev;if(e==="impact")impact();else if(e==="traps")erupt("Siberian Traps");else erupt("CAMP")};
+DEEP.pts["CAMP"]={200:[-5,16]}; /* between reconstructed Virginia and Morocco, the CAMP heartland */
+/* play the whole history, oldest first */
+let playing=null;$("play").onclick=()=>{if(playing){clearInterval(playing);playing=null;$("play").textContent="Play the history";return}let i=T.length-1;setT(i);$("play").textContent="Stop";playing=setInterval(()=>{i--;if(i<0){clearInterval(playing);playing=null;$("play").textContent="Play the history";return}setT(i)},3200)};
+{const m=location.hash.match(/t=(\d+)/);if(m){const t=+m[1],i=T.reduce((b,x,j)=>Math.abs(x-t)<Math.abs(T[b]-t)?j:b,0);setT(i)}else setT(0)}
+</script></body></html>

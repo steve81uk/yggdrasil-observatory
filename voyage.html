@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voyage</title>
+<meta name="claude:search" content="Every confirmed exoplanet from the NASA Exoplanet Archive on one star map. Filter to worlds with two suns or rocky planets in the habitable zone, read an Earth Similarity Index, simulate the double sunset on Kepler-16b, and plan a trip at any speed up to the speed of light with real relativity: ship time against Earth time and what history was happening when the light left.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a ship's navigator who has read every catalogue and still wants to go.
+   IDEA: the whole known galaxy of planets as a departure board, and a drive that obeys Einstein.
+   PICTURE: canvas star map of 6,000+ planet hosts, gold for two-sun systems, green for temperate rocky worlds; a planet card; a two-suns sky.
+   COLOUR and TYPE: night palette, violet accent, gold and green markers, Sora and Inter, JetBrains Mono for numbers.
+   LAYOUT: map fills the stage, filters top left, planet card right, travel console bottom left, two-suns panel as an overlay. */
+:root{--acc:#a98bff}
+#map{cursor:crosshair}
+.l{left:16px;top:16px;width:min(400px,calc(100% - 32px))}
+.l h1{font-size:clamp(28px,3.4vw,40px)}
+.r{right:16px;top:16px;bottom:16px;width:min(360px,calc(100% - 32px))}
+.r .card{max-height:100%;overflow:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chips button{min-height:38px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(11,16,25,.5);cursor:pointer;font-size:13px}
+.chips button[aria-pressed=true]{border-color:var(--acc);background:rgba(169,139,255,.16)}
+#q{width:100%;margin-top:10px;min-height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(5,7,13,.6);padding:0 12px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:5px 12px;font-size:14px}.kv b{font-family:"JetBrains Mono",monospace;font-weight:500;text-align:right;font-size:13px}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff5d3d,#ffd35c,#5dffa8)}
+.trip{margin-top:12px}.trip input{width:100%;accent-color:var(--acc);height:36px}
+.tt{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;font-size:13px;margin-top:8px}.tt b{font-family:"JetBrains Mono";font-weight:500;text-align:right}
+.big{font-family:Sora;font-size:28px;line-height:1.1}
+.ins{left:16px;bottom:16px;width:min(400px,calc(100% - 32px))}
+.ins ul{margin:6px 0 0;padding-left:18px;font-size:13px}.ins li{margin:3px 0}
+.tw{position:fixed;inset:53px 0 0 0;z-index:20;background:rgba(3,4,8,.72);backdrop-filter:blur(6px);display:none}
+.tw.on{display:block}
+.tw .in{position:absolute;inset:16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.tw canvas{width:100%;height:100%;display:block;border-radius:14px}
+.tw .card{position:relative;overflow:hidden}
+.sys{display:flex;gap:6px;flex-wrap:wrap}
+blockquote{margin:10px 0 0;padding:8px 12px;border-left:2px solid var(--acc);font:italic 14px/1.45 Georgia,serif;color:#e4dcff;background:rgba(169,139,255,.07);border-radius:0 10px 10px 0}
+blockquote small{display:block;font:12px Inter;color:var(--mut);font-style:normal;margin-top:4px}
+.skzoom{right:auto;left:432px;bottom:16px}
+@media(max-width:900px){.skzoom{left:auto;right:16px;bottom:56%}.ins{display:none}.tw .in{grid-template-columns:1fr;grid-template-rows:1fr 1fr;overflow:auto}.r{top:auto;height:52%}}
+</style></head><body>
+<div class="stagefill"><canvas id="map" aria-label="Star map of every known exoplanet host"></canvas>
+  <div class="hud l"><div class="card pe">
+    <h1>Voyage</h1>
+    <p class="mut" style="margin:4px 0 0;font-size:14px" id="sub"></p>
+    <input id="q" type="search" placeholder="Find a planet or star, e.g. TRAPPIST-1" aria-label="Find a planet">
+    <div class="chips" id="flt">
+      <button type="button" data-f="all" aria-pressed="true">All</button>
+      <button type="button" data-f="two" aria-pressed="false">Two or more suns</button>
+      <button type="button" data-f="hz" aria-pressed="false">Temperate and rocky</button>
+      <button type="button" data-f="near" aria-pressed="false">Within 50 light-years</button>
+    </div>
+    <div class="chips"><button type="button" id="twin" class="btn">Stand under two suns</button></div>
+  </div></div>
+  <div class="hud ins"><div class="card pe"><h3 style="font-family:Sora;font-size:15px">What the catalogue says about us</h3><ul id="ins"></ul></div></div>
+  <div class="hud r"><div class="card pe" id="card"></div></div>
+</div>
+<div class="tw" id="tw" role="dialog" aria-label="Two suns simulator"><div class="in">
+  <div class="card"><canvas id="sky" aria-label="The sky from the planet's surface"></canvas></div>
+  <div class="card" style="overflow:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:24px">Two suns</h2><button class="btn" id="twx" type="button">Close</button></div>
+    <p class="mut" style="font-size:14px;margin:6px 0 10px">Real circumbinary planets: worlds orbiting a pair of stars. Parameters from the discovery papers (Kepler and TESS), rounded. Light and heat add up from both stars as they swing round each other.</p>
+    <div class="sys" id="sys"></div>
+    <canvas id="orb" style="height:220px;margin-top:10px" aria-label="Top-down view of the orbits"></canvas>
+    <h3 style="font-family:Sora;font-size:15px;margin-top:10px">Sunlight over one planet year, against Earth = 1</h3>
+    <canvas id="flux" style="height:120px" aria-label="Chart of combined sunlight over a year"></canvas>
+    <div class="kv" id="twk" style="margin-top:10px"></div>
+    <div id="twq"></div>
+  </div>
+</div></div>
+<script src="data/feeds.js"></script><script src="data/exo.js"></script><script src="data/edda.js"></script><script src="core.js"></script>
+<script>
+SK.nav("voyage.html","#a98bff");
+const $=id=>document.getElementById(id),esc=SK.esc,X=window.SKOLL_EXO,ED=window.SKOLL_EDDA.lines;
+const C={};X.cols.forEach((c,i)=>C[c]=i);const LY=3.26156,c=299792.458,YR=3.15576e7,LYKM=9.4607e12;
+const P=X.rows.map(r=>{const o={};for(const k in C)o[k]=r[C[k]];o.ly=o.distPc?o.distPc*LY:null;o.eqtE=o.eqt||(o.insol?Math.round(255*Math.pow(o.insol,.25)):null);
+  o.hz=o.insol&&o.insol>.35&&o.insol<1.7&&o.rade&&o.rade<1.8;o.two=o.snum>1||o.cb;return o});
+const I=X.insight;
+$("sub").textContent=`${I.n.toLocaleString()} confirmed planets from the NASA Exoplanet Archive. ${I.twoSun} live in systems with two or more stars, ${I.circumbinary} orbit a pair of stars directly.`;
+$("ins").innerHTML=[
+ `${Math.round(I.transitShare*100)}% were found by the transit method, so the catalogue is biased towards big planets on tight orbits that pass in front of their star from our point of view. Most planets out there are invisible to that trick.`,
+ `Half of all known planets are more than ${Math.round(I.medianLy).toLocaleString()} light-years away. The farthest is about ${Math.round(I.farthestLy).toLocaleString()} light-years out, found by gravitational microlensing.`,
+ `Only ${I.hz} known planets are both rocky-sized and get Earth-like sunlight. ${I.within50} of them are within 50 light-years. The nearest is ${esc(I.nearestHZ[0])}, ${I.nearestHZ[1].toFixed(2)} light-years away.`,
+ `Highest Earth Similarity Index (radius and sunlight only): ${esc(I.topESI[0][0])} at ${I.topESI[0][1]}, ${I.topESI[0][2]} light-years away. Earth is 1.`,
+ `The first exoplanets were confirmed in ${I.firstYear}, around a dead star (a pulsar). ${I.thisYear} were added in 2026 alone.`].map(x=>`<li>${x}</li>`).join("");
+/* ---- star map ---- */
+const cv=$("map"),ctx=cv.getContext("2d");let W=0,H=0,DP=1;const BW=1800,BH=900;
+const PZ=SK.panzoom(cv,BW,BH,()=>draw(),{max:40});
+SK.fit(cv,(w,h,d)=>{W=w;H=h;DP=d;PZ.resize(w,h);draw()});
+const px=o=>[(360-o.ra)/360*BW,(90-o.dec)/180*BH];
+let filt="all",sel=null,query="";
+const show=o=>o.ra!=null&&(filt==="all"||(filt==="two"&&o.two)||(filt==="hz"&&o.hz)||(filt==="near"&&o.ly&&o.ly<50))&&(!query||o.name.toLowerCase().includes(query)||o.host.toLowerCase().includes(query));
+const bg=[];for(let i=0;i<900;i++)bg.push([Math.random()*BW,Math.random()*BH,Math.random()]);
+function draw(){if(!W)return;ctx.setTransform(DP,0,0,DP,0,0);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#070912");g.addColorStop(1,"#0b0a18");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const k=PZ.k,z=PZ.z;ctx.setTransform(DP*k,0,0,DP*k,DP*PZ.tx,DP*PZ.ty);
+  for(const [x,y,b] of bg){ctx.fillStyle=`rgba(200,210,255,${.08+b*.2})`;ctx.fillRect(x,y,1.2/k,1.2/k)}
+  // galactic plane, sampled from l=0..360, b=0 converted to RA/Dec
+  ctx.beginPath();for(let l=0;l<=360;l+=3){const [ra,de]=gal2eq(l,0);const x=(360-ra)/360*BW,y=(90-de)/180*BH;l&&Math.abs(x-gx)<BW/2?ctx.lineTo(x,y):ctx.moveTo(x,y);var gx=x}ctx.strokeStyle="rgba(169,139,255,.25)";ctx.lineWidth=26/k;ctx.stroke();
+  ctx.strokeStyle="rgba(255,255,255,.05)";ctx.lineWidth=1/k;for(let h=0;h<=24;h+=2){ctx.beginPath();ctx.moveTo(h/24*BW,0);ctx.lineTo(h/24*BW,BH);ctx.stroke()}for(let d=-60;d<=60;d+=30){ctx.beginPath();ctx.moveTo(0,(90-d)/180*BH);ctx.lineTo(BW,(90-d)/180*BH);ctx.stroke()}
+  let n=0;for(const o of P){if(!show(o))continue;n++;const [x,y]=px(o);const r=(o.hz?3.2:o.two?2.6:1.6)*(o.ly&&o.ly<100?1.6:1)/Math.sqrt(z)*1.2;
+    ctx.fillStyle=o.hz?"#5dffa8":o.two?"#ffd35c":o.ly&&o.ly<100?"#9fd0ff":"rgba(140,160,220,.55)";ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+  if(z>4){ctx.font=`${11/k}px Inter`;ctx.fillStyle="rgba(232,238,247,.8)";const seen=new Set();for(const o of P){if(!show(o)||seen.has(o.host))continue;seen.add(o.host);const [x,y]=px(o);if(x*k+PZ.tx<0||x*k+PZ.tx>W||y*k+PZ.ty<0||y*k+PZ.ty>H)continue;ctx.fillText(o.host,x+5/k,y-4/k)}}
+  if(sel){const [x,y]=px(sel);ctx.strokeStyle="#fff";ctx.lineWidth=2/k;ctx.beginPath();ctx.arc(x,y,10/k,0,7);ctx.stroke()}
+  ctx.setTransform(DP,0,0,DP,0,0);ctx.font="12px Inter";ctx.fillStyle="#8b97ab";ctx.fillText(`${n.toLocaleString()} shown · right ascension across, declination up · violet band = Milky Way`,16,H-12)}
+function gal2eq(l,b){const R=Math.PI/180,ra0=192.85948*R,de0=27.12825*R,l0=122.93192*R;l*=R;b*=R;const sd=Math.sin(b)*Math.sin(de0)+Math.cos(b)*Math.cos(de0)*Math.cos(l0-l);const de=Math.asin(sd);const y=Math.cos(b)*Math.sin(l0-l),x=Math.sin(b)*Math.cos(de0)-Math.cos(b)*Math.sin(de0)*Math.cos(l0-l);return[((Math.atan2(y,x)+ra0)/R+360)%360,de/R]}
+cv.addEventListener("click",e=>{if(PZ.moved)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=14;for(const o of P){if(!show(o))continue;const [a,b]=PZ.toScreen(...px(o));const d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best=o}}if(best)pick(best)});
+$("flt").onclick=e=>{const b=e.target.closest("button");if(!b)return;filt=b.dataset.f;[...$("flt").children].forEach(x=>x.setAttribute("aria-pressed",x===b));draw()};
+$("q").oninput=e=>{query=e.target.value.trim().toLowerCase();draw();const m=P.find(show);if(query.length>2&&m)pick(m,true)};
+/* ---- planet card + trip ---- */
+function outlook(o){const out=[],S=o.insol,R=o.rade,T=o.eqtE;
+  if(R!=null)out.push(R<1.6?"Probably rocky, like Earth or Venus.":R<4?"A sub-Neptune: probably a thick gas or water envelope, no solid ground to stand on.":"A gas giant. No surface; any life would need a rocky moon.");
+  if(S!=null)out.push(S<.35?"Too little starlight: frozen unless it has a thick greenhouse.":S<1.7?"Gets Earth-like starlight, inside the temperate zone where liquid water is possible.":S<25?"Too much starlight: a runaway greenhouse like Venus is likely.":"Roasted. The dayside could have lava oceans.");
+  if(o.teff&&o.teff<3900){out.push("Its star is a red dwarf: dim, long-lived, and prone to violent flares that could strip an atmosphere.");if(o.a&&o.a<.2)out.push("So close to its star it is almost certainly tidally locked: one side in endless day, the other in endless night.")}
+  if(o.two)out.push("It has more than one sun in its system, so its sky can hold two lights and its seasons follow the stars' dance too.");
+  if(T)out.push(`Equilibrium temperature about ${T} K (${Math.round(T-273)} °C) before any greenhouse warming. Earth's is about 255 K.`);
+  return out}
+const HIST=[[-300000,"Homo sapiens had not yet appeared"],[-40000,"Neanderthals still lived in Europe"],[-12000,"the last Ice Age was ending"],[-3000,"the first stones of Stonehenge were going up"],[-2560,"the Great Pyramid was being built"],[-753,"Rome was being founded, by legend"],[-200,"the Rosetta Stone was carved"],[79,"Vesuvius buried Pompeii"],[793,"Vikings raided Lindisfarne, starting the Viking Age"],[1066,"the Normans won at Hastings"],[1209,"Cambridge University was founded"],[1492,"Columbus crossed the Atlantic"],[1687,"Newton published the Principia"],[1859,"the Carrington solar storm lit up the sky"],[1969,"people walked on the Moon"],[2000,"the millennium turned"],[2030,"next year happens"]];
+function history(year){if(year<-300000)return"before Homo sapiens existed";let h=HIST[0];for(const x of HIST)if(x[0]<=year)h=x;return h[1]}
+const V0={walk:5/3600,car:110/3600,voy:17,parker:192};
+let tripV=.5;
+function trip(o){const d=o.ly*LYKM;const rows=[["Walking",d/V0.walk/YR],["Motorway, 110 km/h",d/V0.car/YR],["Voyager 1, 17 km/s",d/V0.voy/YR],["Parker Solar Probe top speed",d/V0.parker/YR]];
+  return rows.map(([n,y])=>`<span class="mut">${n}</span><b>${fmtY(y)}</b><span></span>`).join("")}
+function fmtY(y){if(!isFinite(y))return"–";if(y<1)return Math.round(y*365)+" days";if(y<1e3)return y.toFixed(y<10?1:0)+" yr";if(y<1e6)return Math.round(y).toLocaleString()+" yr";if(y<1e9)return(y/1e6).toFixed(1)+" million yr";return(y/1e9).toFixed(1)+" billion yr"}
+function relTrip(o){const L=o.ly,b=tripV,ga=1/Math.sqrt(1-b*b),earth=L/b,ship=earth/ga;
+  const g=9.81,cm=2.998e8,dm=L*9.4607e15,ac=2*(cm/g)*Math.acosh(1+g*dm/2/cm/cm)/YR;
+  const now=new Date().getFullYear();
+  return `<div class="trip"><label class="mut" style="font-size:13px" for="v">Your ship's cruising speed: <b id="vl" style="color:var(--ink)">${(b*100).toFixed(b>.99?3:1)}% of light</b></label><input id="v" type="range" min="0" max="1000" value="${Math.round(Math.log10(1/(1-b))/4*1000)}">
+   <div class="kv"><span class="mut">On board, you age</span><b>${fmtY(ship)}</b><span class="mut">Back on Earth</span><b>${fmtY(earth)}</b><span class="mut">You arrive in Earth year</span><b>${earth<1e7?Math.round(now+earth).toLocaleString():"far future"}</b><span class="mut">Time dilation factor</span><b>${ga.toFixed(ga<10?3:1)}×</b>
+   <span class="mut">Or: 1 g all the way (speed up, then slow down)</span><b>${fmtY(ac)} on board</b></div>
+   <p class="mut" style="font-size:13px;margin:8px 0 0">The light you see from ${esc(o.host)} tonight left in ${L<4e3?"the year "+Math.round(now-L):"about "+Math.round(L).toLocaleString()+" years ago"}, when ${history(now-L)}.</p></div>`}
+function pick(o,quiet){sel=o;draw();const sp=o.spec?` · ${esc(o.spec)} star`:"";const method=X.methods[o.method];
+  const esiTxt=o.esi!=null?`<div style="margin-top:8px;font-size:13px" class="mut">Earth Similarity Index ${o.esi.toFixed(2)} (radius and starlight)</div><div class="bar"><i style="width:${o.esi*100}%"></i></div>`:"";
+  $("card").innerHTML=`<div class="mut" style="font-size:13px">${o.two?"<span style='color:#ffd35c'>● two-sun system</span> · ":""}${o.hz?"<span style='color:#5dffa8'>● temperate and rocky</span> · ":""}found ${o.year} by ${esc(method.toLowerCase())}</div>
+  <h2 style="font-size:26px;margin-top:4px">${esc(o.name)}</h2><div class="mut" style="font-size:14px">around ${esc(o.host)}${sp}</div>
+  <div class="big" style="margin-top:10px">${o.ly?o.ly<100?o.ly.toFixed(2):Math.round(o.ly).toLocaleString():"?"} <span style="font-size:15px" class="mut">light-years</span></div>${esiTxt}
+  <div class="kv" style="margin-top:10px"><span class="mut">Size</span><b>${o.rade?o.rade.toFixed(2)+" × Earth":"–"}</b><span class="mut">Mass</span><b>${o.masse?o.masse.toFixed(o.masse<10?2:0)+" × Earth":"–"}</b><span class="mut">Year length</span><b>${o.per?o.per<2?(o.per*24).toFixed(1)+" hours":o.per<1000?o.per.toFixed(1)+" days":(o.per/365.25).toFixed(1)+" years":"–"}</b><span class="mut">Starlight</span><b>${o.insol?o.insol.toFixed(o.insol<10?2:0)+" × Earth":"–"}</b><span class="mut">Star temperature</span><b>${o.teff?o.teff+" K":"–"}</b><span class="mut">Planets in system</span><b>${o.pnum}</b></div>
+  <h3 style="font-family:Sora;font-size:15px;margin-top:12px">Could anything live there?</h3><ul style="margin:6px 0 0;padding-left:18px;font-size:14px">${outlook(o).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+  <h3 style="font-family:Sora;font-size:15px;margin-top:12px">Getting there from ${esc(SK.loc().name)}</h3><div class="tt">${o.ly?trip(o):""}</div><div id="rel">${o.ly?relTrip(o):""}</div>
+  ${CB[o.host]?`<button class="btn" type="button" id="go2" style="margin-top:10px;width:100%">Stand under its two suns</button>`:""}`;
+  bindV(o);if($("go2"))$("go2").onclick=()=>openTwin(o.host)}
+function bindV(o){const v=$("v");if(!v)return;v.oninput=e=>{tripV=Math.max(.01,1-Math.pow(10,-(+e.target.value/1000*4)));$("rel").innerHTML=relTrip(o);bindV(o);$("v").focus()}}
+/* ---- two suns ---- */
+const CB={"Kepler-16":{A:[.69,.65,4450],B:[.20,.23,3311],Pb:41.08,ab:.224,pl:"Kepler-16 b",ap:.705,Pp:228.8,note:"The first confirmed planet orbiting two suns (2011), a Saturn-sized world nicknamed 'Tatooine'. Cold: its sunlight is about a third of Earth's."},
+"Kepler-34":{A:[1.05,1.16,5913],B:[1.02,1.09,5867],Pb:27.8,ab:.228,pl:"Kepler-34 b",ap:1.09,Pp:288.8,note:"Two near-twin Sun-like stars. Its year is shorter than ours but its sunlight swings strongly."},
+"Kepler-35":{A:[.89,1.03,5606],B:[.81,.79,5202],Pb:20.7,ab:.176,pl:"Kepler-35 b",ap:.60,Pp:131.4,note:"A gas giant on a tight orbit round two Sun-like stars."},
+"Kepler-47":{A:[1.04,.96,5636],B:[.36,.35,3357],Pb:7.45,ab:.084,pl:"Kepler-47 c",ap:.989,Pp:303.2,note:"Three planets around two suns. Planet c sits in the temperate zone, though it is a Neptune-sized gas world."},
+"TOI-1338":{A:[1.13,1.3,5990],B:[.31,.31,3260],Pb:14.6,ab:.13,pl:"TOI-1338 b",ap:.46,Pp:95.2,note:"Found by a high-school intern working with NASA's TESS data in 2020."}};
+let tw=null;
+function openTwin(host){$("tw").classList.add("on");$("sys").innerHTML=Object.keys(CB).map(h=>`<button class="btn${h===host?" on":""}" data-h="${h}" type="button">${h}</button>`).join("");tw={h:host,t0:performance.now()};twStats();const q=ED.daughter;$("twq").innerHTML=`<blockquote>${esc(q.text)}<small>${esc(q.where)}. ${esc(q.pair)}</small></blockquote>`;requestAnimationFrame(twFrame)}
+$("twin").onclick=()=>openTwin("Kepler-16");$("twx").onclick=()=>{$("tw").classList.remove("on");tw=null};
+$("sys").onclick=e=>{const b=e.target.closest("button");if(b)openTwin(b.dataset.h)};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&tw){$("tw").classList.remove("on");tw=null}});
+const lum=(r,t)=>r*r*Math.pow(t/5772,4);
+function fluxAt(s,day){const ma=s.A[0],mb=s.B[0],th=2*Math.PI*day/s.Pb,ph=2*Math.PI*day/s.Pp;const ra=s.ab*mb/(ma+mb),rb=s.ab*ma/(ma+mb);
+  const ax=Math.cos(th)*ra,ay=Math.sin(th)*ra,bx=-Math.cos(th)*rb,by=-Math.sin(th)*rb,px=Math.cos(ph)*s.ap,py=Math.sin(ph)*s.ap;
+  const da=Math.hypot(px-ax,py-ay),db=Math.hypot(px-bx,py-by);return{fa:lum(s.A[1],s.A[2])/da/da,fb:lum(s.B[1],s.B[2])/db/db,ax,ay,bx,by,px,py,da,db}}
+function twStats(){const s=CB[tw.h];let mn=1e9,mx=0,sum=0;const N=400;for(let i=0;i<N;i++){const f=fluxAt(s,i/N*s.Pp),F=f.fa+f.fb;mn=Math.min(mn,F);mx=Math.max(mx,F);sum+=F}const m=sum/N;
+  $("twk").innerHTML=`<span class="mut">Planet</span><b>${s.pl}</b><span class="mut">Stars</span><b>${s.A[2]} K + ${s.B[2]} K</b><span class="mut">Stars orbit each other every</span><b>${s.Pb} days</b><span class="mut">Planet year</span><b>${s.Pp} days</b><span class="mut">Average sunlight</span><b>${m.toFixed(2)} × Earth</b><span class="mut">Range over a year</span><b>${mn.toFixed(2)} to ${mx.toFixed(2)}</b><span class="mut">Equilibrium temperature</span><b>${Math.round(255*Math.pow(m,.25)-273)} °C (range ${Math.round(255*Math.pow(mn,.25)-273)} to ${Math.round(255*Math.pow(mx,.25)-273)})</b>`;
+  const fc=$("flux"),dp=Math.min(devicePixelRatio,2);fc.width=fc.clientWidth*dp;fc.height=fc.clientHeight*dp;const g=fc.getContext("2d");g.scale(dp,dp);const w=fc.clientWidth,h=fc.clientHeight;g.strokeStyle="rgba(255,255,255,.1)";g.beginPath();const y1=h-10-(1/(mx*1.1))*(h-20);g.moveTo(0,y1);g.lineTo(w,y1);g.stroke();g.fillStyle="#8b97ab";g.font="11px Inter";g.fillText("Earth = 1",4,y1-3);
+  g.beginPath();for(let i=0;i<=N;i++){const f=fluxAt(s,i/N*s.Pp),F=f.fa+f.fb,x=i/N*w,y=h-10-F/(mx*1.1)*(h-20);i?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle="#ffd35c";g.lineWidth=1.6;g.stroke();
+  const o=$("orb"),og=o.getContext("2d");o.width=o.clientWidth*dp;o.height=o.clientHeight*dp;tw.og=og;tw.oc=o}
+const tCol=t=>t>5500?"#fff4e0":t>4800?"#ffd9a0":t>4000?"#ffb46b":"#ff8a4d";
+function twFrame(now){if(!tw)return;const s=CB[tw.h],day=(now-tw.t0)/1000*(s.Pp/24),f=fluxAt(s,day);
+  // orbit view
+  const o=tw.oc,g=tw.og,dp=Math.min(devicePixelRatio,2),w=o.clientWidth,h=o.clientHeight;g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,w,h);const k=Math.min(w,h)*.44/s.ap,cx=w/2,cy=h/2;
+  g.strokeStyle="rgba(169,139,255,.35)";g.beginPath();g.arc(cx,cy,s.ap*k,0,7);g.stroke();
+  for(const [x,y,st] of [[f.ax,f.ay,s.A],[f.bx,f.by,s.B]]){const rr=Math.max(3,st[1]*7);const gr=g.createRadialGradient(cx+x*k,cy+y*k,0,cx+x*k,cy+y*k,rr*3);gr.addColorStop(0,tCol(st[2]));gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.beginPath();g.arc(cx+x*k,cy+y*k,rr*3,0,7);g.fill()}
+  g.fillStyle="#6cb8ff";g.beginPath();g.arc(cx+f.px*k,cy+f.py*k,4,0,7);g.fill();g.fillStyle="#8b97ab";g.font="12px Inter";g.fillText(`day ${Math.floor(day%s.Pp)} of ${Math.round(s.Pp)}`,8,16);
+  // sky view: horizon with both suns; angular size from radius and distance
+  const sc=$("sky"),sg=sc.getContext("2d"),SW=sc.clientWidth,SH=sc.clientHeight;if(sc.width!==SW*dp){sc.width=SW*dp;sc.height=SH*dp}sg.setTransform(dp,0,0,dp,0,0);
+  const F=f.fa+f.fb,tmix=(s.A[2]*f.fa+s.B[2]*f.fb)/F,bright=Math.min(1,Math.pow(F,.35));
+  const sk=sg.createLinearGradient(0,0,0,SH);sk.addColorStop(0,`rgba(${tmix>5000?40:70},${tmix>5000?80:50},${tmix>5000?160:90},${.4+bright*.6})`);sk.addColorStop(.75,tmix>5000?"#f0b680":"#d0704a");sk.addColorStop(1,"#3a1d14");sg.fillStyle=sk;sg.fillRect(0,0,SW,SH);
+  // the two suns set over a desert ridge, separated by their real angular gap seen from the planet
+  const sep=Math.atan2(Math.hypot(f.ax-f.bx,f.ay-f.by),(f.da+f.db)/2)*180/Math.PI,pxDeg=SW/60,base=SH*.62,mid=SW/2,phase=(day%s.Pp)/s.Pp;
+  const alt=(Math.sin(now/4000)*.5+.5)*SH*.35;
+  const ordr=f.fa>f.fb?[["B",f.db,s.B],["A",f.da,s.A]]:[["A",f.da,s.A],["B",f.db,s.B]];
+  for(const [n,d,st] of ordr){const ang=2*Math.atan(st[1]*6.957e5/(d*1.496e8))*180/Math.PI,rr=Math.max(2.5,ang*pxDeg/2),x=mid+(n==="A"?-1:1)*sep*pxDeg/2,y=base-alt+(n==="A"?0:sep*pxDeg*.25);
+    const gl=sg.createRadialGradient(x,y,0,x,y,rr*9);gl.addColorStop(0,tCol(st[2]));gl.addColorStop(.12,tCol(st[2])+"cc");gl.addColorStop(1,"rgba(255,180,120,0)");sg.fillStyle=gl;sg.beginPath();sg.arc(x,y,rr*9,0,7);sg.fill();sg.fillStyle="#fff8ee";sg.beginPath();sg.arc(x,y,rr,0,7);sg.fill()}
+  sg.fillStyle="#24120c";sg.beginPath();sg.moveTo(0,SH);for(let x=0;x<=SW+16;x+=8)sg.lineTo(x,base+20+Math.sin(x/60)*14+Math.sin(x/23)*6);sg.lineTo(SW,SH);sg.fill();
+  // two shadows from a standing figure
+  const fx=SW*.3,fy=base+52;sg.fillStyle="#120806";sg.fillRect(fx-2,fy-34,4,34);sg.beginPath();sg.arc(fx,fy-38,5,0,7);sg.fill();
+  sg.globalAlpha=.5;sg.beginPath();sg.ellipse(fx+40,fy+2,40,4,.05,0,7);sg.fill();sg.globalAlpha=.3;sg.beginPath();sg.ellipse(fx+30,fy+3,30,3,-.12,0,7);sg.fill();sg.globalAlpha=1;
+  sg.fillStyle="rgba(255,255,255,.85)";sg.font="600 15px Sora";sg.fillText(`Standing on ${s.pl}`,16,26);sg.font="13px Inter";sg.fillStyle="rgba(255,255,255,.7)";sg.fillText(`Sunlight now ${F.toFixed(2)}× Earth · suns ${sep.toFixed(1)}° apart · two shadows`,16,46);
+  sg.fillText(s.note,16,SH-16,SW-32);
+  requestAnimationFrame(twFrame)}
+const start=P.find(o=>o.name==="Proxima Cen b")||P[0];pick(start);
+if(location.hash==="#two")openTwin("Kepler-16");
+{const hq=new URLSearchParams(location.hash.slice(1)).get("q");if(hq){$("q").value=hq;query=hq.toLowerCase();draw();const m=P.find(show);if(m)pick(m)}}
+</script></body></html>

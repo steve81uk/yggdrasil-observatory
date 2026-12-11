@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yggdrasil</title>
+<meta name="claude:search" content="The hub of a personal Earth observatory: a spinning ASCII-art globe lit by the real Sun with the live aurora oval, and live tiles for seven modules covering aurora forecasts, satellites, aircraft radar, sea state and ships, earthquakes as sound, a silly zombie outbreak model and a solar-wind racing game. All modules share one location and one data feed. Mission control dashboard and retro terminal.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a home-built mission control, proud and a bit daft.
+   IDEA: a 1970s green-screen terminal at the heart of a modern ops room.
+   PICTURE: an ASCII globe, computed live from real coastlines, real sunlight and NOAA's aurora oval, spinning in a terminal frame.
+   COLOUR and TYPE: shared night palette; each tile carries its module's accent. Sora titles, Inter text, JetBrains Mono for the globe.
+   LAYOUT: globe and title share the first screen, then a grid of live module tiles, then how it fits together. */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3vw,48px);align-items:center;padding:clamp(20px,4vw,56px) max(4vw,16px);max-width:1320px;margin:0 auto}
+.hero h1{font-size:clamp(38px,5vw,60px)}
+.hero p{font-size:17px;max-width:34em;color:var(--mut)}
+.term{background:#030508;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 0 60px #5dffa812 inset}
+#ascii{margin:0;font:clamp(7px,1.05vw,13px)/1 "JetBrains Mono",ui-monospace,monospace;color:#2b4a6b;white-space:pre;overflow:hidden;text-align:center;letter-spacing:.02em}
+#ascii .l{color:#7aa36b}#ascii .n{color:#25331f}#ascii .c{color:#ffd35c}#ascii .a{color:#5dffa8;text-shadow:0 0 6px #5dffa8}#ascii .o{color:#1b3550}#ascii .me{color:#fff;background:#ff4f8b}
+.tline{display:flex;justify-content:space-between;font:12px "JetBrains Mono",monospace;color:var(--mut);padding:6px 4px 0}
+@media(max-width:860px){.hero{grid-template-columns:1fr}}
+</style></head><body>
+<section class="hero">
+  <div>
+    <h1>Yggdrasil</h1>
+    <p>The world tree, rebuilt from open data. Fifteen modules join every realm: the Sun's wind and the aurora, 1,000+ satellites, the aircraft over your head, ships, waves and earthquakes, 750 million years of moving continents, 6,000+ planets round other suns, and a lab for the worst days a planet can have. One shared location, all running from your own laptop. Sköll, the wolf that chases the Sun, is the forecasting engine inside.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><span class="badge"><span class="dot"></span><span id="fresh">Loading data…</span></span><span class="badge" id="locb"></span></div>
+  </div>
+  <div class="term"><pre id="ascii" aria-label="ASCII globe showing land, night side and the aurora oval"></pre><div class="tline"><span id="tl1"></span><span>land # night ░ aurora * you ■</span></div></div>
+</section>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;max-width:1320px;margin:0 auto;padding:0 max(4vw,16px) clamp(28px,4vw,56px)}
+.tile{position:relative;display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--pan);color:var(--ink);text-decoration:none;min-height:180px;overflow:hidden;transition:border-color .2s,transform .2s}
+.tile:hover{border-color:var(--c);transform:translateY(-2px)}
+.tile h3{font-size:20px;color:var(--c)}
+.tile .v{font-family:Sora;font-size:26px;line-height:1.1;margin-top:auto}
+.tile .s{font-size:14px;color:var(--mut)}
+.tile .tag{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:2px 8px;align-self:flex-start}
+.tile::after{content:"";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;background:var(--c);opacity:.08}
+</style>
+<section class="tiles" id="tiles"></section>
+
+<style>
+.how{max-width:1320px;margin:0 auto;padding:clamp(28px,4vw,56px) max(4vw,16px);border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,48px)}
+.how h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:10px}
+.how p,.how li{color:var(--mut)}
+.how code{background:#0b1019;border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:14px;color:var(--ink)}
+.how pre{background:#0b1019;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;font-size:14px}
+@media(max-width:860px){.how{grid-template-columns:1fr}}
+</style>
+<section class="how">
+  <div>
+    <h2>How it fits together</h2>
+    <ul>
+      <li>Every module works on its own, and every module follows the same location. Change it in one tab and the others move with it.</li>
+      <li>One collector script pulls sixteen free feeds into <code>data/</code>: NOAA space weather and GOES flares, NASA DONKI CMEs, NASA GIBS daily Earth photos, JPL asteroid flybys, CelesTrak orbits, rocket launches, ADS-B aircraft, USGS earthquakes, NASA EONET, global Open-Meteo waves and winds, Finnish AIS ships and 275 years of sunspots.</li>
+      <li>The Aurora module runs Sköll's own neural network, trained on 246,000 hours of NASA OMNI data on this laptop, live in the browser.</li>
+      <li>Different ways of drawing: WebGL globes, particle streams and a racer, Canvas radar, flow fields, a planisphere and an agent simulation, SVG maps and a systems diagram with sound, and this ASCII terminal.</li><li>Sky and the orrery run astronomy-engine and a 5,000-star catalogue offline. The Links Oracle answers questions from the same live numbers.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Refresh the data</h2>
+    <p>Open PowerShell and run this once, or with <code>--loop 10</code> to keep everything fresh every 10 minutes while the pages are open:</p>
+    <pre>cd F:\Skoll\observatory
+python collect.py --loop 10</pre>
+    <p>Add <code>--lat 55.95 --lon -3.19</code> to centre aircraft and weather on somewhere else.</p>
+  </div>
+</section>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/exo.js"></script><script src="core.js"></script>
+<script>
+{
+SK.nav("index.html","#5dffa8");
+const $=id=>document.getElementById(id),esc=SK.esc,D=SK.data;
+$("fresh").textContent=D.made?"Data collected "+SK.ago(D.made):"No data yet. Run collect.py";
+/* land bitmap for the ASCII globe */
+const LW=360,LH=180,lc=document.createElement("canvas");lc.width=LW;lc.height=LH;const lx=lc.getContext("2d");lx.fillStyle="#000";lx.fillRect(0,0,LW,LH);
+SK.drawLand(lx,(()=>{const f=(la,lo)=>[(lo+180),(90-la)];f.k=1;return f})(),"#fff");const LB=lx.getImageData(0,0,LW,LH).data;
+const isLand=(la,lo)=>LB[(((90-la)|0)*LW+(((lo+180)%360+360)%360|0))*4]>100;
+const AUR=new Map();for(const [lo,la,v] of ((D.space||{}).ovation||{p:[]}).p)if(v>=8)AUR.set(((lo%360)+360)%360+","+la,v);
+const CITY=(D.flights&&D.flights.ac||[]).length;
+let rot=SK.loc().lon,tilt=25;
+function draw(){const el=$("ascii"),cols=Math.max(40,Math.min(96,Math.floor(el.clientWidth/(parseFloat(getComputedStyle(el).fontSize)*.62)))),rows=Math.round(cols*.48);
+  const sun=SK.sun(new Date()),L=SK.loc(),R=SK.R;const sx=Math.cos(sun.lat*R),sz=Math.sin(sun.lat*R);
+  let out="",prev="",run="";const ct=Math.cos(tilt*R),st=Math.sin(tilt*R);
+  for(let j=0;j<rows;j++){for(let i=0;i<cols;i++){const x=(i/(cols-1))*2-1,y=1-(j/(rows-1))*2,r2=x*x+y*y;let ch=" ",cl="";
+      if(r2<=1){const z=Math.sqrt(1-r2);const y2=y*ct+z*st,z2=-y*st+z*ct;const la=Math.asin(Math.max(-1,Math.min(1,y2)))/R;let lo=Math.atan2(x,z2)/R+rot;lo=((lo+540)%360)-180;
+        const day=Math.sin(la*R)*sz+Math.cos(la*R)*sx*Math.cos((lo-sun.lon)*R);const land=isLand(la,lo);const a=AUR.get((((Math.round(lo))%360)+360)%360+","+Math.round(la));
+        if(Math.abs(la-L.lat)<2.2&&Math.abs(((lo-L.lon+540)%360)-180)<3){ch="■";cl="me"}
+        else if(a&&day<.15){ch=a>25?"@":"*";cl="a"}
+        else if(land){ch=day>.25?"#":day>0?"%":(Math.random()<.04&&day<-.1?"·":"░");cl=day>0?"l":(ch==="·"?"c":"n")}
+        else{ch=day>.3?"~":day>0?"-":".";cl="o"}
+        if(r2>.94&&!land&&cl!=="a"&&cl!=="me"){ch=":";cl="o"}}
+      if(cl!==prev){if(run)out+=prev?`<span class="${prev}">${run}</span>`:run;run="";prev=cl}run+=ch==="<"?"&lt;":ch}
+    run+="\n"}
+  out+=prev?`<span class="${prev}">${run}</span>`:run;el.innerHTML=out;
+  $("tl1").textContent=`lon ${Math.round(((rot+540)%360)-180)}°  sun over ${sun.lat.toFixed(0)}°, ${sun.lon.toFixed(0)}°`}
+let lastD=0;function loop(t){if(t-lastD>110){if(!SK.reducedMotion)rot+=1.2;draw();lastD=t}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+/* live tiles */
+function tiles(){const L=SK.loc(),sp=D.space||{},kp=(sp.kp||[]).filter(r=>r[2]!=="p"),w=(sp.wind||[]).at(-1)||[],fl=(D.flights&&D.flights.ac)||[],q=D.quakes||[],ships=D.ships||[],sats=D.sats||{};
+  const nSat=Object.values(sats).reduce((a,v)=>a+v.length,0),inR=fl.filter(a=>SK.dist(L.lat,L.lon,a[1],a[2])<150).length,big=q.reduce((a,b)=>!a||b[0]>a[0]?b:a,null),mov=ships.filter(s=>(s[3]||0)>.5).length;
+  const gm=(D.gmarine||[]).length,gw=(D.gweather||[]).length,cm=(D.donki||[]).filter(c=>c[1]).length,neo=(D.neo||[]).length;
+  const T=[["world.html","Midgard","#5dffa8","Walk it","An explorable little planet: every building is a module, and the sky, clouds, aurora and space station are real","3D cel-shaded world"],
+    ["mimir.html","Mímir's Well","#3fe0d0","Ask anything","Questions about life, the sky and the future, answered from live data and published science, with confidence labels","Question engine"],
+    ["deeptime.html","Deep time","#ffb547","750 million years","Real plate tectonics from Snowball Earth to today; the dinosaur asteroid; where your crust was","Canvas globe + GPlates"],
+    ["voyage.html","Voyage","#a98bff",((window.SKOLL_EXO||{}).insight||{}).n?((window.SKOLL_EXO).insight.n).toLocaleString()+" planets":"6,000+ planets","Every known exoplanet, worlds with two suns, and a lightspeed trip with real relativity","NASA archive + Einstein"],
+    ["ragnarok.html","Ragnarök lab","#ff6a3d","Click to impact","Asteroids anywhere, Carrington superstorms, supervolcano ash on today's winds","Impact physics"],
+    ["planet.html","Planet","#3fe0d0",D.today?"Photo of "+D.today:(gm+gw)+" live points","Yesterday's Earth from NASA, with global waves, winds, quakes and hazards on top","WebGL particles"],
+    ["links.html","Links","#ffd35c",cm+" CMEs this month","From sunspots to your sky: every link live, plus an Oracle you can ask","SVG systems map"],
+    ["sky.html","Sky","#a98bff","5,044 stars","Tonight's sky over "+L.name+", the planets, myths, an orrery and "+neo+" passing asteroids","Canvas planisphere"],
+    ["aurora.html","Aurora","#5dffa8",kp.length?"Kp "+kp.at(-1)[1].toFixed(1):"–","Live oval, Northern Lights verdict and Sköll's neural forecast","WebGL + ML"],
+    ["orbit.html","Orbit","#6cb8ff",nSat.toLocaleString()+" satellites","Real orbits propagated live, space station passes over "+L.name,"WebGL"],
+    ["radar.html","Sky radar","#ffb547",inR+" aircraft","Within 150 km of "+L.name+", on a sweeping phosphor scope","Canvas + sound"],
+    ["sea.html","Sea","#3fe0d0",mov+" ships moving","Wave flow field over northern seas, Baltic AIS ships and rubber ducks","Canvas flow"],
+    ["quake.html","Pulse","#ff4f8b",big?"M"+big[0].toFixed(1)+" biggest":"–",q.length+" earthquakes this week, replayed as music, plus NASA hazards","SVG + WebAudio"],
+    ["outbreak.html","Outbreak","#c6ff3d","Patient zero: "+L.name,"Zombies spread by real flights and ships, faster on the real night side","Agent model"],
+    ["drift.html","Drift","#ff3df2",w[1]?Math.round(w[1])+" km/s":"–","Race at the speed of the solar wind through Kp mountains","WebGL game"]];
+  $("tiles").innerHTML=T.map(([h,n,c,v,s,tag])=>`<a class="tile" href="${h}" style="--c:${c}"><span class="tag">${esc(tag)}</span><h3>${esc(n)}</h3><span class="s">${esc(s)}</span><span class="v">${esc(v)}</span></a>`).join("");
+  $("locb").textContent="Following "+L.name}
+tiles();SK.onLoc(()=>{tiles();rot=SK.loc().lon});SK.watchFeeds(()=>{location.reload()});
+}
+</script></body></html>

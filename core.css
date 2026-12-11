@@ -1,0 +1,64 @@
+/* Sköll Earth OS shared look. One night palette across every module; each module sets --acc. */
+:root{color-scheme:dark;--bg:#05070d;--pan:#0b1019;--ink:#e8eef7;--mut:#8b97ab;--line:#1c2433;--grn:#5dffa8;--blu:#6cb8ff;--amb:#ffb547;--sea:#3fe0d0;--mag:#ff4f8b;--tox:#c6ff3d;--neo:#ff3df2;--acc:var(--grn)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+a{color:var(--acc)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mut{color:var(--mut)}
+.skbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:6px;padding:8px max(2vw,10px);background:#05070dee;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.skbar::-webkit-scrollbar{display:none}
+.skbar .brand{flex:none;font-family:Sora;font-weight:700;margin-right:8px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.skbar .brand b{color:var(--acc)}
+.skbar a.m{flex:none;padding:8px 12px;border-radius:99px;color:var(--mut);text-decoration:none;font-size:14px;white-space:nowrap;min-height:36px}
+.skbar a.m[aria-current]{background:#ffffff10;color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.skbar .loc{margin-left:auto;flex:none;font-size:13px;color:var(--mut);white-space:nowrap;padding-left:10px}
+.skbar .loc button{border:1px solid var(--line);background:#0b1019;border-radius:99px;padding:6px 12px;cursor:pointer;min-height:36px}
+.skdlg{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:99}
+.skdlg.on{display:grid}
+.skdlg form{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(420px,92vw);display:grid;gap:10px}
+.skdlg input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#070b13}
+.skdlg .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.skdlg .chips{display:flex;flex-wrap:wrap;gap:6px}
+.skdlg .chips button,.skdlg .go{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#070b13;cursor:pointer}
+.skdlg .go{background:var(--acc);color:#041016;font-weight:600;border:0}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border:1px solid var(--line);border-radius:99px;background:#0b1019cc;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.stagefill{position:relative;height:calc(100vh - 53px);min-height:480px}
+.stagefill>canvas,.stagefill>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;z-index:3;pointer-events:none}
+.hud .pe,.hud.pe{pointer-events:auto}
+.card{background:linear-gradient(145deg,rgba(22,30,48,.62),rgba(8,12,22,.55));border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:14px 16px;backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+.big{font-family:Sora;font-size:clamp(30px,4vw,44px);line-height:1}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#0b1019;cursor:pointer}
+.btn.on{border-color:var(--acc);color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* glass details shared by every module */
+.skbar{background:rgba(5,7,13,.72);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%)}
+.skbar .loc button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.btn,.chips button,.grp button,.row button{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.skzoom{position:absolute;right:16px;bottom:16px;z-index:6;display:flex;flex-direction:column;gap:6px}
+.skzoom button{width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(11,16,25,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:20px;cursor:pointer;color:var(--ink)}
+.skzoom button:hover{border-color:var(--acc);color:var(--acc)}
+html[data-silly=off] .silly{display:none!important}
+
+.skbar button.m{border:0;background:none;cursor:pointer;padding:8px 12px;border-radius:99px;color:var(--mut);font-size:14px;white-space:nowrap;min-height:36px;flex:none}
+.skbar button.m[aria-current]{background:#ffffff10;color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.skbar button.m[aria-expanded=true]{color:var(--ink);background:#ffffff0c}
+.skbar .brand b{cursor:help}
+.skmenu{position:fixed;z-index:60;min-width:270px;max-width:calc(100vw - 16px);padding:8px;border-radius:16px;background:linear-gradient(145deg,rgba(22,30,48,.86),rgba(8,12,22,.84));border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);box-shadow:0 18px 40px rgba(0,0,0,.5);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .15s,transform .15s}
+.skmenu.on{opacity:1;transform:none;pointer-events:auto}
+.skmenu .realm{font:600 11px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);padding:4px 10px 6px}
+.skmenu a{display:block;padding:8px 10px;border-radius:10px;text-decoration:none;color:var(--ink)}
+.skmenu a:hover,.skmenu a[aria-current]{background:rgba(255,255,255,.07)}
+.skmenu a b{display:block;font-family:Sora;font-size:15px}.skmenu a span{font-size:12px;color:var(--mut)}
+.sktoast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:80;max-width:min(560px,calc(100vw - 24px));padding:14px 18px;border-radius:16px;background:linear-gradient(145deg,rgba(30,22,40,.9),rgba(10,8,18,.9));border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(16px);font-size:14px;opacity:0;transition:.4s}
+.sktoast.on{opacity:1;transform:translate(-50%,0)}
+.skdragon{position:fixed;inset:0;width:100vw;height:100vh;z-index:70;pointer-events:none}
+@keyframes skq{0%,100%{transform:none}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,4px)}}
+html.skquake body{animation:skq .18s 8;box-shadow:inset 0 0 160px rgba(255,60,30,.55)}
+.skstill{position:fixed;inset:0;z-index:75;background:#020306;display:grid;place-items:center;cursor:pointer}
+.skstill i{width:160px;height:160px;border-radius:50%;border:2px solid #5dffa8;box-shadow:0 0 40px #5dffa855;animation:skb 10s ease-in-out infinite}
+@keyframes skb{0%,100%{transform:scale(.6)}40%{transform:scale(1.15)}}

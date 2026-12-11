@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Riddle Contest</title>
+<meta name="claude:search" content="Fifty of the hardest questions about the universe, the Earth, the oceans, other worlds, life and the future, each answered in plain everyday language with a one-line gist, a fuller explanation, an optional deeper layer, a confidence label and named sources. Search, filter by realm, or be dealt a random question. Named after the Norse riddle contest between Odin and the giant Vafthrudnir.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a Cambridge data dad explaining the universe at the kitchen table. Plain words, real science, the odd joke.
+   IDEA: the Vafþrúðnismál riddle contest: Odin and a giant trade the hardest questions about the world. Here you get the answers.
+   PICTURE: a dark hall with a slow aurora wash; glass question cards that open into layers (gist, the explanation, the deeper bit).
+   COLOUR and TYPE: night palette, gold accent like firelight, Sora headlines, Inter body.
+   LAYOUT: intro and search on top, realm chips, a masonry of cards, the reading list at the end. */
+:root{--acc:#ffc857}
+body{background:radial-gradient(1100px 500px at 15% -5%,rgba(93,255,168,.10),transparent 60%),radial-gradient(900px 600px at 95% 0%,rgba(169,139,255,.12),transparent 60%),var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,44px) 16px 70px}
+h1{font-size:clamp(34px,5vw,58px)}
+.lede{max-width:760px;color:var(--mut);margin:10px 0 0;font-size:17px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;align-items:center}
+#q{flex:1;min-width:240px;min-height:50px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(8,12,22,.6);backdrop-filter:blur(10px);padding:0 16px;font-size:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chips button{min-height:38px;padding:0 14px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(11,16,25,.5);cursor:pointer;font-size:13px}
+.chips button[aria-pressed=true]{border-color:var(--acc);background:rgba(255,200,87,.14)}
+.grid{columns:3 320px;column-gap:14px;margin-top:20px}
+.q{break-inside:avoid;margin:0 0 14px;padding:16px 18px;cursor:pointer;transition:border-color .2s,transform .2s}
+.q:hover{border-color:rgba(255,200,87,.35)}
+.q .rl{font:600 11px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.q h3{font-size:18px;margin:6px 0 6px}
+.q .g{font-size:15px;margin:0}
+.q .more{display:none;margin-top:10px;font-size:15px}
+.q.open .more{display:block}
+.q .deep{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);font-size:14px;color:#cfd8e6}
+.q .wolf{margin-top:10px;font-size:14px;color:#c6ff3d}
+.q .src{margin-top:10px;font-size:12px;color:var(--mut)}
+.q .tog{font-size:12px;color:var(--mut);margin-top:8px}
+.conf{display:inline-block;font:600 10px Inter;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:99px;border:1px solid;margin-left:6px;vertical-align:2px}
+.c-est{color:#5dffa8;border-color:#5dffa855}.c-lik{color:#6cb8ff;border-color:#6cb8ff55}.c-deb{color:#ffb547;border-color:#ffb54755}.c-unk{color:#ff6a8b;border-color:#ff6a8b55}
+.go{display:inline-block;margin-top:10px;font-size:13px;padding:7px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.14);text-decoration:none;color:var(--ink)}
+.read{margin-top:30px}.read h2{font-size:26px}.read ol{columns:2 360px;column-gap:24px;padding-left:20px}.read li{margin:0 0 10px;break-inside:avoid}.read li span{display:block;color:var(--mut);font-size:14px}
+blockquote{margin:18px 0 0;max-width:760px;padding:10px 14px;border-left:2px solid var(--acc);font:italic 15px/1.5 Georgia,serif;color:#efe2c4;background:rgba(255,200,87,.06);border-radius:0 12px 12px 0}
+#count{font-size:13px;color:var(--mut)}
+</style></head><body>
+<div class="wrap">
+  <h1>The Riddle Contest</h1>
+  <p class="lede">In the Elder Edda, Odin walks into the hall of Vafþrúðnir, the wisest giant, and they bet their heads on a contest of questions about the world. Here are ${"fifty-odd"} of the hardest questions people ask about the universe, the Earth, the oceans and life, answered plainly. Tap a card to open it. Each one says how sure science actually is.</p>
+  <div class="bar"><input id="q" type="search" placeholder="Search the questions, e.g. black hole, ocean, aliens" aria-label="Search questions"><button class="btn" id="rand" type="button">Ask me one</button><button class="btn" id="all" type="button">Open all</button><span id="count"></span></div>
+  <div class="chips" id="realms"></div>
+  <div class="chips" id="confs"><button type="button" data-c="" aria-pressed="true">Any certainty</button><button type="button" data-c="est" aria-pressed="false">Established</button><button type="button" data-c="lik" aria-pressed="false">Likely</button><button type="button" data-c="deb" aria-pressed="false">Debated</button><button type="button" data-c="unk" aria-pressed="false">Nobody knows</button></div>
+  <div class="grid" id="grid"></div>
+  <section class="read"><h2>Where the deep answers live</h2><p class="mut" style="margin:6px 0 14px">If you want the full maths, these are the books the answers lean on. Real ones, on real library shelves.</p><ol id="reading"></ol>
+  <blockquote>"Tell me first, if thy wit suffices, and thou, Vafthrûdnir! knowest, whence first came the earth, and the high heaven, thou, sagacious Jötun?"<br><span style="font:12px Inter;color:var(--mut);font-style:normal">Vafþrúðnismál 20, Odin (in disguise as Gagnrâd) to the giant, trans. Thorpe (1866). The giant answered: from Ymir's flesh.</span></blockquote></section>
+</div>
+<script src="data/feeds.js"></script><script src="data/hardq.js"></script><script src="core.js"></script>
+<script>
+SK.nav("riddles.html","#ffc857");
+const $=id=>document.getElementById(id),esc=SK.esc,Q=window.SKOLL_HARDQ;
+document.querySelector(".lede").innerHTML=document.querySelector(".lede").innerHTML.replace('${"fifty-odd"}',Q.length);
+const CF={est:["Established","c-est"],lik:["Likely","c-lik"],deb:["Debated","c-deb"],unk:["Nobody knows","c-unk"]};
+const REALMS=["All",...new Set(Q.map(x=>x.realm))];let realm="All",conf="",term="";
+$("realms").innerHTML=REALMS.map(r=>`<button type="button" data-r="${esc(r)}" aria-pressed="${r==="All"}">${esc(r)}${r!=="All"?` <span class="mut">${Q.filter(x=>x.realm===r).length}</span>`:""}</button>`).join("");
+function card(x){return`<article class="card q" id="q-${x.id}" tabindex="0" role="button" aria-expanded="false"><div class="rl">${esc(x.realm)}<span class="conf ${CF[x.conf][1]}">${CF[x.conf][0]}</span></div><h3>${esc(x.q)}</h3><p class="g">${esc(x.gist)}</p>
+ <div class="more"><p style="margin:0">${esc(x.body)}</p>${x.deeper?`<div class="deep"><b style="font-family:Sora;font-size:13px">The deeper bit.</b> ${esc(x.deeper)}</div>`:""}${x.wolf?`<div class="wolf silly">🐺 ${esc(x.wolf)}</div>`:""}${x.link?`<a class="go" href="${x.link[0]}">${esc(x.link[1])} →</a>`:""}<div class="src">How we know: ${esc(x.src)}</div></div><div class="tog">Tap to ${"open"}</div></article>`}
+function render(){const t=term.toLowerCase();const L=Q.filter(x=>(realm==="All"||x.realm===realm)&&(!conf||x.conf===conf)&&(!t||(x.q+" "+x.gist+" "+x.body+" "+(x.deeper||"")).toLowerCase().includes(t)));$("grid").innerHTML=L.map(card).join("")||`<p class="mut">Nothing matches. Try <a href="mimir.html#q=${encodeURIComponent(term)}">asking Mímir</a> instead.</p>`;$("count").textContent=`${L.length} of ${Q.length}`}
+$("grid").addEventListener("click",e=>{if(e.target.closest("a"))return;const c=e.target.closest(".q");if(!c)return;c.classList.toggle("open");c.setAttribute("aria-expanded",c.classList.contains("open"));c.querySelector(".tog").textContent=c.classList.contains("open")?"Tap to close":"Tap to open"});
+$("grid").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("q")){e.preventDefault();e.target.click()}});
+$("realms").onclick=e=>{const b=e.target.closest("button");if(!b)return;realm=b.dataset.r;[...$("realms").children].forEach(x=>x.setAttribute("aria-pressed",x===b));render()};
+$("confs").onclick=e=>{const b=e.target.closest("button");if(!b)return;conf=b.dataset.c;[...$("confs").children].forEach(x=>x.setAttribute("aria-pressed",x===b));render()};
+$("q").oninput=e=>{term=e.target.value.trim();render()};
+$("rand").onclick=()=>{realm="All";conf="";term="";$("q").value="";[...$("realms").children].forEach((x,i)=>x.setAttribute("aria-pressed",i===0));render();const x=Q[Math.floor(Math.random()*Q.length)],el=$("q-"+x.id);el.classList.add("open");el.querySelector(".tog").textContent="Tap to close";el.scrollIntoView({behavior:SK.reducedMotion?"auto":"smooth",block:"center"});el.focus()};
+$("all").onclick=()=>{const open=!document.querySelector(".q.open");document.querySelectorAll(".q").forEach(c=>{c.classList.toggle("open",open);c.querySelector(".tog").textContent=open?"Tap to close":"Tap to open"});$("all").textContent=open?"Close all":"Open all"};
+$("reading").innerHTML=window.SKOLL_READING.map(([r,t,d])=>`<li><b>${esc(t)}</b><span>${esc(r)}. ${esc(d)}</span></li>`).join("");
+render();
+const h=location.hash.slice(1);if(h&&$("q-"+h)){const el=$("q-"+h);el.classList.add("open");el.scrollIntoView({block:"center"})}
+</script></body></html>
