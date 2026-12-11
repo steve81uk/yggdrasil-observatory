@@ -52,6 +52,8 @@ const G=[
  ["three.js r128","WebGL rendering, including the UnrealBloom post-processing pass.","MIT.","https://threejs.org/"],
  ["satellite.js","SGP4/SDP4 orbit propagation in the browser.","MIT.","https://github.com/shashwatak/satellite-js"],
  ["astronomy-engine","Planet, Moon and Sun positions.","MIT, Don Cross.","https://github.com/cosinekitty/astronomy"],
+ ["Mediabunny","Frame-exact MP4 export in the Film Studio (loaded only when you render).","MPL-2.0, Vanilagy.","https://mediabunny.dev/"],
+ ["SILSO sunspot number","275 years of monthly sunspots in Mímir's Lab.","CC BY-NC 4.0, Royal Observatory of Belgium.","https://www.sidc.be/SILSO/"],
  ["d3","Map projections for the deep-time globe.","ISC.","https://d3js.org/"]]]];
 document.getElementById("list").innerHTML=G.map(([h,items])=>`<h2>${SK.esc(h)}</h2>`+items.map(([n,w,l,u])=>`<div class="card"><b>${u?`<a href="${u}" rel="noopener">${SK.esc(n)}</a>`:SK.esc(n)}</b><p>${SK.esc(w)}</p>${l?`<div class="l">${SK.esc(l)}</div>`:""}</div>`).join("")).join("");
 </script></body></html>

@@ -209,6 +209,38 @@ const runeObjs=[],got=new Set(JSON.parse(localStorage.getItem("midgard-runes")||
 function runeTex(ch){const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");g.fillStyle="#5dffa8";g.shadowColor="#5dffa8";g.shadowBlur=20;g.font="bold 90px serif";g.textAlign="center";g.textBaseline="middle";g.fillText(ch,64,70);return new THREE.CanvasTexture(c)}
 RUNES.forEach((r,i)=>{if(got.has(i))return;const a=i/9*6.28+.3,u=ll2v(Math.sin(a)*28+3,Math.cos(a)*30+2);const g=new THREE.Group();const st=inked(new THREE.BoxGeometry(.9,1.6,.4),toon(0x6f757c));st.position.y=.8;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:runeTex(r[0]),transparent:true,depthWrite:false}));s.scale.set(1.4,1.4,1);s.position.y=2.4;g.add(st,s);orient(g,u);scene.add(g);runeObjs.push({i,g,s,u});COLL.push({up:u,r:.75,rune:i});FADE.push(g)});
 function quest(){$("quest").innerHTML=`${got.size} of 9 found${got.size===9?`. <b style="color:var(--acc)">All runes found.</b> Visit Mímir's Well.`:". They glow green on the minimap."}`}quest();
+/* ---------- the painted-world layer: wind grass, sky islands with waterfalls, rim light and air ----------
+   Grass is a patch of instanced tufts that follows you, swaying in a vertex-shader wind that runs with the real wind speed.
+   Sky islands drift above the hills, each with a waterfall. A cool back light gives everything a cel-shaded rim. */
+const GRASS_N=matchMedia("(pointer:coarse)").matches?2600:6500,GR=24;
+const bladeG=(()=>{const pos=[],idx=[];for(let b=0;b<3;b++){const a=b/3*Math.PI+.3,cx=Math.cos(a),cz=Math.sin(a),ox=(Math.random()-.5)*.25,oz=(Math.random()-.5)*.25,base=pos.length/3;
+  const W=.07,ys=[0,.3,.62,1];ys.forEach((y,i)=>{const w=W*(1-y*.85);if(i<3){pos.push(ox-cx*w,y,oz-cz*w,ox+cx*w,y,oz+cz*w)}else pos.push(ox,y,oz)});for(let i=0;i<2;i++){const k=base+i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}idx.push(base+4,base+5,base+6)}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);return g})();
+const grassU={t:{value:0},wind:{value:.4},light:{value:1}};
+const grassMat=new THREE.ShaderMaterial({uniforms:grassU,side:THREE.DoubleSide,
+  vertexShader:`uniform float t,wind;varying float vy;varying float vr;
+  void main(){vec3 p=position;vec4 wp=instanceMatrix*vec4(0.,0.,0.,1.);float ph=wp.x*.35+wp.z*.27+wp.y*.19;
+   float sway=(sin(t*1.7+ph)*.55+sin(t*3.1+ph*1.7)*.2)*wind+wind*.35;p.x+=sway*p.y*p.y*.55;p.z+=sway*p.y*p.y*.25;vy=p.y;vr=fract(sin(dot(wp.xyz,vec3(12.9,78.2,37.7)))*43758.5);
+   gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);}`,
+  fragmentShader:`uniform float light;varying float vy;varying float vr;void main(){vec3 base=vec3(.16,.42,.2),mid=vec3(.33,.66,.3),tip=vec3(.78,.86,.42);
+   float k=floor(vy*3.)/3.;vec3 c=mix(base,mix(mid,tip,step(.66,vy)),step(.33,vy));c*=.85+vr*.3;gl_FragColor=vec4(c*light,1.);}`});
+const grass=new THREE.InstancedMesh(bladeG,grassMat,GRASS_N);grass.frustumCulled=false;scene.add(grass);
+const gIn=[];const gm4=new THREE.Matrix4(),gq=new THREE.Quaternion(),gs=new V3(),Y=new V3(0,1,0);
+function grassSpot(center,edge){for(let k=0;k<6;k++){const [e,n]=tangentFrame(center),a=Math.random()*Math.PI*2,r=edge?GR*(.8+Math.random()*.2):GR*Math.sqrt(Math.random());const u=center.clone().add(e.multiplyScalar(Math.cos(a)*r/R)).add(n.multiplyScalar(Math.sin(a)*r/R)).normalize();const h=gnd(u)-R;if(h>.16&&h<1.7)return u}return null}
+function grassSet(i,u){const d=gIn[i];d.u=u;if(!u){gm4.makeScale(0,0,0);grass.setMatrixAt(i,gm4);return}gq.setFromUnitVectors(Y,u).multiply(new THREE.Quaternion().setFromAxisAngle(Y,Math.random()*6.28));const sc=.55+Math.random()*.7;gs.set(sc,sc*(.7+Math.random()*.8),sc);gm4.compose(u.clone().multiplyScalar(gnd(u)-.02),gq,gs);grass.setMatrixAt(i,gm4)}
+for(let i=0;i<GRASS_N;i++){gIn.push({});grassSet(i,grassSpot(START,false))}grass.instanceMatrix.needsUpdate=true;
+let grassCursor=0;function grassTick(center){let changed=0;for(let k=0;k<120;k++){const i=grassCursor=(grassCursor+1)%GRASS_N,d=gIn[i];if(!d.u||d.u.distanceTo(center)*R>GR){grassSet(i,grassSpot(center,!!d.u));changed++}}if(changed)grass.instanceMatrix.needsUpdate=true}
+/* sky islands */
+const ISL=[];const fallU={t:{value:0}};
+const fallMat=new THREE.ShaderMaterial({uniforms:fallU,transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+  fragmentShader:"uniform float t;varying vec2 v;void main(){float s=fract(v.y*6.+t*1.4+sin(v.x*20.)*.1);float a=(.55+.45*step(.55,s))*smoothstep(0.,.15,v.x)*smoothstep(1.,.85,v.x)*smoothstep(0.,.3,v.y);gl_FragColor=vec4(mix(vec3(.6,.85,1.),vec3(1.),step(.8,s)),a*.8);}"});
+[[18,-30,30],[-25,40,36],[40,95,28],[-5,160,40],[60,-120,33]].forEach(([la,lo,hgt],i)=>{const u=ll2v(la,lo),g=new THREE.Group();
+  const rock=inked(new THREE.ConeGeometry(7,11,7),toon(0x8b7d6b),1.04);rock.rotation.x=Math.PI;rock.position.y=-5.5;const top=inked(new THREE.CylinderGeometry(7.4,7,1.4,7),toon(0x58a84a),1.04);
+  const tr=new THREE.Mesh(new THREE.ConeGeometry(1.6,4,7),toon(0x2f7a46));tr.position.set(2,3,1);const tk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.3,1.5,6),toon(0x6a4527));tk.position.set(2,.9,1);
+  const fall=new THREE.Mesh(new THREE.PlaneGeometry(2.2,hgt-2,1,8),fallMat);fall.position.set(-6.4,-(hgt-2)/2,0);fall.rotation.y=Math.PI/2;g.add(rock,top,tr,tk,fall);
+  const mist=new THREE.Mesh(new THREE.SphereGeometry(2.4,10,8),toon(0xffffff,{transparent:true,opacity:.5}));mist.position.set(-6.4,-hgt+1,0);g.add(mist);
+  orient(g,u,i);g.position.copy(u.clone().multiplyScalar(gnd(u)+hgt));g.userData={u,h:hgt,ph:i*1.7};scene.add(g);ISL.push(g);FADE.push(g)});
+const rimL=new THREE.DirectionalLight(0x9fd0ff,.45);scene.add(rimL,rimL.target);
 /* ---------- movement on a sphere ---------- */
 let up=START.clone(),fwd=new V3(0,0,1);fwd.sub(up.clone().multiplyScalar(fwd.dot(up))).normalize();
 let vy=0,alt=0,yawOff=0,pitch=.35,dist=9,speedNow=0;const keys={};
@@ -316,6 +348,7 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   for(const c of COLL){if(c.gone)continue;const dd=up.clone().sub(c.up);const dist=dd.length()*R;if(dist<c.r&&dist>1e-6){dd.sub(c.up.clone().multiplyScalar(dd.dot(c.up))).normalize();up.copy(c.up).add(dd.multiplyScalar(c.r/R)).normalize()}}
   vy-=18*dt;alt=Math.max(0,alt+vy*dt);if(alt===0)vy=Math.max(0,vy);
   const gp=gnd(up)+alt;hero.position.copy(up.clone().multiplyScalar(gp));const m=new THREE.Matrix4().lookAt(new V3(),fwd.clone().negate(),up);hero.quaternion.setFromRotationMatrix(m);
+  grassTick(up);grassU.t.value=now/1000;grassU.wind.value=Math.min(1.2,.15+(skyNow.wind_speed_10m||8)/30);fallU.t.value=now/1000;for(const g of ISL){g.position.copy(g.userData.u.clone().multiplyScalar(gnd(g.userData.u)+g.userData.h+Math.sin(now/2400+g.userData.ph)*.8))}
   walkT+=dt*speedNow*10;hero.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(walkT+i*Math.PI)*.6*speedNow);hero.userData.gem.rotation.y+=dt*2;
   // wolf follows behind with a lag
   const target=up.clone().sub(fwd.clone().multiplyScalar(2.2/R)).add(new V3().crossVectors(up,fwd).multiplyScalar(1.2/R)).normalize();pupPos.lerp(target,Math.min(1,dt*3)).normalize();
@@ -345,7 +378,7 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   skyU.top.value.setRGB(.05+.25*day,.07+.45*day,.16+.65*day);skyU.bot.value.setRGB(.08+.6*day+.5*dusk,.09+.5*day+.2*dusk,.18+.6*day);
   sky.position.copy(cam.position);sky.quaternion.setFromUnitVectors(new V3(0,1,0),up);
   stars.matrix.makeBasis(east,up,north).setPosition(cam.position);const night=Math.max(0,1-day*1.4);for(const b of starBins)b.p.material.opacity=SKY.on?Math.max(night,.55):night;conL.material.opacity=SKY.on?Math.max(.22,night*.4):night*.18;if(SKY.on)skyLabels(now,el);moon.visible=skyInfo.moonAlt>-1;
-  sunL.intensity=.15+day*1.05;sunL.color.setRGB(1,.75+.25*day,.55+.45*day);hemi.intensity=.25+day*.45;sunDisc.visible=el>-2;
+  sunL.intensity=.15+day*1.05;grassU.light.value=.35+day*.75;rimL.position.copy(hero.position.clone().sub(sdir.clone().multiplyScalar(60)).add(up.clone().multiplyScalar(20)));rimL.target.position.copy(hero.position);rimL.intensity=.2+day*.35;sunL.color.setRGB(1,.75+.25*day,.55+.45*day);hemi.intensity=.25+day*.45;sunDisc.visible=el>-2;
   // aurora over your northern horizon at night
   aurU.t.value=now/1000;aurU.a.value=Math.max(0,1-day*2)*aurI;aur.matrixAutoUpdate=false;aur.matrix.makeBasis(east,up,north).setPosition(cam.position.clone().add(up.clone().multiplyScalar(14)));
   // clouds drift with the real wind

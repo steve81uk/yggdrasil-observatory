@@ -1,93 +1,177 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Neon drift</title>
-<meta name="claude:search" content="A synthwave driving game where the road speed is the real solar wind speed, the neon mountains are drawn from the last week of geomagnetic Kp readings, the sky turns magenta when the interplanetary field points south, and the blocks you dodge are named after real satellites. Players steer between three lanes with arrow keys or taps and collect aurora orbs. Retro arcade racer on live space weather.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Drift: Midnight · Yggdrasil</title>
+<meta name="claude:search" content="A night-time neon city driving game: rain-wet streets that mirror the signs, sodium streetlights, traffic with glowing tail lights. Your top speed follows the real solar wind, the underglow follows the real Kp index, the sky turns magenta when the real interplanetary field points south, and the shop signs carry the names of real satellites overhead.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
-/* VOICE: 1986 arcade cabinet that reads NOAA bulletins.
-   IDEA: an Outrun-style synthwave highway.
-   PICTURE: WebGL road and grid, striped sun, mountains from real Kp history, satellite-named blocks, aurora orbs.
-   COLOUR and TYPE: night base, neon magenta accent, aurora green orbs. Sora and Inter.
-   LAYOUT: game fills the screen, score top centre, live-data strip top left, game over card centre. */
-.sc{left:50%;top:14px;transform:translateX(-50%);text-align:center}
-.sc .big{color:var(--neo);text-shadow:0 0 18px #ff3df2aa}
-.l{left:16px;top:16px;width:min(300px,40vw);font-size:13px}
-.msg{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:min(420px,90vw)}
-.msg h2{font-size:clamp(28px,4vw,40px);color:var(--neo)}
-.ev{left:50%;bottom:20px;transform:translateX(-50%);font-size:14px;color:var(--mut);white-space:nowrap}
-@media(max-width:600px){.l{display:none}}
+/* VOICE: 2 a.m., rain on the windscreen, the city humming. Cool, a little dangerous, never grim.
+   IDEA: an open-road crime-thriller night drive, powered by space weather.
+   PICTURE: wet asphalt mirroring neon, sodium lamps, lit office windows, traffic tail lights, rain streaks, bloom, speed lines.
+   COLOUR and TYPE: indigo night, magenta and cyan neon, sodium amber. Sora and JetBrains Mono.
+   LAYOUT: full screen; speedo bottom right, score top centre, live data top left (tucks away), start card centre. */
+body{overflow:hidden;--acc:#ff3df2}
+#c{position:fixed;left:0;right:0;top:53px;width:100%;height:calc(100vh - 53px);height:calc(100dvh - 53px);display:block;touch-action:none;background:#05040c}
+.hud{position:fixed;z-index:5}
+#sc{left:50%;top:64px;transform:translateX(-50%);text-align:center;pointer-events:none}
+#sc .big{color:#fff;text-shadow:0 0 16px #ff3df2,0 0 40px #ff3df288}
+#live{left:14px;top:64px;width:min(280px,46vw);font-size:13px}
+#speedo{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));text-align:right;pointer-events:none;font:700 44px Sora;color:#fff;text-shadow:0 0 18px #5ff0ff}
+#speedo small{display:block;font:500 12px "JetBrains Mono";color:#9fefff}
+#nitro{right:max(16px,env(safe-area-inset-right));bottom:max(98px,calc(env(safe-area-inset-bottom) + 84px));width:150px;height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;pointer-events:none}
+#nitro i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5dffa8,#5ff0ff);box-shadow:0 0 12px #5dffa8}
+#msg{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:min(440px,calc(100vw - 24px))}
+#msg h2{font-size:clamp(28px,6vw,40px);color:#ff3df2;text-shadow:0 0 22px #ff3df2aa}
+#ev{left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:#cfd8ff;white-space:nowrap;pointer-events:none;text-shadow:0 1px 4px #000}
+#lines{position:fixed;inset:53px 0 0 0;z-index:4;pointer-events:none;width:100%;height:calc(100% - 53px)}
+#touch{position:fixed;inset:53px 0 0 0;z-index:3;display:none}
+body.touch #touch{display:block}
+#tbn{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:6;display:none;gap:10px}
+#tbn button{width:64px;height:64px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,8,22,.5);color:#fff;font:700 13px Sora;touch-action:none}
+body.touch #tbn{display:flex}body.touch #ev{display:none}
+@media(max-width:700px){#speedo{font-size:32px}#nitro{width:110px;bottom:max(78px,calc(env(safe-area-inset-bottom) + 66px))}}
 </style></head><body>
-<div class="stagefill" id="stage">
-  <div class="hud sc"><div class="mut" style="font-size:13px">Distance at solar wind speed</div><div class="big" id="score">0 km</div><div class="mut" style="font-size:13px" id="best"></div></div>
-  <div class="hud l card" id="live"></div>
-  <div class="hud ev" id="ev">Arrow keys, A and D, or tap left and right</div>
-  <div class="hud msg card pe" id="msg" data-keep><h2>Neon drift</h2><p>Your speed is the real solar wind. The mountains are the last week of Kp. Dodge the satellites, grab the aurora.</p><button class="btn on" id="go" type="button">Start</button></div>
-</div>
-<script src="data/feeds.js"></script><script src="core.js"></script>
+<canvas id="c" aria-label="Night city driving game"></canvas><canvas id="lines" aria-hidden="true"></canvas><div id="touch"></div>
+<div class="hud" id="sc" data-keep><div class="mut" style="font-size:13px">Distance at solar-wind pace</div><div class="big" id="score">0 km</div><div class="mut" style="font-size:12px" id="best"></div></div>
+<div class="hud card pe" id="live"></div>
+<div class="hud" id="nitro" data-keep><i id="ni"></i></div>
+<div class="hud" id="speedo" data-keep>0<small>KM/H · NITRO</small></div>
+<div class="hud" id="ev">← → or A D steer · ↑ W gas · ↓ S brake · Shift or N nitro · C camera</div>
+<div id="tbn"><button id="bbrake" type="button" aria-label="Brake">BRK</button><button id="bnitro" type="button" aria-label="Nitro">N₂O</button></div>
+<div class="hud card pe" id="msg" data-keep><h2>Neon Drift: Midnight</h2><p>The city never sleeps, and tonight the Sun is driving. Your top speed is today's real solar wind. Weave through traffic, grab the green aurora cells for nitro, don't kiss a bumper.</p><p class="mut" style="font-size:13px">Phones: hold the left or right half of the screen to steer, or switch on tilt.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn on" id="go" type="button">Drive</button><a class="btn" href="drift86.html" style="display:inline-grid;place-items:center;text-decoration:none">Classic 1986</a><label class="btn" style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="tilt"> Tilt</label></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="data/feeds.js"></script><script src="core.js"></script>
 <script>
-{
 SK.nav("drift.html","#ff3df2");
-const $=id=>document.getElementById(id),esc=SK.esc,stage=$("stage");
-const sp=SK.data.space||{},w=sp.wind||[],m=sp.mag||[],kp=sp.kp||[];
-const V=w.length?+w.at(-1)[1]||400:400,BZ=m.length?+m.at(-1)[2]||0:0,KPS=kp.filter(r=>r[2]!=="p").map(r=>+r[1]);
-const satNames=((SK.data.sats||{}).visual||[]).concat((SK.data.sats||{}).starlink||[]).map(s=>s.OBJECT_NAME);
-$("live").innerHTML=`<b style="font-family:Sora">Live from L1</b><br>Solar wind <b>${Math.round(V)} km/s</b><br>Bz <b>${BZ.toFixed(1)} nT</b> ${BZ<0?"south, sky goes magenta":"north"}<br>Mountains: ${KPS.length} Kp readings`;
-let best=0;try{best=+localStorage.getItem("skoll-drift-best")||0}catch(e){}
-$("best").textContent=best?"Best "+Math.round(best).toLocaleString()+" km":"";
-const R=new THREE.WebGLRenderer({antialias:true});stage.prepend(R.domElement);
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,1,.1,800);cam.position.set(0,2.2,6);cam.lookAt(0,1.2,-20);
+const $=id=>document.getElementById(id),esc=SK.esc,V3=THREE.Vector3,D=SK.data;
+/* ---------- live space weather drives the car and the sky ---------- */
+const sp=D.space||{},w=sp.wind||[],mg=sp.mag||[],kp=(sp.kp||[]).filter(r=>r[2]!=="p");
+const VW=w.length?+w.at(-1)[1]||400:400,BZ=mg.length?+mg.at(-1)[2]||0:0,KP=kp.length?+kp.at(-1)[1]:2;
+const SAT=[].concat(...Object.values(D.sats||{}).map(a=>a||[])).map(s=>s.OBJECT_NAME).filter(Boolean);
+const TOP=Math.round(140+Math.min(160,(VW-250)*.35));// km/h, faster wind = faster car
+const glowHue=Math.max(0,Math.min(1,KP/9));const UNDER=new THREE.Color().setHSL(.5-glowHue*.35,1,.55);
 const south=BZ<0?Math.min(1,-BZ/8):0;
-const skyTop=new THREE.Color().setHSL(.72-south*.12,.8,.06),skyBot=new THREE.Color().setHSL(.88-south*.05,.9,.32+south*.08);
-scene.background=skyTop;scene.fog=new THREE.Fog(skyTop,60,220);
-// sky gradient sphere
-scene.add(new THREE.Mesh(new THREE.SphereGeometry(400,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{a:{value:skyTop},b:{value:skyBot}},vertexShader:`varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform vec3 a;uniform vec3 b;varying float h;void main(){gl_FragColor=vec4(mix(b,a,smoothstep(-.02,.35,h)),1.);}`})));
-// striped sun
-{const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,"#ffe76a");gr.addColorStop(.6,"#ff5fa0");gr.addColorStop(1,"#c13dff");g.fillStyle=gr;g.beginPath();g.arc(128,128,124,0,7);g.fill();g.globalCompositeOperation="destination-out";for(let i=0;i<9;i++){const y=140+i*13;g.fillRect(0,y,256,2+i*1.1)}
- const s=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,fog:false}));s.position.set(0,26,-300);scene.add(s)}
-// grid floor
-const grid=new THREE.GridHelper(400,100,0xff3df2,0x7a2cff);grid.material.transparent=true;grid.material.opacity=.55;grid.position.y=0;scene.add(grid);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(9,400),new THREE.MeshBasicMaterial({color:0x0a0618}));road.rotation.x=-Math.PI/2;road.position.set(0,.01,-150);scene.add(road);
-const lines=[];for(const x of [-4.5,-1.5,1.5,4.5]){for(let i=0;i<40;i++){const l=new THREE.Mesh(new THREE.PlaneGeometry(x*x>4?.12:.08,x*x>4?10:3),new THREE.MeshBasicMaterial({color:x*x>4?0xff3df2:0x6cb8ff}));l.rotation.x=-Math.PI/2;l.position.set(x,.02,-i*10);scene.add(l);lines.push(l)}}
-// Kp mountains
-function mountains(side){const P=[],n=Math.max(8,KPS.length),pts=KPS.length?KPS:[2,3,2,4,3,2,5,3];for(let i=0;i<n;i++){const k=pts[i%pts.length],x=side*(14+Math.random()*4+i%3),z=-30-i*(260/n),h=3+k*4.2;P.push(x,0,z,x+side*6,h,z-(130/n),x+side*14,0,z-(260/n))}
-  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x14062a,side:THREE.DoubleSide}));scene.add(mesh);
-  const e=new THREE.LineSegments(new THREE.WireframeGeometry(g),new THREE.LineBasicMaterial({color:0x3fe0d0,transparent:true,opacity:.55}));scene.add(e)}
-mountains(1);mountains(-1);
-// car
-const car=new THREE.Group();{const body=new THREE.Mesh(new THREE.BoxGeometry(1.4,.45,2.6),new THREE.MeshBasicMaterial({color:0x111122}));body.position.y=.4;car.add(body);car.add(new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry),new THREE.LineBasicMaterial({color:0xff3df2})));car.children[1].position.y=.4;
- const cab=new THREE.Mesh(new THREE.BoxGeometry(1,.4,1.1),new THREE.MeshBasicMaterial({color:0x2a0a44}));cab.position.set(0,.82,.2);car.add(cab);const cabE=new THREE.LineSegments(new THREE.EdgesGeometry(cab.geometry),new THREE.LineBasicMaterial({color:0x6cb8ff}));cabE.position.copy(cab.position);car.add(cabE);
- for(const x of [-.45,.45]){const tl=new THREE.Mesh(new THREE.BoxGeometry(.3,.1,.05),new THREE.MeshBasicMaterial({color:0xff2050}));tl.position.set(x,.45,1.31);car.add(tl)}}
-scene.add(car);
-const LANES=[-3,0,3];let lane=1,carX=0;
-const obs=[],orbs=[];
-function spawn(z){if(Math.random()<.7){const l=Math.random()*3|0,b=new THREE.Group(),bx=new THREE.Mesh(new THREE.BoxGeometry(2,1.6,1.6),new THREE.MeshBasicMaterial({color:0x0b0b1a}));b.add(bx);b.add(new THREE.LineSegments(new THREE.EdgesGeometry(bx.geometry),new THREE.LineBasicMaterial({color:0xffd35c})));b.position.set(LANES[l],.8,z);b.userData={l,name:satNames.length?satNames[Math.random()*satNames.length|0]:"SATELLITE"};scene.add(b);obs.push(b)}
-  if(Math.random()<.45){const l=Math.random()*3|0,o=new THREE.Mesh(new THREE.SphereGeometry(.45,16,12),new THREE.MeshBasicMaterial({color:0x5dffa8}));o.position.set(LANES[l],1,z-5);o.userData={l};scene.add(o);orbs.push(o)}}
-let run=false,dist=0,spd=0,orbN=0,nextZ=-60,lastT=performance.now();
-const base=Math.max(.6,Math.min(2.2,V/400));
-function reset(){obs.splice(0).forEach(o=>scene.remove(o));orbs.splice(0).forEach(o=>scene.remove(o));dist=0;orbN=0;lane=1;nextZ=-60;spd=18*base;for(let z=-60;z>-220;z-=22)spawn(z)}
-function start(){reset();run=true;$("msg").style.display="none"}
+$("live").innerHTML=`<b style="font-family:Sora">Tonight's space weather</b><br>Solar wind <b>${Math.round(VW)} km/s</b> → top speed <b>${TOP} km/h</b><br>Kp <b>${KP.toFixed(1)}</b> → underglow ${KP>=5?"storm violet":KP>=3?"teal":"cyan"}<br>Bz <b>${BZ.toFixed(1)} nT</b> ${BZ<0?"south: the sky glows magenta":"north: clear indigo"}`;
+let best=0;try{best=+localStorage.getItem("ygg-midnight-best")||0}catch(e){}$("best").textContent=best?"Best "+Math.round(best).toLocaleString()+" km":"";
+/* ---------- renderer: filmic tone, bloom, fog ---------- */
+const cv=$("c"),coarse=matchMedia("(pointer:coarse)").matches;let PR=Math.min(devicePixelRatio,coarse?1.25:1.6);
+const ren=new THREE.WebGLRenderer({canvas:cv,antialias:!coarse,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;ren.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,.1,700);
+const FOG=new THREE.Color().setHSL(.74-south*.08,.55,.05+south*.03);scene.background=FOG;scene.fog=new THREE.FogExp2(FOG,.0105);
+let comp=null,bloom=null;try{comp=new THREE.EffectComposer(ren);comp.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.95,.55,.62);comp.addPass(bloom)}catch(e){comp=null}
+function size(){const W=cv.clientWidth,H=cv.clientHeight;ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();if(comp){comp.setSize(W,H);bloom.setSize(W/2,H/2)}const L=$("lines");L.width=W;L.height=H}addEventListener("resize",size);
+scene.add(new THREE.HemisphereLight(0x5a4aa8,0x0a0612,.55));
+/* sky glow behind the skyline */
+{const g=new THREE.Mesh(new THREE.PlaneGeometry(900,220),new THREE.ShaderMaterial({fog:false,depthWrite:false,transparent:true,uniforms:{c:{value:new THREE.Color().setHSL(.85-south*.05,.9,.35+south*.1)}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"uniform vec3 c;varying vec2 v;void main(){gl_FragColor=vec4(c,pow(1.-v.y,2.2)*.75);}"}));g.position.set(0,60,-420);scene.add(g)}
+/* ---------- textures drawn once: windows, neon signs, road ---------- */
+function windowsTex(){const c=document.createElement("canvas");c.width=128;c.height=256;const g=c.getContext("2d");g.fillStyle="#07060d";g.fillRect(0,0,128,256);for(let y=4;y<256;y+=10)for(let x=4;x<128;x+=8){const r=Math.random();if(r<.32){g.fillStyle=r<.06?"#9fd8ff":r<.16?"#ffd28a":"#ffb15c";g.globalAlpha=.55+Math.random()*.45;g.fillRect(x,y,5,6)}}g.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+const WT=[windowsTex(),windowsTex(),windowsTex()];
+const NEON=["#ff3df2","#5ff0ff","#ffd35c","#5dffa8","#ff6a3d","#a98bff"];
+const WORDS=["VALHALLA","MIDGARD 24/7","BIFRÖST BAR","FENRIR MOTORS","SKÖLL NOODLES","HUGINN NEWS","ASGARD HOTEL","MÍMIR'S WELL","RAGNARÖK CLUB"];
+function signTex(text,col){const c=document.createElement("canvas");c.width=512;c.height=128;const g=c.getContext("2d");g.fillStyle="rgba(0,0,0,0)";g.clearRect(0,0,512,128);g.font="700 64px Sora, sans-serif";g.textAlign="center";g.textBaseline="middle";g.shadowColor=col;g.shadowBlur=24;g.fillStyle=col;g.fillText(text.slice(0,14),256,66);g.shadowBlur=0;g.fillStyle="#fff";g.globalAlpha=.85;g.fillText(text.slice(0,14),256,66);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+/* ---------- the street ---------- */
+const LEN=520,LANES=[-5.25,-1.75,1.75,5.25];
+const road=new THREE.Mesh(new THREE.PlaneGeometry(16,LEN*2),new THREE.MeshStandardMaterial({color:0x0b0a12,roughness:.18,metalness:.75}));road.rotation.x=-Math.PI/2;road.position.z=-LEN/2;scene.add(road);
+const walk=new THREE.Mesh(new THREE.PlaneGeometry(60,LEN*2),new THREE.MeshStandardMaterial({color:0x14121c,roughness:.6,metalness:.2}));walk.rotation.x=-Math.PI/2;walk.position.set(0,-.02,-LEN/2);scene.add(walk);
+const dashG=new THREE.PlaneGeometry(.16,3);dashG.rotateX(-Math.PI/2);const dashes=new THREE.InstancedMesh(dashG,new THREE.MeshBasicMaterial({color:0xe8e4ff}),3*90);{const m=new THREE.Matrix4();let k=0;for(const x of[-3.5,0,3.5])for(let i=0;i<90;i++){m.makeTranslation(x,.02,-i*6);dashes.setMatrixAt(k++,m)}}scene.add(dashes);
+for(const x of[-8,8]){const e=new THREE.Mesh(new THREE.PlaneGeometry(.18,LEN*2),new THREE.MeshBasicMaterial({color:0xffd35c}));e.rotation.x=-Math.PI/2;e.position.set(x,.02,-LEN/2);scene.add(e)}
+/* buildings: instanced towers with lit windows, recycled as you drive */
+const BN=coarse?70:120,blds=[];const bGeo=new THREE.BoxGeometry(1,1,1);bGeo.translate(0,.5,0);
+const bMats=WT.map(t=>new THREE.MeshStandardMaterial({color:0x14121e,roughness:.7,metalness:.3,emissive:0xffffff,emissiveMap:t,emissiveIntensity:1.1}));
+const bInst=bMats.map(m=>new THREE.InstancedMesh(bGeo,m,Math.ceil(BN/3)+2));bInst.forEach(b=>{b.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(b)});
+function placeB(b,z){const side=b.side,wdt=8+Math.random()*12,h=10+Math.pow(Math.random(),1.6)*70;b.x=side*(14+wdt/2+Math.random()*6);b.z=z;b.w=wdt;b.h=h;b.d=8+Math.random()*10}
+for(let i=0;i<BN;i++){const b={side:i%2?1:-1,mat:i%3,idx:Math.floor(i/3)};placeB(b,-(i>>1)*(LEN/(BN/2))-10);blds.push(b)}
+bInst.forEach((m,k)=>m.count=blds.filter(b=>b.mat===k).length);
+const bm=new THREE.Matrix4();function syncB(){for(const b of blds){bm.makeScale(b.w,b.h,b.d).setPosition(b.x,0,b.z);bInst[b.mat].setMatrixAt(b.idx,bm)}bInst.forEach(i=>i.instanceMatrix.needsUpdate=true)}
+WT.forEach(t=>t.repeat.set(4,9));
+/* neon signs on the fronts, each with a mirror streak on the wet road */
+const signs=[];const streakTex=(()=>{const c=document.createElement("canvas");c.width=16;c.height=128;const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,"rgba(255,255,255,.9)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,16,128);return new THREE.CanvasTexture(c)})();
+for(let i=0;i<(coarse?14:24);i++){const col=NEON[i%NEON.length],txt=i%3===0&&SAT.length?SAT[(i*37)%SAT.length]:WORDS[i%WORDS.length];const side=i%2?1:-1;
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(7,1.75),new THREE.MeshBasicMaterial({map:signTex(txt,col),transparent:true,toneMapped:false,fog:true,depthWrite:false}));s.rotation.y=-side*Math.PI/2*.92;
+  const r=new THREE.Mesh(new THREE.PlaneGeometry(2.4,14),new THREE.MeshBasicMaterial({map:streakTex,color:col,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));r.rotation.x=-Math.PI/2;
+  const o={s,r,side,z:-i*(LEN/(coarse?14:24))-20,y:5+Math.random()*12};scene.add(s,r);signs.push(o)}
+function placeSign(o){o.s.position.set(o.side*15.2,o.y,o.z);o.r.position.set(o.side*6.6,.03,o.z+8)}
+/* sodium streetlights with pools and road reflections */
+const LN=coarse?16:26,lights=[];const poleG=new THREE.CylinderGeometry(.08,.1,7,6);poleG.translate(0,3.5,0);const poles=new THREE.InstancedMesh(poleG,new THREE.MeshStandardMaterial({color:0x22202a,roughness:.5,metalness:.6}),LN);scene.add(poles);
+const headM=new THREE.MeshBasicMaterial({color:0xffb347,toneMapped:false});const heads=new THREE.InstancedMesh(new THREE.BoxGeometry(.9,.18,.4),headM,LN);scene.add(heads);
+const poolTex=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d"),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,"rgba(255,180,90,.55)");gr.addColorStop(1,"rgba(255,160,60,0)");g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const pools=[];for(let i=0;i<LN;i++){const side=i%2?1:-1,p=new THREE.Mesh(new THREE.PlaneGeometry(9,9),new THREE.MeshBasicMaterial({map:poolTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));p.rotation.x=-Math.PI/2;
+  const st=new THREE.Mesh(new THREE.PlaneGeometry(1.2,10),new THREE.MeshBasicMaterial({map:streakTex,color:0xffb347,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));st.rotation.x=-Math.PI/2;scene.add(p,st);lights.push({side,z:-i*(LEN/LN)*2/2-6,p,st})}
+const lm=new THREE.Matrix4();function syncL(){lights.forEach((l,i)=>{lm.makeTranslation(l.side*8.6,0,l.z);poles.setMatrixAt(i,lm);lm.makeTranslation(l.side*7.9,7,l.z);heads.setMatrixAt(i,lm);l.p.position.set(l.side*6.2,.025,l.z);l.st.position.set(l.side*6.4,.035,l.z+5.5)});poles.instanceMatrix.needsUpdate=true;heads.instanceMatrix.needsUpdate=true}
+/* rain */
+const RN=coarse?700:1600,rainG=new THREE.BufferGeometry(),rp=new Float32Array(RN*6);for(let i=0;i<RN;i++){const x=(Math.random()-.5)*50,y=Math.random()*25,z=-Math.random()*90;rp.set([x,y,z,x+.1,y-.9,z+.3],i*6)}rainG.setAttribute("position",new THREE.BufferAttribute(rp,3));
+const rain=new THREE.LineSegments(rainG,new THREE.LineBasicMaterial({color:0x9fb4ff,transparent:true,opacity:.35}));rain.frustumCulled=false;scene.add(rain);
+/* ---------- cars ---------- */
+function carMesh(color,player){const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,roughness:.25,metalness:.85});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.9,.55,4.3),paint);body.position.y=.55;const cab=new THREE.Mesh(new THREE.BoxGeometry(1.6,.5,2.1),new THREE.MeshStandardMaterial({color:0x0c0d14,roughness:.05,metalness:1}));cab.position.set(0,1.05,.25);g.add(body,cab);
+  const tl=new THREE.MeshBasicMaterial({color:0xff1a3c,toneMapped:false}),hl=new THREE.MeshBasicMaterial({color:0xf2f6ff,toneMapped:false});
+  for(const s of[-1,1]){const t=new THREE.Mesh(new THREE.BoxGeometry(.55,.12,.05),tl);t.position.set(s*.62,.68,2.16);const h=new THREE.Mesh(new THREE.BoxGeometry(.45,.12,.05),hl);h.position.set(s*.6,.62,-2.16);g.add(t,h);
+    const wh=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.28,14),new THREE.MeshStandardMaterial({color:0x08080a,roughness:.6}));wh.rotation.z=Math.PI/2;for(const z of[-1.35,1.35]){const ww=wh.clone();ww.position.set(s*.92,.36,z);g.add(ww)}}
+  const tr=new THREE.Mesh(new THREE.PlaneGeometry(1.4,7),new THREE.MeshBasicMaterial({map:streakTex,color:0xff2244,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));tr.rotation.x=-Math.PI/2;tr.position.set(0,.04,5.6);g.add(tr);
+  if(player){tr.material.opacity=.22;const ug=new THREE.Mesh(new THREE.PlaneGeometry(3.2,6),new THREE.MeshBasicMaterial({map:poolTex,color:UNDER,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));ug.rotation.x=-Math.PI/2;ug.position.y=.03;g.add(ug);
+    const beam=new THREE.Mesh(new THREE.PlaneGeometry(4,22),new THREE.MeshBasicMaterial({map:streakTex,color:0xdfe8ff,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false}));beam.rotation.x=-Math.PI/2;beam.rotation.z=Math.PI;beam.position.set(0,.04,-13);g.add(beam)}
+  return g}
+const player=carMesh(0x1d1530,true);scene.add(player);
+const TRAFFIC=[0x7a1424,0x23314d,0xc9c9cf,0x2d4a32,0x111111,0xd6a31e,0x5a2a7a];const cars=[];
+for(let i=0;i<(coarse?10:16);i++){const m=carMesh(TRAFFIC[i%TRAFFIC.length],false);scene.add(m);cars.push({m,lane:i%4,z:-40-i*28,v:0})}
+const orbs=[];for(let i=0;i<5;i++){const o=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,1),new THREE.MeshBasicMaterial({color:0x5dffa8,toneMapped:false}));scene.add(o);orbs.push({m:o,lane:i%4,z:-90-i*70})}
+/* ---------- game state and input ---------- */
+let run=false,dist=0,speed=0,nitro=0,x=LANES[1],steer=0,camMode=0,shake=0,tAll=0,crashT=0;const keys={};
+const resetTraffic=()=>{cars.forEach((c,i)=>{c.lane=Math.random()*4|0;c.z=-50-i*26-Math.random()*10;c.v=45+Math.random()*35});orbs.forEach((o,i)=>{o.lane=Math.random()*4|0;o.z=-120-i*80})};
+function start(){run=true;dist=0;speed=60;nitro=.3;x=LANES[1];crashT=0;resetTraffic();$("msg").style.display="none";SK.buzz(30)}
 $("go").onclick=start;
-addEventListener("keydown",e=>{if(!run&&(e.key===" "||e.key==="Enter")){start();return}if(["ArrowLeft","a","A"].includes(e.key))lane=Math.max(0,lane-1);if(["ArrowRight","d","D"].includes(e.key))lane=Math.min(2,lane+1)});
-stage.addEventListener("pointerdown",e=>{if(!run||e.target.closest("button"))return;const r=stage.getBoundingClientRect();if(e.clientX-r.left<r.width/2)lane=Math.max(0,lane-1);else lane=Math.min(2,lane+1)});
-function over(o){run=false;const km=dist;if(km>best){best=km;try{localStorage.setItem("skoll-drift-best",best)}catch(e){}}$("best").textContent="Best "+Math.round(best).toLocaleString()+" km";
-  $("msg").style.display="block";$("msg").innerHTML=`<h2>Hit ${esc(o.userData.name)}</h2><p>You covered ${Math.round(km).toLocaleString()} km at the speed of the solar wind and caught ${orbN} aurora orbs.</p><button class="btn on" id="go2" type="button">Drive again</button>`;$("go2").onclick=start}
-function size(){const w2=stage.clientWidth,h=stage.clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w2,h,false);cam.aspect=w2/h;cam.fov=w2<h?80:65;cam.updateProjectionMatrix()}
-new ResizeObserver(size).observe(stage);size();
-function frame(t){const dt=Math.min(.05,(t-lastT)/1000);lastT=t;
-  const s=run?spd:4;if(run){spd+=dt*.35*base;dist+=V*dt*(spd/(18*base))}
-  for(const l of lines){l.position.z+=s*dt;if(l.position.z>8)l.position.z-=400}
-  grid.position.z=(grid.position.z+s*dt)%4;
-  carX+=(LANES[lane]-carX)*Math.min(1,dt*10);car.position.x=carX;car.rotation.z=(carX-LANES[lane])*.08;car.position.y=Math.sin(t/120)*.03;
-  cam.position.x=carX*.35;cam.lookAt(carX*.2,1.2,-20);
-  if(run){for(const o of obs){o.position.z+=s*dt;o.rotation.y+=dt;if(Math.abs(o.position.z)<1.6&&o.userData.l===lane){over(o);break}if(o.position.z>2&&!o.userData.passed){o.userData.passed=1;$("ev").textContent="Dodged "+o.userData.name}}
-    for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];o.position.z+=s*dt;o.position.y=1+Math.sin(t/200+i)*.2;if(Math.abs(o.position.z)<1.2&&o.userData.l===lane){scene.remove(o);orbs.splice(i,1);orbN++;dist+=V*4;$("ev").textContent="Aurora orb, +"+Math.round(V*4).toLocaleString()+" km"}}
-    for(let i=obs.length-1;i>=0;i--)if(obs[i].position.z>10){scene.remove(obs[i]);obs.splice(i,1)}
-    nextZ+=s*dt;while(nextZ>-200){spawn(nextZ-20);nextZ-=22}
-    $("score").textContent=Math.round(dist).toLocaleString()+" km"}
-  R.render(scene,cam);requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
-}
+addEventListener("keydown",e=>{if(/input|select|textarea/i.test(e.target.tagName))return;const k=e.key.toLowerCase();keys[k]=true;if(!run&&(k===" "||k==="enter")){start();e.preventDefault()}if(k==="c")camMode=(camMode+1)%3});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+if(coarse)document.body.classList.add("touch");
+const T=new Map();$("touch").addEventListener("pointerdown",e=>{if(!run)return;T.set(e.pointerId,e.clientX<innerWidth/2?-1:1);$("touch").setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(t=>$("touch").addEventListener(t,e=>T.delete(e.pointerId)));
+const hold=(id,k)=>{const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();keys[k]=true});["pointerup","pointercancel","pointerleave"].forEach(t=>b.addEventListener(t,()=>keys[k]=false))};hold("bbrake","s");hold("bnitro","n");
+let tiltOn=false,tilt0=null,tiltS=0;$("tilt").onchange=async()=>{tiltOn=$("tilt").checked;if(tiltOn){await SK.startOrient();tilt0=null}};SK.onOrient(o=>{if(!tiltOn||o.gamma==null)return;if(tilt0==null)tilt0=o.gamma;tiltS=Math.max(-1,Math.min(1,(o.gamma-tilt0)/22))});
+function crash(c){speed*=.25;shake=.8;crashT=1.4;SK.buzz([80,40,80]);c.z-=60;$("ev").textContent="Bumper kissed. Speed lost.";if(++crashes>=3)over()}
+let crashes=0;
+function over(){run=false;crashes=0;if(dist>best){best=dist;try{localStorage.setItem("ygg-midnight-best",best)}catch(e){}}$("best").textContent="Best "+Math.round(best).toLocaleString()+" km";
+  $("msg").style.display="block";$("msg").innerHTML=`<h2>Three strikes</h2><p>You drove ${Math.round(dist).toLocaleString()} km at solar-wind pace (the real wind is ${Math.round(VW)} km/s right now). The city will still be here.</p><div style="display:flex;gap:8px;justify-content:center"><button class="btn on" id="go2" type="button">Again</button><a class="btn" href="drift86.html" style="display:inline-grid;place-items:center;text-decoration:none">Classic 1986</a></div>`;$("go2").onclick=start}
+/* ---------- speed lines overlay (2D, cheap) ---------- */
+const LG=$("lines").getContext("2d");const SL=[...Array(70)].map(()=>({a:Math.random()*Math.PI*2,r:Math.random(),l:Math.random()}));
+function speedLines(k){const W=LG.canvas.width,H=LG.canvas.height;LG.clearRect(0,0,W,H);if(k<.55)return;const a=(k-.55)/.45;LG.strokeStyle=`rgba(220,230,255,${.25*a})`;LG.lineWidth=1.2;const cx=W/2,cy=H*.48,R0=Math.hypot(W,H)/2;
+  for(const s of SL){s.r+=.04+a*.08;if(s.r>1){s.r=.25+Math.random()*.2;s.a=Math.random()*Math.PI*2}const r1=s.r*R0,r2=r1+R0*(.05+.12*a);LG.beginPath();LG.moveTo(cx+Math.cos(s.a)*r1,cy+Math.sin(s.a)*r1*.7);LG.lineTo(cx+Math.cos(s.a)*r2,cy+Math.sin(s.a)*r2*.7);LG.stroke()}}
+/* ---------- loop: the world scrolls towards you; you stay near z = 0 ---------- */
+let last=performance.now(),fpsN=0,fpsT=0;size();syncB();signs.forEach(placeSign);syncL();
+const camOff=[[0,2.6,7.5],[0,1.25,-.4],[0,9,16]];
+function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAll+=dt;
+  // drive
+  let st=(keys.arrowleft||keys.a?-1:0)+(keys.arrowright||keys.d?1:0);for(const v of T.values())st+=v;if(tiltOn)st+=tiltS;st=Math.max(-1,Math.min(1,st));
+  const usingN=(keys.shift||keys.n)&&nitro>0&&run;const top=TOP*(usingN?1.35:1);
+  if(run){const gas=keys.arrowup||keys.w||coarse&&!keys.s?1:0,brake=keys.arrowdown||keys.s?1:0;speed+=((gas?top:top*.55)-speed)*dt*(gas?.55:.3)-brake*dt*90;speed=Math.max(20,speed);if(usingN)nitro=Math.max(0,nitro-dt*.25);crashT=Math.max(0,crashT-dt)}else speed+=(70-speed)*dt;
+  const ms=speed/3.6;dist+=run?(VW*dt)*(speed/TOP):0;
+  steer+=(st-steer)*Math.min(1,dt*6);x=Math.max(-6.4,Math.min(6.4,x+steer*dt*(6+ms*.25)));
+  player.position.set(x,0,0);player.rotation.y=-steer*.12;player.rotation.z=steer*.04;
+  const dz=ms*dt;
+  // scroll the city
+  const wrap=(z,span)=>z>20?z-span:z;
+  for(const b of blds){b.z+=dz;if(b.z>25)placeB(b,b.z-LEN)}syncB();
+  for(const o of signs){o.z+=dz;if(o.z>25){o.z-=LEN;o.y=5+Math.random()*12}placeSign(o)}
+  for(const l of lights){l.z+=dz;if(l.z>20)l.z-=LEN}syncL();
+  {const m=new THREE.Matrix4();let k=0;const off=(tAll*ms)%6;for(const xx of[-3.5,0,3.5])for(let i=0;i<90;i++){m.makeTranslation(xx,.02,-i*6+off);dashes.setMatrixAt(k++,m)}dashes.instanceMatrix.needsUpdate=true}
+  // traffic: slower cars in lanes, they drift a little
+  for(const c of cars){c.z+=dz-c.v/3.6*dt;if(c.z>30){c.z-=420+Math.random()*80;c.lane=Math.random()*4|0;c.v=45+Math.random()*40}if(c.z<-460)c.z+=420;c.m.position.set(LANES[c.lane]+Math.sin(tAll*.7+c.z)*.15,0,c.z);
+    if(run&&crashT<=0&&Math.abs(c.z)<4.2&&Math.abs(LANES[c.lane]-x)<1.9)crash(c)
+    else if(run&&Math.abs(c.z)<4.5&&Math.abs(LANES[c.lane]-x)<3&&!c.near){c.near=1;dist+=5;$("ev").textContent="Near miss! +5 km"}if(c.z>6)c.near=0}
+  for(const o of orbs){o.z+=dz;if(o.z>20){o.z-=360+Math.random()*120;o.lane=Math.random()*4|0}o.m.position.set(LANES[o.lane],1+Math.sin(tAll*3+o.z)*.25,o.z);o.m.rotation.y+=dt*2;
+    if(run&&Math.abs(o.z)<2.2&&Math.abs(LANES[o.lane]-x)<1.6){nitro=Math.min(1,nitro+.35);o.z-=360;SK.buzz(20);$("ev").textContent="Aurora cell: nitro charged"}}
+  // rain falls and blows past
+  {const a=rain.geometry.attributes.position.array;for(let i=0;i<a.length;i+=6){a[i+1]-=dt*22;a[i+4]-=dt*22;a[i+2]+=dz*.6;a[i+5]+=dz*.6;if(a[i+1]<0||a[i+2]>8){const xx=(Math.random()-.5)*50,yy=18+Math.random()*8,zz=-Math.random()*90;a.set([xx,yy,zz,xx+.1,yy-.9-ms*.012,zz+.3+ms*.02],i)}}rain.geometry.attributes.position.needsUpdate=true}
+  // camera: chase with speed shake and fov kick
+  const k=Math.min(1,speed/TOP),o=camOff[camMode];cam.position.lerp(new V3(x*.82+o[0],o[1],o[2]),Math.min(1,dt*(camMode===1?30:5)));if(camMode===1)cam.position.set(x,o[1],o[2]);
+  shake=Math.max(0,shake-dt);const sh=(k>.7?(k-.7)*.12:0)+shake*.35;cam.position.x+=(Math.random()-.5)*sh;cam.position.y+=(Math.random()-.5)*sh;cam.lookAt(x*.6,camMode===2?0:1.1,-22);cam.rotation.z+=-steer*.025;
+  cam.fov+=((60+k*18+(usingN?8:0))-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();player.visible=camMode!==1;
+  speedLines(k+(usingN?.2:0));
+  // HUD
+  $("speedo").firstChild.nodeValue=Math.round(speed);$("ni").style.width=Math.round(nitro*100)+"%";$("score").textContent=Math.round(dist).toLocaleString()+" km";
+  fpsN++;fpsT+=dt;if(fpsT>2.5){const f=fpsN/fpsT;if(f<32&&PR>.75){PR=Math.max(.75,PR-.2);ren.setPixelRatio(PR);size()}if(f<24&&comp){comp=null}fpsN=0;fpsT=0}
+  if(comp)comp.render();else ren.render(scene,cam)}
+function frame(now){try{step(now)}catch(e){if(!frame.e){frame.e=1;console.error(e);SK.toast("Drive hiccup: "+esc(e.message),5000)}}requestAnimationFrame(frame)}
+cam.position.set(0,2.6,7.5);requestAnimationFrame(frame);
+window.DRIVE={start,state:()=>({run,dist,speed,x})};
 </script></body></html>

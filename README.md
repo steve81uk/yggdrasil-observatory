@@ -20,6 +20,9 @@ The world tree, rebuilt from open data. Fifteen modules in three realms (Earth, 
 | voyage.html | All 6,476 confirmed exoplanets (NASA Exoplanet Archive) on a star map; two-sun systems, temperate rocky worlds, Earth Similarity Index, "could anything live there", lightspeed travel with real time dilation and 1 g ship time, and a two-suns sky simulator for five real circumbinary planets | Canvas star map + simulator |
 | ragnarok.html | Worst-case lab: asteroid impacts anywhere using the Collins, Melosh and Marcus (2005) equations; Carrington and Miyake-class solar storms on today's real Kp, Sun and satellites; supervolcano ash riding today's real winds; dangerous stars overhead now. Each paired with its line from the Eddas | Canvas map, physics |
 | drift.html | Synthwave racer: speed is the real solar wind, mountains are real Kp | WebGL game |
+| flight.html | Bifröst Flight: arcade space flight past planets at real positions (astronomy-engine), time warp, asteroid run named after this week's real close approaches, 3D invaders made of real satellites, a rainbow tube | WebGL game |
+| lab.html | Mímir's Lab: glass charts with hover and table views: tonight's observing window, Gutenberg–Richter b-value, asteroid follow-up ranker, sky layer cake, sunspots since 1749, X-ray flares, star colour–magnitude diagram | Canvas charts |
+| drift86.html | The original synthwave Neon Drift | WebGL game |
 | studio.html | Film Studio: shot list with lenses in mm and true sizes in metres, grey-box 3D animatic, director's view, records video in the browser, contact sheet, prompt pack | WebGL tool |
 | world.html | Midgard: walk a tiny planet; touch joystick, tap-to-walk, sky mode that follows your phone, shake for hints | WebGL game |
 

@@ -5,7 +5,8 @@ const R=Math.PI/180;
 /* Nine realms of Yggdrasil, grouped so the bar stays simple: Earth (Midgard), Space (Asgard), What if (Ragnarök). */
 const GROUPS=[["Earth","Midgard",[["planet.html","Planet","the living globe, today"],["deeptime.html","Deep time","750 million years of moving continents"],["sea.html","Sea","waves and ships"],["quake.html","Pulse","earthquakes, volcanoes, analysis"],["radar.html","Sky radar","planes overhead"]]],
 ["Space","Asgard",[["aurora.html","Aurora","northern lights and the AI forecast"],["links.html","Links","Sun to Earth chain, impact watch"],["sky.html","Sky","stars, planets and myths over you"],["orbit.html","Orbit","1,000+ live satellites"],["voyage.html","Voyage","6,000+ exoplanets, two suns, lightspeed"]]],
-["What if","Ragnarök",[["ragnarok.html","Ragnarök lab","impacts, superstorms, supervolcanoes"],["outbreak.html","Outbreak","zombies, anywhere you click"],["drift.html","Drift","race the solar wind"],["studio.html","Film Studio","plan a film, watch it as a grey box"]]]];
+["What if","Ragnarök",[["ragnarok.html","Ragnarök lab","impacts, superstorms, supervolcanoes"],["outbreak.html","Outbreak","zombies, anywhere you click"]]],
+["Play","Valhalla",[["flight.html","Bifröst Flight","fly the real solar system, invaders, tube"],["drift.html","Neon Drift","midnight city, speed = solar wind"],["lab.html","Mímir's Lab","glass charts and real analysis"],["studio.html","Film Studio","plan a film, watch it as a grey box"]]]];
 const MODS=[["index.html","Hub"],["world.html","World"],["mimir.html","Ask Mímir"],["riddles.html","Riddles"]].concat(...GROUPS.map(g=>g[2]));
 const PLACES=[["Greenwich",51.4769,-0.0005],["England",51.4769,-0.0005],["Edinburgh",55.953,-3.189],["Shetland",60.39,-1.2],["Helsinki",60.17,24.94],["Reykjavík",64.146,-21.942],["Tromsø",69.649,18.956],["Tokyo",35.68,139.69],["New York",40.71,-74.0]];
 const SK=window.SK={R,PLACES,data:window.SKOLL_DATA||{},land:window.SKOLL_LAND||[]};
@@ -82,6 +83,7 @@ SK.nav=(cur,accent)=>{
   dl.querySelector("#skx").onclick=()=>dl.classList.remove("on");
   dl.addEventListener("click",e=>{if(e.target===dl)dl.classList.remove("on");const b=e.target.closest("[data-n]");if(b){const p=PLACES.find(x=>x[0]===b.dataset.n);SK.setLoc({name:p[0],lat:p[1],lon:p[2]});dl.classList.remove("on")}});
   dl.querySelector("form").onsubmit=e=>{e.preventDefault();const la=parseFloat(dl.querySelector("#sklat").value),lo=parseFloat(dl.querySelector("#sklon").value);if(Math.abs(la)<=90&&Math.abs(lo)<=180){SK.setLoc({name:"My spot",lat:la,lon:lo});dl.classList.remove("on")}};
+  {const wb=document.createElement("button");wb.type="button";wb.className="m";wb.id="skwb";wb.textContent="Warp ᛉ";wb.title="Jump to a page, place or time (Ctrl K)";wb.onclick=e=>{e.stopPropagation();warpMenu()};const lc=bar.querySelector(".loc");if(lc)lc.prepend(wb);else bar.appendChild(wb)}
   paintLoc();secrets();
   {const f=dl.querySelector("form"),g=document.createElement("button");g.type="button";g.className="go";g.textContent="Use my device location";g.style.background="#0b1019";g.style.color="var(--ink)";g.style.border="1px solid var(--acc)";g.onclick=()=>SK.geo(()=>dl.classList.remove("on"));f.insertBefore(g,f.querySelector(".chips"))}
   setTimeout(()=>SK.panels(),0);
@@ -131,6 +133,29 @@ SK.panels=(root=document)=>{const T=new Set();
   addEventListener("pointerdown",e=>{if(!SK.compact())return;if(e.target.closest(".skbar,.skmenu,.skdlg,.sktoast,.skzoom,button,a,input,select,textarea,label"))return;for(const t of list)if(!t.contains(e.target)&&!t.classList.contains("skmin"))t._skset(true)},true);
   if(SK.compact())setTimeout(()=>list.forEach(t=>{if(!t.matches(":focus-within"))t._skset(true)}),6000);
   return list};
+/* ---- Bifröst: travel between pages through the rainbow bridge, and a Warp menu for places, pages and times ---- */
+function bifrost(href){if(SK.reducedMotion){location.href=href;return}const c=document.createElement("canvas");c.style.cssText="position:fixed;inset:0;width:100vw;height:100vh;z-index:120;pointer-events:none";document.body.appendChild(c);
+  const g=c.getContext("2d"),W=c.width=innerWidth,H=c.height=innerHeight,t0=performance.now(),cols=["#ff3d3d","#ff9a3d","#ffe23d","#5dffa8","#3dd2ff","#6f5dff","#d85dff"];
+  (function f(now){const k=Math.min(1,(now-t0)/520);g.fillStyle=`rgba(3,4,10,${.15+k*.5})`;g.fillRect(0,0,W,H);const cx=W/2,cy=H/2;
+    for(let i=0;i<42;i++){const a=i/42*Math.PI*2+k*2,r0=(1-k)*40+k*30,r1=Math.hypot(W,H)*(.2+k*.9);g.strokeStyle=cols[i%7];g.lineWidth=2+k*6;g.globalAlpha=.4+k*.5;g.beginPath();g.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);g.lineTo(cx+Math.cos(a+k*.6)*r1,cy+Math.sin(a+k*.6)*r1);g.stroke()}
+    g.globalAlpha=1;if(k<1)requestAnimationFrame(f);else location.href=href})(t0)}
+SK.go=bifrost;
+document.addEventListener("click",e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target||a.hasAttribute("download"))return;
+  const u=new URL(a.href,location.href);if(u.origin!==location.origin||!/\.html$/.test(u.pathname)||u.pathname===location.pathname&&u.hash)return;e.preventDefault();bifrost(u.href)});
+function warpMenu(){let d=document.getElementById("skwarp");if(!d){d=document.createElement("div");d.id="skwarp";d.className="skdlg";d.innerHTML=`<form style="width:min(520px,94vw)"><h3>Warp ᛉ</h3><p class="mut" style="margin:0;font-size:13px">Jump to a page, a place or a time. Type to filter. Ctrl K or / opens this anywhere.</p><input id="skwq" placeholder="Try aurora, Tokyo, 250 million, surprise…" autocomplete="off" aria-label="Warp to"><div id="skwl" style="max-height:52vh;overflow:auto;display:grid;gap:4px"></div></form>`;document.body.appendChild(d);
+   const items=[...MODS.map(([h,n])=>({t:n,s:"page",go:()=>bifrost(h)})),...GROUPS.flatMap(g=>g[2].map(([h,n,ds])=>({t:n,s:ds,go:()=>bifrost(h)}))),
+     ...PLACES.map(p=>({t:p[0],s:"place: every module follows",go:()=>{SK.setLoc({name:p[0],lat:p[1],lon:p[2]});d.classList.remove("on");toast("Now following "+p[0],2000)}})),
+     {t:"My device location",s:"place: GPS, kept on this device",go:()=>{SK.geo();d.classList.remove("on")}},
+     {t:"A random place on Earth",s:"place",go:()=>{const la=+(Math.asin(Math.random()*2-1)*180/Math.PI).toFixed(2),lo=+(Math.random()*360-180).toFixed(2);SK.setLoc({name:`Somewhere (${la}°, ${lo}°)`,lat:la,lon:lo});d.classList.remove("on");toast(`Teleported to ${la}°, ${lo}°`,2500)}},
+     ...[["Today, live","index.html"],["Pangaea, 250 million years ago","deeptime.html"],["The dinosaurs' last day, 66 million years ago","ragnarok.html"],["Snowball Earth, 650 million years ago","deeptime.html"],["Ragnarök: the end of the world","ragnarok.html"],["The planets in 10 years","flight.html"],["The night sky right now","sky.html"],["275 years of sunspots","lab.html"]].map(([t,h])=>({t,s:"time",go:()=>bifrost(h)})),
+     {t:"Surprise me",s:"anywhere",go:()=>{const m=MODS[Math.random()*MODS.length|0];bifrost(m[0])}}];
+   const seen=new Set(),list=items.filter(i=>{const k=i.t+i.s;if(seen.has(k))return false;seen.add(k);return true});
+   const paint=q=>{const Q=q.toLowerCase().trim(),L=list.filter(i=>!Q||(i.t+" "+i.s).toLowerCase().includes(Q)).slice(0,40);d.querySelector("#skwl").innerHTML=L.map((i,k)=>`<button type="button" class="go" data-k="${list.indexOf(i)}" style="text-align:left;background:#070b13;color:var(--ink);border:1px solid var(--line);font-weight:400"><b>${SK.esc(i.t)}</b> <span class="mut" style="font-size:12px">${SK.esc(i.s)}</span></button>`).join("")};
+   d.querySelector("#skwq").oninput=e=>paint(e.target.value);d.querySelector("form").onsubmit=e=>{e.preventDefault();const b=d.querySelector("#skwl button");if(b)list[+b.dataset.k].go()};
+   d.addEventListener("click",e=>{if(e.target===d)d.classList.remove("on");const b=e.target.closest("[data-k]");if(b)list[+b.dataset.k].go()});paint("")}
+  d.classList.add("on");const q=d.querySelector("#skwq");q.value="";q.dispatchEvent(new Event("input"));setTimeout(()=>q.focus(),30)}
+SK.warp=warpMenu;
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"||e.key==="/"&&!/input|textarea|select/i.test(e.target.tagName)){e.preventDefault();warpMenu()}if(e.key==="Escape"){const d=document.getElementById("skwarp");if(d)d.classList.remove("on")}});
 /* ---- hidden things. They only wake when Silly is on. Hint: the brand rune. ---- */
 function toast(html,ms=7000){const t=document.createElement("div");t.className="sktoast";t.innerHTML=html;document.body.appendChild(t);requestAnimationFrame(()=>t.classList.add("on"));setTimeout(()=>{t.classList.remove("on");setTimeout(()=>t.remove(),600)},ms)}
 SK.toast=toast;SK.dragon=()=>{if(silly)dragon()};
