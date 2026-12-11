@@ -24,7 +24,7 @@
   <div class="hud l">
     <h1>Sea state</h1>
     <p class="mut" style="margin:6px 0 0" id="sub"></p>
-    <div class="ctl pe"><button class="btn on" id="tw" type="button">Waves</button><button class="btn on" id="ts" type="button">Ships</button><button class="btn silly" id="duck" type="button">Release ducks</button><a class="btn" href="planet.html#waves" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)">Whole Earth</a></div>
+    <div class="ctl pe"><button class="btn on" id="tw" type="button">Waves</button><button class="btn on" id="ts" type="button">Ships</button><button class="btn silly" id="duck" type="button">Release ducks</button><a class="btn" id="mode" href="#" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)">Europe close-up</a><a class="btn" href="planet.html#waves" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)">3D globe</a></div>
   </div>
   <div class="hud b"><div class="card pe" id="sel" style="max-width:360px"><span class="mut">Tap a ship to see what it is doing.</span></div><div class="card lg">Sea temperature <i></i> <span id="tr"></span><br>Particle speed shows wave height</div></div>
 </div>
@@ -33,20 +33,21 @@
 {
 SK.nav("sea.html","#3fe0d0");
 const $=id=>document.getElementById(id),esc=SK.esc,cv=$("cv"),ctx=cv.getContext("2d");
-const BOX=[-14,46,32,67],BW=1600,BH=Math.round(1600*(BOX[3]-BOX[1])/(BOX[2]-BOX[0]));let W=0,H=0,DP=1,landC=null;const pr=SK.proj(BW,BH,BOX);
+const WORLD=!/europe/.test(location.hash),BOX=WORLD?[-180,-66,180,80]:[-14,46,32,67],BW=WORLD?2000:1600,BH=Math.round(1600*(BOX[3]-BOX[1])/(BOX[2]-BOX[0]));let W=0,H=0,DP=1,landC=null;const pr=SK.proj(BW,BH,BOX);
 let clear=true;const PZ=SK.panzoom(cv,BW,BH,()=>{clear=true},{max:24});
 SK.fit(cv,(w,h,d)=>{W=w;H=h;DP=d;PZ.resize(w,h);clear=true});
 let M=[],SH=[],T0=Date.now();
 const NAV=["Under way","At anchor","Not under command","Restricted","Constrained by draught","Moored","Aground","Fishing","Sailing"];
-function load(){const d=SK.data;M=(d.marine||[]).filter(r=>r[2]!=null);SH=(d.ships||[]).map(s=>({id:s[0],la:s[1],lo:s[2],sog:s[3]||0,cog:s[4]||0,st:s[5]}));T0=(d.made||Date.now()/1000)*1000;
+function load(){const d=SK.data;const G=(d.gmarine||[]).filter(r=>r[2]!=null).map(r=>[r[0],r[1],r[2],r[3],r[5],r[6],r[4]]);M=(d.marine||[]).filter(r=>r[2]!=null).concat(WORLD?G:[]);SH=(d.ships||[]).map(s=>({id:s[0],la:s[1],lo:s[2],sog:s[3]||0,cog:s[4]||0,st:s[5]}));T0=(d.made||Date.now()/1000)*1000;
   const tt=M.map(r=>r[6]).filter(x=>x!=null);$("tr").textContent=tt.length?Math.round(Math.min(...tt))+"° to "+Math.round(Math.max(...tt))+"°C":"";
   const hs=M.map(r=>r[2]),mx=hs.length?Math.max(...hs):0;
-  $("sub").textContent=`Wave forecast at ${M.length} sea points (Open-Meteo marine), biggest waves ${mx.toFixed(1)} m. ${SH.length} ships from Finnish AIS, ${SK.made()?SK.ago(SK.made()):""}.`}
+  $("sub").textContent=`${WORLD?"Every ocean":"Northern Europe close-up"}: wave forecast at ${M.length} sea points (Open-Meteo marine), biggest waves ${mx.toFixed(1)} m. ${SH.length} live ships from open Baltic AIS (Fintraffic), ${SK.made()?SK.ago(SK.made()):""}. Free open AIS only covers the Baltic so far.`}
 load();SK.watchFeeds(load);
-function field(la,lo){let ws=0,u=0,v=0,h=0,t=0,tw=0;for(const r of M){const d2=(r[0]-la)**2+((r[1]-lo)*Math.cos(la*SK.R))**2+.05;if(d2>9)continue;const w=1/d2;const dir=(r[3]+180)*SK.R;u+=Math.sin(dir)*w;v+=Math.cos(dir)*w;h+=r[2]*w;if(r[6]!=null){t+=r[6]*w;tw+=w}ws+=w}if(!ws)return null;return{u:u/ws,v:v/ws,h:h/ws,t:tw?t/tw:8}}
+$("mode").textContent=WORLD?"Europe close-up":"Whole world";$("mode").onclick=e=>{e.preventDefault();location.hash=WORLD?"europe":"";location.reload()};
+function field(la,lo){let ws=0,u=0,v=0,h=0,t=0,tw=0;for(const r of M){const d2=(r[0]-la)**2+((r[1]-lo)*Math.cos(la*SK.R))**2+.05;if(d2>(WORLD?110:9))continue;const w=1/d2;const dir=(r[3]+180)*SK.R;u+=Math.sin(dir)*w;v+=Math.cos(dir)*w;h+=r[2]*w;if(r[6]!=null){t+=r[6]*w;tw+=w}ws+=w}if(!ws)return null;return{u:u/ws,v:v/ws,h:h/ws,t:tw?t/tw:8}}
 {landC=document.createElement("canvas");landC.width=BW;landC.height=BH;const c=landC.getContext("2d");c.fillStyle="#000";c.fillRect(0,0,BW,BH);SK.drawLand(c,pr,"#fff");seaMask=c.getImageData(0,0,BW,BH).data}
 var seaMask;const sea=(x,y)=>{if(x<0||y<0||x>=BW||y>=BH)return false;return seaMask[((y|0)*BW+(x|0))*4]<100};
-const N=2600,P=[];const tcol=t=>{const k=Math.max(0,Math.min(1,(t-2)/14));return k<.5?`rgb(${58-58*k*2+63*k*2|0},${108+(224-108)*k*2|0},${255-(255-208)*k*2|0})`:`rgb(${63+(217-63)*(k-.5)*2|0},${224+(255-224)*(k-.5)*2|0},${208-(208-176)*(k-.5)*2|0})`};
+const N=WORLD?4200:2600,P=[];const tcol=t=>{const k=Math.max(0,Math.min(1,(t-2)/14));return k<.5?`rgb(${58-58*k*2+63*k*2|0},${108+(224-108)*k*2|0},${255-(255-208)*k*2|0})`:`rgb(${63+(217-63)*(k-.5)*2|0},${224+(255-224)*(k-.5)*2|0},${208-(208-176)*(k-.5)*2|0})`};
 function spawn(p){for(let i=0;i<20;i++){p.x=Math.random()*BW;p.y=Math.random()*BH;if(sea(p.x,p.y))break}p.age=Math.random()*80|0;return p}
 let waves=true,ships=true,ducks=[],sel=null,last=performance.now();
 $("tw").onclick=()=>{waves=!waves;$("tw").classList.toggle("on",waves)};$("ts").onclick=()=>{ships=!ships;$("ts").classList.toggle("on",ships)};
