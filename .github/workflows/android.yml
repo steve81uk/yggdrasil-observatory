@@ -27,13 +27,9 @@ jobs:
           java-version: "21"
       - name: Prepare the bundled web files (offline fallback)
         run: |
-          mkdir -p android-app/www android-app/assets
+          mkdir -p android-app/www
           cp *.html *.js *.css manifest.webmanifest android-app/www/
           cp -r data icons android-app/www/
-          cp icons/icon-512.png android-app/assets/icon-only.png
-          cp icons/icon-512.png android-app/assets/icon-foreground.png
-          cp icons/icon-512.png android-app/assets/splash.png
-          cp icons/icon-512.png android-app/assets/splash-dark.png
       - name: Install Capacitor
         working-directory: android-app
         run: npm install --no-audit --no-fund
@@ -41,8 +37,14 @@ jobs:
         working-directory: android-app
         run: |
           npx cap add android
-          npx @capacitor/assets generate --android --iconBackgroundColor '#05070d' --splashBackgroundColor '#05070d' || echo "icon generation skipped"
           npx cap sync android
+          RES=android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for d in $RES/mipmap-*; do
+            for f in ic_launcher.png ic_launcher_round.png ic_launcher_foreground.png; do
+              [ -f "$d/$f" ] && cp ../icons/icon-192.png "$d/$f"
+            done
+          done
       - name: Build the APK
         working-directory: android-app/android
         run: |
