@@ -1,0 +1,219 @@
+"""Sköll Earth OS data collector.
+Pulls free live feeds and writes data/feeds.js, which every page loads with a
+plain <script> tag (works straight from disk, no server needed).
+Standard library only. Run:  python collect.py            (once)
+                             python collect.py --loop 10  (every 10 min)
+Optional: python collect.py --lat 51.48 --lon 0.0
+"""
+import json, gzip, urllib.request, time, sys, os, datetime as dt
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "data", "feeds.js")
+args = sys.argv[1:]
+def arg(name, default):
+    return type(default)(args[args.index(name) + 1]) if name in args else default
+LAT, LON = arg("--lat", 51.4769), arg("--lon", -0.0005)
+UA = {"User-Agent": "SkollEarthOS/1.0 (personal hobby dashboard)", "Accept-Encoding": "gzip"}
+
+def get(url, timeout=25):
+    r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout)
+    b = r.read()
+    if r.headers.get("Content-Encoding") == "gzip" or b[:2] == b"\x1f\x8b":
+        b = gzip.decompress(b)
+    return json.loads(b)
+
+def safe(name, fn):
+    t = time.time()
+    try:
+        v = fn(); print(f"  ok   {name:<10} {time.time()-t:4.1f}s"); return v
+    except Exception as e:
+        print(f"  skip {name:<10} {type(e).__name__}: {str(e)[:80]}"); return None
+
+def swpc():
+    B = "https://services.swpc.noaa.gov/"
+    ov = get(B + "json/ovation_aurora_latest.json")
+    kp = get(B + "products/noaa-planetary-k-index-forecast.json")
+    def series(rows, keys):
+        rows = sorted([r for r in rows if r.get("active")], key=lambda r: r["time_tag"])
+        out, seen = [], set()
+        last = dt.datetime.fromisoformat(rows[-1]["time_tag"][:19])
+        for r in rows:
+            t = dt.datetime.fromisoformat(r["time_tag"][:19])
+            k = (t.day, t.hour, t.minute // 10)
+            if (last - t).total_seconds() > 86400 or k in seen: continue
+            seen.add(k); out.append([r["time_tag"][:16]] + [r.get(x) for x in keys])
+        return out
+    return {"ovation": {"obs": ov["Observation Time"], "fc": ov["Forecast Time"], "p": [c for c in ov["coordinates"] if c[2] > 0]},
+            "kp": [[r["time_tag"][:16], r["kp"], r["observed"][0]] for r in kp],
+            "wind": series(get(B + "json/rtsw/rtsw_wind_1m.json"), ["proton_speed", "proton_density"]),
+            "mag": series(get(B + "json/rtsw/rtsw_mag_1m.json"), ["bt", "bz_gsm", "by_gsm"])}
+
+def sats():
+    keep = ["OBJECT_NAME", "NORAD_CAT_ID", "EPOCH", "MEAN_MOTION", "ECCENTRICITY", "INCLINATION", "RA_OF_ASC_NODE",
+            "ARG_OF_PERICENTER", "MEAN_ANOMALY", "BSTAR", "MEAN_MOTION_DOT", "MEAN_MOTION_DDOT"]
+    out = {}
+    for g in ["stations", "visual", "gps-ops", "weather", "starlink"]:
+        rows = get(f"https://celestrak.org/NORAD/elements/gp.php?GROUP={g}&FORMAT=json", 40)
+        if g == "starlink": rows = rows[:900]
+        out[g] = [{k: r[k] for k in keep if k in r} for r in rows]
+    return out
+
+def flights():
+    d = get(f"https://api.adsb.lol/v2/lat/{LAT}/lon/{LON}/dist/250")
+    ac = []
+    for a in d.get("ac", []):
+        if a.get("lat") is None: continue
+        ac.append([a.get("flight", "").strip() or a.get("hex"), round(a["lat"], 4), round(a["lon"], 4),
+                   a.get("alt_baro") if isinstance(a.get("alt_baro"), (int, float)) else 0,
+                   round(a.get("gs") or 0), round(a.get("track") or 0), a.get("t") or "", a.get("r") or ""])
+    return {"t": int(time.time()), "ac": ac}
+
+def quakes():
+    d = get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson")
+    return [[f["properties"]["mag"], f["geometry"]["coordinates"][1], f["geometry"]["coordinates"][0],
+             f["geometry"]["coordinates"][2], f["properties"]["time"], f["properties"]["place"]] for f in d["features"]]
+
+def eonet():
+    d = get("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30&limit=300")
+    out = []
+    for e in d["events"]:
+        g = e["geometry"][-1]; c = g["coordinates"]
+        if g["type"] != "Point": continue
+        out.append([e["categories"][0]["id"], e["title"], c[1], c[0], g["date"][:10]])
+    return out
+
+def marine():
+    lats = [x / 2 for x in range(94, 132, 3)]        # 47N..65N
+    lons = [x / 2 for x in range(-24, 60, 4)]        # 12W..29E
+    pts = [(a, b) for a in lats for b in lons]
+    la = ",".join(str(p[0]) for p in pts); lo = ",".join(str(p[1]) for p in pts)
+    d = get(f"https://marine-api.open-meteo.com/v1/marine?latitude={la}&longitude={lo}&current=wave_height,wave_direction,ocean_current_velocity,ocean_current_direction,sea_surface_temperature")
+    d = d if isinstance(d, list) else [d]
+    out = []
+    for p, r in zip(pts, d):
+        c = r.get("current", {})
+        if c.get("wave_height") is None: continue
+        out.append([p[0], p[1], c.get("wave_height"), c.get("wave_direction"), c.get("ocean_current_velocity"), c.get("ocean_current_direction"), c.get("sea_surface_temperature")])
+    return out
+
+def ships():
+    since = int((time.time() - 20 * 60) * 1000)
+    d = get(f"https://meri.digitraffic.fi/api/ais/v1/locations?from={since}", 40)
+    out = []
+    for f in d.get("features", [])[:3000]:
+        p = f["properties"]; c = f["geometry"]["coordinates"]
+        out.append([f.get("mmsi") or p.get("mmsi"), round(c[1], 4), round(c[0], 4), p.get("sog"), p.get("cog"), p.get("navStat")])
+    return out
+
+def sky():
+    d = get(f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}&current=cloud_cover,temperature_2m,wind_speed_10m,is_day&hourly=cloud_cover&forecast_hours=18")
+    return {"now": d.get("current"), "hourly": d.get("hourly")}
+
+def previous():
+    try:
+        s = open(OUT, encoding="utf-8").read().strip()
+        return json.loads(s[len("window.SKOLL_DATA="):].rstrip(";"))
+    except Exception:
+        return {}
+
+
+def gibs_today():
+    """NASA GIBS VIIRS true colour mosaic of yesterday's whole Earth -> data/today.js (data URI so WebGL can use it from disk)."""
+    import base64
+    for back in (1, 2, 3):
+        d = (dt.datetime.utcnow() - dt.timedelta(days=back)).strftime("%Y-%m-%d")
+        url = ("https://wvs.earthdata.nasa.gov/api/v1/snapshot?REQUEST=GetSnapshot&LAYERS=VIIRS_NOAA20_CorrectedReflectance_TrueColor"
+               f"&CRS=EPSG:4326&TIME={d}&BBOX=-90,-180,90,180&FORMAT=image/jpeg&WIDTH=2048&HEIGHT=1024")
+        b = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA["User-Agent"]}), timeout=90).read()
+        if len(b) > 100000:
+            p = os.path.join(HERE, "data", "today.js")
+            with open(p + ".tmp", "w") as f:
+                f.write('window.SKOLL_TODAY={date:"%s",img:"data:image/jpeg;base64,%s"};\n' % (d, base64.b64encode(b).decode()))
+            os.replace(p + ".tmp", p)
+            return d
+    raise RuntimeError("no usable mosaic")
+
+def donki():
+    start = (dt.datetime.utcnow() - dt.timedelta(days=30)).strftime("%Y-%m-%d")
+    rows = get(f"https://api.nasa.gov/DONKI/CME?startDate={start}&api_key=DEMO_KEY", 60)
+    out = []
+    for c in rows:
+        an = next((a for a in (c.get("cmeAnalyses") or []) if a.get("isMostAccurate")), (c.get("cmeAnalyses") or [None])[0])
+        if not an: continue
+        hit = any((e.get("isEarthGB") or False) for e in ((an.get("enlilList") or [{}])[0] or {}).get("impactList") or []) if an.get("enlilList") else False
+        eta = (an.get("enlilList") or [{}])[0].get("estimatedShockArrivalTime") if an.get("enlilList") else None
+        out.append([c.get("startTime"), an.get("speed"), an.get("type"), an.get("latitude"), an.get("longitude"), an.get("halfAngle"), eta, (c.get("note") or "")[:160]])
+    return out
+
+def xray():
+    rows = get("https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json", 40)
+    rows = [r for r in rows if r.get("energy") == "0.1-0.8nm"]
+    return [[r["time_tag"][:16], r["flux"]] for r in rows[::5]]
+
+def launches():
+    d = get("https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=12&mode=list", 40)
+    return [[l.get("name"), l.get("net"), (l.get("pad") or "") if isinstance(l.get("pad"), str) else l.get("location"), l.get("status") and l["status"].get("abbrev") if isinstance(l.get("status"), dict) else l.get("status"), l.get("lsp_name") or ""] for l in d.get("results", [])]
+
+def neo():
+    d = get("https://ssd-api.jpl.nasa.gov/cad.api?dist-max=0.05&date-min=now&date-max=%2B60&sort=date", 40)
+    f = d.get("fields", []); ix = {k: f.index(k) for k in ["des", "cd", "dist", "v_rel", "h"] if k in f}
+    return [[r[ix["des"]], r[ix["cd"]], float(r[ix["dist"]]), float(r[ix["v_rel"]]), float(r[ix["h"]]) if r[ix["h"]] else None] for r in d.get("data", [])]
+
+def sentry():
+    d = get("https://ssd-api.jpl.nasa.gov/sentry.api", 40)
+    rows = sorted(d.get("data", []), key=lambda r: -float(r.get("ps_cum") or -99))[:15]
+    return [[r.get("des"), r.get("fullname"), float(r.get("ip") or 0), float(r.get("ps_cum") or -99), int(r.get("ts_max") or 0), r.get("range"), float(r.get("diameter") or 0), r.get("n_imp"), r.get("last_obs")] for r in rows]
+
+def cycle():
+    d = get("https://services.swpc.noaa.gov/json/solar-cycle/observed-solar-cycle-indices.json", 40)
+    return [[r["time-tag"], r.get("ssn")] for r in d if r.get("ssn") is not None]
+
+def grid_fetch(base, fields, step=10):
+    pts = [(la, lo) for la in range(-70, 81, step) for lo in range(-180, 180, step)]
+    out = []
+    for i in range(0, len(pts), 90):
+        ch = pts[i:i + 90]
+        la = ",".join(str(p[0]) for p in ch); lo = ",".join(str(p[1]) for p in ch)
+        d = get(f"{base}?latitude={la}&longitude={lo}&current={fields}", 60)
+        d = d if isinstance(d, list) else [d]
+        for p, r in zip(ch, d):
+            c = r.get("current", {}); vals = [c.get(k) for k in fields.split(",")]
+            if vals[0] is None: continue
+            out.append([p[0], p[1]] + vals)
+        time.sleep(2.5)
+    return out
+
+def gmarine():
+    return grid_fetch("https://marine-api.open-meteo.com/v1/marine", "wave_height,wave_direction,sea_surface_temperature,ocean_current_velocity,ocean_current_direction", 12)
+
+def gweather():
+    return grid_fetch("https://api.open-meteo.com/v1/forecast", "temperature_2m,wind_speed_10m,wind_direction_10m,cloud_cover", 15)
+
+def run():
+    print(time.strftime("%H:%M:%S"), "collecting for", LAT, LON)
+    old = previous()
+    data = {"made": int(time.time()), "loc": [LAT, LON], "stamps": old.get("stamps", {})}
+    for name, fn in [("space", swpc), ("sats", sats), ("flights", flights), ("quakes", quakes), ("eonet", eonet),
+                     ("marine", marine), ("ships", ships), ("sky", sky), ("donki", donki), ("xray", xray),
+                     ("launches", launches), ("neo", neo), ("sentry", sentry), ("cycle", cycle), ("gmarine", gmarine), ("gweather", gweather), ("today", gibs_today)]:
+        # Slow-changing feeds are kept for a few hours (CelesTrak asks for no more than one download every two hours)
+        slow = {"sats": 6, "today": 6, "cycle": 24, "launches": 3, "neo": 12, "sentry": 12, "donki": 2, "gmarine": 1, "gweather": 1}
+        if name in slow and old.get(name) and time.time() - data["stamps"].get(name, 0) < slow[name] * 3600:
+            data[name] = old[name]; print(f"  keep {name:<10} (fetched {int((time.time()-data['stamps'].get(name,0))/60)} min ago)"); continue
+        v = safe(name, fn)
+        if v is not None:
+            data[name] = v; data["stamps"][name] = int(time.time())
+        elif name in old:
+            data[name] = old[name]; print(f"       {name:<10} kept the last good copy")
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    tmp = OUT + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write("window.SKOLL_DATA=" + json.dumps(data, separators=(",", ":")) + ";\n")
+    os.replace(tmp, OUT)
+    print("  wrote", OUT, f"{os.path.getsize(OUT)//1024} KB")
+
+if "--loop" in args:
+    mins = arg("--loop", 10)
+    while True:
+        run(); time.sleep(mins * 60)
+else:
+    run()

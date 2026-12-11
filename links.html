@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Links</title>
+<meta name="claude:search" content="A live cause-and-effect map of space weather: from sunspots and solar flares through coronal mass ejections and the solar wind to Earth's magnetic shield, aurora, radio, GPS, satellites, aircraft and power grids, each link glowing with today's values. Below are a solar X-ray flare chart, 275 years of sunspot cycles, recent coronal mass ejections and an oracle that answers plain questions from the live data. Mission-control systems diagram.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a calm flight director explaining the chain of events to a curious kid.
+   IDEA: a London Underground style systems map from the Sun to your back garden.
+   PICTURE: SVG chain of linked stations, energy flowing along the lines at the real solar wind speed, each station lit by its live status.
+   COLOUR and TYPE: shared night palette, gold accent for the Sun, green/amber/magenta status. Sora and Inter.
+   LAYOUT: title and the oracle first, the chain map full width, then flare, sunspot and CME panels. */
+.band{padding:clamp(20px,3vw,44px) max(4vw,16px);max-width:1320px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:end}
+.top h1{font-size:clamp(32px,4.4vw,52px)}
+.or{display:flex;gap:8px}.or input{flex:1;min-height:48px;font-size:16px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#0b1019}
+.or button{min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#1a1300;font-weight:700;cursor:pointer}
+.qs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.qs button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#0b1019;cursor:pointer;font-size:13px}
+#ans{margin-top:12px;min-height:3em;font-size:16px;border-left:3px solid var(--acc);padding-left:12px}
+@media(max-width:860px){.top{grid-template-columns:1fr}}
+.chainwrap{overflow-x:auto}#chain{width:100%;min-width:900px;height:clamp(460px,52vw,600px);display:block}
+.flow{stroke-dasharray:3 14;animation:fl linear infinite}
+@keyframes fl{to{stroke-dashoffset:-170}}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:960px){.g3{grid-template-columns:1fr}}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px}
+.pan h2{font-size:18px;margin-bottom:4px}
+.fig{position:relative;height:200px;margin-top:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cme{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;font-size:14px;margin-top:8px;max-height:220px;overflow:auto}
+.cme b{font-family:Sora;white-space:nowrap}
+</style></head><body>
+<section class="band top">
+  <div><h1 id="h1">From the Sun to your sky</h1><p class="mut" style="margin:8px 0 0;max-width:36em" id="lede"></p></div>
+  <div>
+    <div class="kick mut" style="font-size:13px;margin-bottom:6px">Ask the Oracle, answered from live data</div>
+    <form class="or" id="orf"><input id="q" placeholder="Will GPS be accurate today?" aria-label="Question for the oracle"><button type="submit">Ask</button></form>
+    <div class="qs" id="qs"></div>
+    <div id="ans" class="mut">The Oracle reads NOAA, NASA and the Sköll model before it speaks.</div>
+  </div>
+</section>
+<section class="band chainwrap" style="padding-top:0"><svg id="chain" role="img" aria-label="Chain of space weather effects from the Sun to Earth"></svg></section>
+<section class="band g3" style="padding-top:0">
+  <div class="pan"><h2>Solar flares, last 24 h</h2><p class="mut" style="margin:0;font-size:14px" id="xs"></p><div class="fig"><svg id="xr"></svg></div></div>
+  <div class="pan"><h2>275 years of sunspots</h2><p class="mut" style="margin:0;font-size:14px" id="cs"></p><div class="fig"><svg id="cy"></svg></div></div>
+  <div class="pan"><h2>Coronal mass ejections</h2><p class="mut" style="margin:0;font-size:14px" id="ms"></p><div class="cme" id="cme"></div></div>
+  <div class="pan" style="grid-column:1/-1"><h2>Impact watch</h2><p class="mut" style="margin:0;font-size:14px" id="ss"></p><div class="cme" id="sen" style="grid-template-columns:minmax(0,1.4fr) auto auto auto auto;max-height:none"></div></div>
+</section>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script>
+<script>
+{
+SK.nav("links.html","#ffd35c");
+const $=id=>document.getElementById(id),esc=SK.esc,D=SK.data,sp=D.space||{};
+const last=a=>a&&a.length?a.at(-1):null;
+const W=last(sp.wind)||[],M=last(sp.mag)||[],KP=(sp.kp||[]).filter(r=>r[2]!=="p"),kp=KP.length?KP.at(-1)[1]:null;
+const V=+W[1]||null,N=+W[2]||null,BZ=M[2]!=null?+M[2]:null,BT=M[1]!=null?+M[1]:null;
+const X=D.xray||[],xNow=X.length?X.at(-1)[1]:null,xMax=X.length?Math.max(...X.map(r=>r[1])):null;
+const cls=f=>f==null?"–":f>=1e-4?"X"+(f/1e-4).toFixed(1):f>=1e-5?"M"+(f/1e-5).toFixed(1):f>=1e-6?"C"+(f/1e-6).toFixed(1):f>=1e-7?"B"+(f/1e-7).toFixed(1):"A"+(f/1e-8).toFixed(1);
+const ssn=(D.cycle||[]).length?D.cycle.at(-1)[1]:null;
+const cmes=(D.donki||[]).filter(c=>c[1]);const fast=cmes.reduce((a,c)=>!a||c[1]>a[1]?c:a,null);
+const P=N&&V?1.67e-6*N*V*V:null,R0=P?10*Math.pow(P/2,-1/6):null;
+let ovEdge=null;{const ov=(sp.ovation||{p:[]}).p;for(const [lo,la,v] of ov){if(la>0&&v>=10&&(ovEdge==null||la<ovEdge))ovEdge=la}}
+/* Sköll model for Kp in 3 h (same maths as the Aurora module) */
+function kp3(){const Mo=window.SKOLL_MODEL;if(!Mo||!V||BZ==null)return null;const by=M[3]!=null?+M[3]:0,th=Math.atan2(by,BZ),bt=Math.hypot(by,BZ),nw=Math.pow(V,4/3)*Math.pow(bt,2/3)*Math.pow(Math.abs(Math.sin(th/2)),8/3)/1e3,now=new Date(),doy=(now-new Date(now.getFullYear(),0,0))/864e5,ut=now.getUTCHours();
+  const f={kp_now:kp||2,kp_prev3:KP.length>1?KP.at(-2)[1]:kp||2,V,n:N||4,Bt:BT||5,Bz:BZ,By:by,P:P||1,newell:nw,newell_3h:nw,newell_6h:nw,bz_min3:BZ,V_3h:V,sdoy:Math.sin(2*Math.PI*doy/365.25),cdoy:Math.cos(2*Math.PI*doy/365.25),sut:Math.sin(2*Math.PI*ut/24),cut:Math.cos(2*Math.PI*ut/24)};
+  const x=Mo.cols.map((c,i)=>{let v=+f[c];if(Mo.log.includes(c))v=Math.log1p(Math.max(v,0));return(v-Mo.mu[i])/Mo.sd[i]});const lay=(a,Wm,b,r)=>b.map((bj,j)=>{let s=bj;for(let i=0;i<a.length;i++)s+=a[i]*Wm[i][j];return r?Math.max(0,s):s});
+  const o=Mo.nets.map(Pn=>lay(lay(lay(x,Pn.W1,Pn.b1,1),Pn.W2,Pn.b2,1),Pn.W3,Pn.b3,0)[0]);return Math.max(0,Math.min(9,o.reduce((a,b)=>a+b,0)/o.length))}
+const K3=kp3();
+const lvl=(v,a,b)=>v==null?0:v>=b?2:v>=a?1:0;const COL=["#5dffa8","#ffd35c","#ff4f8b"];
+const gps=kp==null?"–":kp>=7?"Poor, metres of error":kp>=5?"Degraded at high latitudes":"Normal, centimetre to metre";
+const hf=xNow==null?"–":xNow>=1e-4?"Blackout on the day side":xNow>=1e-5?"Minor fade on the day side":"Clear";
+const drag=kp==null?"–":kp>=6?"High, orbits decaying faster":kp>=4?"Raised":"Normal";
+const grid=kp==null?"–":kp>=8?"Alerts likely":kp>=6?"Watch voltages":"Normal";
+const sky=D.sky&&D.sky.now?D.sky.now.cloud_cover:null;
+const L=SK.loc();const need=Math.round((66-Math.abs(L.lat))/2);
+$("lede").textContent=`Every arrow here is a real physical link, and every number is live. Right now the solar wind is ${V?Math.round(V)+" km/s":"unknown"}, so energy leaving the Sun at this speed takes about ${V?Math.round(1.496e8/V/3600)+" hours":"days"} to reach us.`;
+/* chain map */
+const NODES=[
+ {id:"sun",x:.07,y:.5,t:"Sun",v:ssn!=null?ssn+" sunspots":"–",s:"Monthly sunspot number",l:lvl(ssn,80,150)},
+ {id:"flare",x:.24,y:.18,t:"Flares",v:cls(xNow),s:"GOES X-ray now, peak "+cls(xMax),l:lvl(xNow,1e-5,1e-4)},
+ {id:"cme",x:.24,y:.82,t:"CMEs",v:fast?Math.round(fast[1])+" km/s":"–",s:cmes.length+" in 30 days, fastest shown",l:lvl(fast&&fast[1],800,1500)},
+ {id:"wind",x:.42,y:.5,t:"Solar wind",v:V?Math.round(V)+" km/s":"–",s:BZ!=null?"Bz "+BZ.toFixed(1)+" nT "+(BZ<0?"south":"north"):"",l:Math.max(lvl(V,500,700),BZ!=null&&BZ<-10?2:BZ!=null&&BZ<-5?1:0)},
+ {id:"radio",x:.42,y:.12,t:"HF radio",v:hf,s:"Ocean flights and ham radio",l:lvl(xNow,1e-5,1e-4)},
+ {id:"mag",x:.6,y:.5,t:"Magnetic shield",v:R0?R0.toFixed(1)+" Earth radii":"–",s:"Kp "+(kp!=null?kp.toFixed(1):"–")+", Sköll forecast "+(K3!=null?K3.toFixed(1):"–"),l:lvl(kp,4,6)},
+ {id:"aurora",x:.76,y:.15,t:"Aurora",v:ovEdge!=null?"Down to "+ovEdge+"°N":"–",s:`${L.name} needs about Kp ${need}`,l:ovEdge!=null&&ovEdge<=Math.abs(L.lat)+4?2:ovEdge!=null&&ovEdge<=Math.abs(L.lat)+10?1:0},
+ {id:"gps",x:.76,y:.54,t:"GPS",v:gps,s:"Ionosphere scintillation",l:lvl(kp,5,7)},
+ {id:"sats",x:.76,y:.86,t:"Satellites",v:drag,s:"Atmospheric drag on low orbits",l:lvl(kp,4,6)},
+ {id:"grid",x:.95,y:.7,t:"Power grids",v:grid,s:"Induced currents in long lines",l:lvl(kp,6,8)},
+ {id:"you",x:.95,y:.38,t:"Your sky",v:sky!=null?sky+"% cloud":"–",s:"Can you actually see it?",l:sky!=null?(sky>70?2:sky>35?1:0):0}];
+const EDG=[["sun","flare"],["sun","cme"],["sun","wind"],["flare","radio"],["cme","wind"],["wind","mag"],["mag","aurora"],["mag","gps"],["mag","sats"],["mag","grid"],["aurora","you"],["flare","sats"]];
+function chain(){const s=$("chain"),w=s.clientWidth,h=s.clientHeight;if(!w)return;const nx=n=>n.x*w,ny=n=>n.y*h,byId=Object.fromEntries(NODES.map(n=>[n.id,n]));const dur=V?Math.max(.8,4-(V-300)/200):3;
+  let g=`<defs><radialGradient id="sg"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="#ffd35c"/><stop offset="1" stop-color="#ff9a3d" stop-opacity="0"/></radialGradient></defs>`;
+  for(const [a,b] of EDG){const A=byId[a],B=byId[b],x1=nx(A),y1=ny(A),x2=nx(B),y2=ny(B),mx=(x1+x2)/2;const d=`M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`,c=COL[Math.max(A.l,B.l)];
+    g+=`<path d="${d}" fill="none" stroke="#1c2433" stroke-width="6" stroke-linecap="round"/><path class="flow" d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" style="animation-duration:${dur}s"/>`}
+  for(const n of NODES){const x=nx(n),y=ny(n),c=COL[n.l],sun=n.id==="sun";const bw=Math.min(190,w*.15),bh=58,anchor=n.x>.9?"end":n.x<.12?"start":"middle",bx=anchor==="end"?x-bw:anchor==="start"?x-12:x-bw/2;
+    if(sun)g+=`<circle cx="${x}" cy="${y}" r="${Math.min(70,w*.06)}" fill="url(#sg)"/>`;
+    g+=`<circle cx="${x}" cy="${y}" r="9" fill="#05070d" stroke="${c}" stroke-width="3"/>`;
+    const ty=y+(n.y>.75?-bh-14:16);g+=`<g transform="translate(${bx} ${ty})"><rect width="${bw}" height="${bh}" rx="10" fill="#0b1019" stroke="#1c2433"/><text x="10" y="18" fill="${c}" font-size="12" font-weight="600" font-family="Inter">${esc(n.t)}</text><text x="10" y="37" fill="#e8eef7" font-size="${w<700?12:14}" font-weight="700" font-family="Sora">${esc(n.v)}</text><text x="10" y="51" fill="#8b97ab" font-size="11" font-family="Inter">${esc(n.s.length>30?n.s.slice(0,29)+"…":n.s)}</text></g>`}
+  s.innerHTML=g}
+new ResizeObserver(chain).observe($("chain"));
+/* x-ray chart, log scale with flare classes */
+function xray(){const s=$("xr"),w=s.clientWidth,h=s.clientHeight;if(!w||!X.length)return;const t0=+new Date(X[0][0]+"Z"),t1=+new Date(X.at(-1)[0]+"Z"),lx=v=>Math.log10(Math.max(1e-9,v)),y=v=>h-18-(lx(v)+9)/5*(h-26),x=t=>34+(t-t0)/(t1-t0)*(w-40);
+  let g="";[["A",1e-8],["B",1e-7],["C",1e-6],["M",1e-5],["X",1e-4]].forEach(([c,v])=>{g+=`<line x1="34" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="#1c2433"/><text x="26" y="${y(v)+4}" fill="${c==="M"||c==="X"?"#ff4f8b":"#8b97ab"}" font-size="12" text-anchor="end">${c}</text>`});
+  g+=`<path d="${X.map((r,i)=>(i?"L":"M")+x(+new Date(r[0]+"Z")).toFixed(1)+" "+y(r[1]).toFixed(1)).join("")}" fill="none" stroke="#ffd35c" stroke-width="1.6"/>`;s.innerHTML=g;
+  $("xs").textContent=`Now ${cls(xNow)}, peak ${cls(xMax)} in 24 hours. M and X flares can black out radio on the sunlit side within 8 minutes.`}
+function cyc(){const s=$("cy"),w=s.clientWidth,h=s.clientHeight,C=D.cycle||[];if(!w||!C.length)return;const yr=r=>+r[0].slice(0,4)+(+r[0].slice(5,7)-1)/12,y0=yr(C[0]),y1=yr(C.at(-1)),mx=Math.max(...C.map(r=>r[1]));const x=v=>4+(v-y0)/(y1-y0)*(w-8),y=v=>h-18-v/mx*(h-26);
+  let p="";for(let i=0;i<C.length;i+=2)p+=(i?"L":"M")+x(yr(C[i])).toFixed(1)+" "+y(C[i][1]).toFixed(1);
+  let g=`<path d="${p}" fill="none" stroke="#ff9a3d" stroke-width="1" opacity=".9"/>`;[1750,1800,1850,1900,1950,2000].forEach(v=>g+=`<text x="${x(v)}" y="${h-2}" fill="#8b97ab" font-size="11" text-anchor="middle">${v}</text>`);
+  g+=`<circle cx="${x(y1)}" cy="${y(C.at(-1)[1])}" r="4" fill="#ffd35c"/><text x="${x(y1)-6}" y="${y(C.at(-1)[1])-8}" fill="#ffd35c" font-size="12" text-anchor="end">now</text>`;s.innerHTML=g;
+  const top=C.reduce((a,b)=>b[1]>a[1]?b:a);$("cs").textContent=`Monthly sunspot number since ${C[0][0].slice(0,4)}. The Sun beats roughly every 11 years; the busiest month on record was ${top[0]} with ${Math.round(top[1])}. Latest: ${Math.round(C.at(-1)[1])}.`}
+function cmeList(){$("ms").textContent=cmes.length?`${cmes.length} logged by NASA DONKI in 30 days. Over 1,000 km/s is fast; Earth-directed ones show an arrival estimate.`:"Run collect.py for NASA DONKI data.";
+  $("cme").innerHTML=cmes.slice().reverse().slice(0,24).map(c=>`<span class="mut">${esc(new Date(c[0]).toLocaleDateString([],{day:"numeric",month:"short"}))}</span><span>${esc(c[2]||"")} type${c[6]?`, arrival ~${esc(new Date(c[6]).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit"}))}`:""}</span><b style="color:${c[1]>1000?"#ff4f8b":c[1]>600?"#ffd35c":"#e8eef7"}">${Math.round(c[1])} km/s</b>`).join("")}
+new ResizeObserver(()=>{xray();cyc()}).observe($("xr"));cmeList();
+{const SE=D.sentry||[];$("ss").textContent=SE.length?"NASA JPL's Sentry list of asteroids with any known chance of hitting Earth in the coming centuries (1950 DA's window is the year 2880), ranked by the Palermo scale (anything below −2 is background noise; nothing listed is above 0). Torino 0 means no unusual danger.":"Run collect.py for NASA JPL Sentry data.";
+ $("sen").innerHTML=SE.length?`<span class="mut">Object</span><span class="mut">Chance</span><span class="mut">Years</span><span class="mut">Size</span><span class="mut">Torino</span>`+SE.slice(0,10).map(r=>`<span>${esc(r[1]||r[0])}</span><b>1 in ${Math.round(1/Math.max(1e-12,r[2])).toLocaleString()}</b><span class="mut">${esc(r[5]||"")}</span><b>${r[6]?Math.round(r[6]*1000).toLocaleString()+" m":"–"}</b><b style="color:${r[4]>0?"#ffd35c":"#5dffa8"}">${r[4]}</b>`).join(""):""}
+/* oracle */
+const Qs=["Will I see the aurora tonight?","Is GPS OK today?","Any solar flares?","Is a storm coming?","Where are we in the solar cycle?","Anything hitting Earth?"];
+$("qs").innerHTML=Qs.map(q=>`<button type="button">${esc(q)}</button>`).join("");
+$("qs").onclick=e=>{const b=e.target.closest("button");if(b){$("q").value=b.textContent;ask(b.textContent)}};
+$("orf").onsubmit=e=>{e.preventDefault();ask($("q").value)};
+function ask(q){q=q.toLowerCase();let a=[];const kps=kp!=null?kp.toFixed(1):"unknown";
+  if(/aurora|northern light|see/.test(q))a.push(`Kp is ${kps} and the oval reaches down to about ${ovEdge??"?"}°N. ${L.name} needs roughly Kp ${need}.`+(K3!=null?` Sköll's model expects Kp ${K3.toFixed(1)} in 3 hours.`:"")+(sky!=null?` Cloud cover is ${sky}%, so ${sky>70?"even a strong show would be hidden":"the sky is usable"}.`:""));
+  if(/gps|sat nav|navigation|phone/.test(q))a.push(`GPS: ${gps.toLowerCase()}. Problems start around Kp 5, mostly at high latitudes; today's Kp is ${kps}.`);
+  if(/flare|x-ray|radio|blackout/.test(q))a.push(`The Sun's X-ray output is ${cls(xNow)} right now, peaking at ${cls(xMax)} in the last day. Radio: ${hf.toLowerCase()}.`);
+  if(/storm|coming|forecast|tomorrow|kp/.test(q)){const pr=(sp.kp||[]).filter(r=>r[2]==="p"),mx=pr.length?Math.max(...pr.map(r=>r[1])):null;a.push(`NOAA forecasts a peak of Kp ${mx!=null?mx.toFixed(1):"?"} over the next three days${mx>=5?", which is storm level":", below storm level (5)"}.`+(K3!=null?` Sköll's 3-hour nowcast: Kp ${K3.toFixed(1)}.`:"")+(BZ!=null?` The solar wind's Bz is ${BZ.toFixed(1)} nT; sustained southward (negative) values are the early warning.`:""))}
+  if(/cycle|sunspot|maximum|minimum/.test(q)&&ssn!=null)a.push(`The latest monthly sunspot number is ${Math.round(ssn)}. Cycle 25 peaked around 2024 to 2025, so we're on the way down, but big flares and storms often come on the declining side.`);
+  if(/hit|asteroid|cme|impact|earth/.test(q)){const neo=D.neo||[],c=neo.reduce((b,n)=>!b||n[2]<b[2]?n:b,null);if(c)a.push(`Closest asteroid in the next 60 days: ${c[0]} on ${c[1]}, missing by ${(c[2]*149597870.7/384400).toFixed(1)} Moon distances.`);const se=(D.sentry||[])[0];if(se)a.push(`Highest-ranked object on NASA's impact watch list: ${se[1]||se[0]}, with a 1 in ${Math.round(1/Math.max(1e-12,se[2])).toLocaleString()} chance over ${se[5]}. Torino scale ${se[4]}: ${se[4]===0?"no unusual danger":"worth monitoring"}.`);const eh=cmes.filter(x=>x[6]);a.push(eh.length?`${eh.length} recent CMEs have Earth arrival estimates; the latest is due around ${new Date(eh.at(-1)[6]).toLocaleString()}.`:"No Earth-directed CMEs flagged by NASA in the last 30 days.")}
+  if(/satellite|starlink|iss|orbit/.test(q))a.push(`Satellite drag: ${drag.toLowerCase()}. In February 2022 a minor storm brought down 38 new Starlink satellites, which is why operators watch Kp.`);
+  if(!a.length)a.push(`I only know space weather. Right now: solar wind ${V?Math.round(V)+" km/s":"?"}, Kp ${kps}, X-ray ${cls(xNow)}. Try asking about aurora, GPS, flares, storms, satellites or asteroids.`);
+  $("ans").classList.remove("mut");$("ans").textContent=a.join(" ")}
+}
+</script></body></html>

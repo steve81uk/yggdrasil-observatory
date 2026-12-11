@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planet</title>
+<meta name="claude:search" content="A full 3D Earth wrapped in a real satellite photo from yesterday, with switchable live layers: ocean waves and winds flowing as particle streams, sea and air temperature, earthquakes as glowing pillars, NASA natural hazards, ships, aircraft and the aurora oval. Visitors spin the globe, toggle layers and tap any point to read the conditions there. Like a live Google Earth crossed with a wind map.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: the view from the ISS cupola with every instrument switched on.
+   IDEA: a planetary operations globe with stackable instrument layers.
+   PICTURE: WebGL Earth in yesterday's real VIIRS photo, night lights on the dark side, waves and winds streaming over it, quakes as pillars.
+   COLOUR and TYPE: shared night palette, sea-teal accent, layer colours: teal waves, white wind, warm/cool temperature dots, magenta quakes. Sora and Inter.
+   LAYOUT: globe fills the screen, layer chips top left, probe card right, legend and photo date bottom. */
+.l{left:16px;top:16px;width:min(420px,calc(100% - 32px))}
+.l h1{font-size:clamp(28px,3.4vw,40px)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips button{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#0b1019d9;cursor:pointer;font-size:14px}
+.chips button i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
+.chips button[aria-pressed=false]{opacity:.45}
+.r{right:16px;top:16px;width:min(320px,calc(100% - 32px))}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px;margin-top:8px}.kv b{font-family:Sora;white-space:nowrap}
+.b{left:16px;bottom:16px;font-size:13px;color:var(--mut);max-width:min(560px,60vw)}
+.lbl{position:absolute;z-index:2;transform:translate(-50%,-140%);font:600 12px Inter;color:#e8eef7;background:rgba(11,16,25,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px);padding:3px 8px;border-radius:99px;white-space:nowrap;cursor:pointer;pointer-events:auto}
+.lbl:hover{border-color:var(--acc)}
+.scale{left:50%;top:16px;transform:translateX(-50%);text-align:center}
+.scale .row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.scale button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(11,16,25,.55);backdrop-filter:blur(10px);cursor:pointer;font-size:13px}
+@media(max-width:760px){.r{top:auto;bottom:16px}.b{display:none}.l p{display:none}}
+</style></head><body>
+<div class="stagefill" id="stage">
+  <div class="hud l">
+    <h1>Planet</h1>
+    <p class="mut" style="margin:6px 0 0" id="sub">Yesterday's Earth, photographed by NASA, with today's oceans, winds and hazards on top.</p>
+    <div class="chips pe" id="chips"></div>
+  </div>
+  <div class="hud r"><div class="card pe" id="probe"><b>Probe</b><div class="mut" style="font-size:14px;margin-top:4px">Tap anywhere on Earth to read conditions there.</div></div></div>
+  <div class="hud b card" id="foot"></div>
+  <div class="hud scale"><div class="card pe" style="padding:8px 14px"><span class="mut" style="font-size:13px">You are</span> <b id="dist" style="font-family:Sora">–</b> <span class="mut" style="font-size:13px" id="distn">from Earth's centre</span><div class="row"><button type="button" data-z="3.3">Earth</button><button type="button" data-z="160">Moon</button><button type="button" data-z="1500">Inner planets</button><button type="button" data-z="5200">Whole system</button></div></div></div>
+  <div id="labels"></div>
+</div>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/textures.js"></script><script src="data/today.js"></script><script src="data/sky.js"></script><script src="data/astronomy.js"></script><script src="core.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/satellite.js/6.0.2/satellite.min.js"></script>
+<script>
+{
+SK.nav("planet.html","#3fe0d0");
+const $=id=>document.getElementById(id),esc=SK.esc,stage=$("stage"),D=SK.data,R=SK.R;
+const TODAY=window.SKOLL_TODAY||null;
+const LAY=[["photo","Satellite photo","#e8eef7",!!TODAY],["waves","Ocean waves","#3fe0d0",true],["wind","Winds","#ffffff",false],["sst","Sea temperature","#ff9a3d",false],["air","Air temperature","#ffd35c",false],["quakes","Earthquakes","#ff4f8b",true],["hazards","NASA hazards","#ff9a3d",true],["ships","Ships","#ffd35c",true],["flights","Aircraft","#ffb547",false],["aurora","Aurora","#5dffa8",true],["sats","Satellites","#6cb8ff",false],["space","Moon and planets","#a98bff",true],["neo","Asteroids","#ff9a3d",true],["ufo","UFOs","#5dffa8",true]];
+const on=Object.fromEntries(LAY.map(l=>[l[0],l[3]]));
+$("chips").innerHTML=LAY.map(([k,n,c])=>`<button type="button" data-k="${k}" aria-pressed="${on[k]}"><i style="background:${c}"></i>${n}</button>`).join("");
+/* fields from global grids */
+const GM=(D.gmarine&&D.gmarine.length?D.gmarine:(D.marine||[]).map(r=>[r[0],r[1],r[2],r[3],r[6],r[4],r[5]]));
+const GW=D.gweather||[];
+function idwGrid(pts,valFn,radius){const g=new Array(90*180).fill(null);for(let j=0;j<90;j++){const la=-89+j*2;for(let i=0;i<180;i++){const lo=-179+i*2;let ws=0,acc=null;for(const p of pts){let dl=Math.abs(p[1]-lo);if(dl>180)dl=360-dl;const d2=(p[0]-la)**2+(dl*Math.cos(la*R))**2;if(d2>radius*radius)continue;const w=1/(d2+4),v=valFn(p);if(v==null)continue;if(!acc)acc=v.map(()=>0);v.forEach((x,k)=>acc[k]+=x*w);ws+=w}g[j*180+i]=ws?acc.map(x=>x/ws):null}}return g}
+const waveG=idwGrid(GM,p=>p[2]==null?null:[Math.sin((p[3]+180)*R),Math.cos((p[3]+180)*R),p[2],p[4]==null?NaN:p[4]],16);
+const windG=idwGrid(GW,p=>p[3]==null?null:[Math.sin((p[5]+180)*R),Math.cos((p[5]+180)*R),p[3],p[2]],20);
+const look=(g,la,lo)=>{const j=Math.max(0,Math.min(89,Math.round((la+89)/2))),i=((Math.round((lo+179)/2))%180+180)%180;return g[j*180+i]};
+/* land mask */
+const lc=document.createElement("canvas");lc.width=360;lc.height=180;const lx=lc.getContext("2d");lx.fillStyle="#000";lx.fillRect(0,0,360,180);SK.drawLand(lx,(()=>{const f=(la,lo)=>[lo+180,90-la];f.k=1;return f})(),"#fff");const LB=lx.getImageData(0,0,360,180).data;
+const isLand=(la,lo)=>LB[((Math.min(179,Math.max(0,90-la|0)))*360+((Math.floor(lo+180)%360+360)%360))*4]>100;
+/* three */
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});stage.prepend(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.01,60000);
+const V3=(la,lo,r=1)=>new THREE.Vector3(...SK.ll(la,lo,r));
+const tl=new THREE.TextureLoader(),sunU={value:new THREE.Vector3(1,0,0)},usePhoto={value:on.photo?1:0};
+const earthMat=new THREE.ShaderMaterial({uniforms:{day:{value:tl.load(SKOLL_TEX.day)},night:{value:tl.load(SKOLL_TEX.night)},photo:{value:TODAY?tl.load(TODAY.img):tl.load(SKOLL_TEX.day)},usePhoto,sun:sunU},
+ vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vN=normal;vV=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform sampler2D photo;uniform float usePhoto;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;
+ void main(){float d=dot(normalize(vN),normalize(sun));float m=smoothstep(-.12,.2,d);vec3 base=texture2D(day,vUv).rgb;vec3 ph=texture2D(photo,vUv).rgb;float ok=smoothstep(.03,.09,dot(ph,vec3(.33)));vec3 dayc=mix(base,mix(base,ph,ok),usePhoto);
+ vec3 c=mix(texture2D(night,vUv).rgb*1.5+vec3(.01,.015,.03),dayc*(.28+.9*max(d,0.)),m);c+=vec3(.25,.5,1.)*pow(1.-max(dot(vV,vec3(0,0,1)),0.),3.)*(.25+.75*m);gl_FragColor=vec4(c,1.);}`});
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1,128,96),earthMat);scene.add(earth);
+function spr(){const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d"),r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,"#fff");r.addColorStop(.4,"rgba(255,255,255,.55)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)}
+const SPR=spr();
+const pts=(P,C,s,blend=THREE.AdditiveBlending)=>{const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.setAttribute("color",new THREE.Float32BufferAttribute(C,3));const o=new THREE.Points(g,new THREE.PointsMaterial({size:s,map:SPR,vertexColors:true,transparent:true,depthWrite:false,blending:blend}));return o};
+/* the real star catalogue on a far sphere, turned with Earth's rotation */
+const SKY=window.SKOLL_SKY,starPos=new Float32Array((SKY?SKY.stars.length:0)*3),starCol=new Float32Array(starPos.length);
+const starGeo=new THREE.BufferGeometry();starGeo.setAttribute("position",new THREE.BufferAttribute(starPos,3));starGeo.setAttribute("color",new THREE.BufferAttribute(starCol,3));
+const starPts=new THREE.Points(starGeo,new THREE.PointsMaterial({size:2.2,sizeAttenuation:false,map:SPR,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));starPts.frustumCulled=false;scene.add(starPts);
+function placeStars(d){if(!SKY)return;const gast=A?A.SiderealTime(d):0;SKY.stars.forEach((st,i)=>{const v=SK.ll(st[1],((st[0]+360)%360)-gast*15,40000);starPos.set(v,i*3);const b=Math.max(.15,Math.min(1,(6.5-st[2])/5)),bv=st[3];starCol.set([b*(bv>.8?1:.85),b*.9,b*(bv<.3?1:.75)],i*3)});starGeo.attributes.position.needsUpdate=true;starGeo.attributes.color.needsUpdate=true}
+const A=window.Astronomy;
+const G={};
+/* particle streams on the sphere (waves over ocean, winds everywhere) */
+function stream(n,r,grid,oceanOnly,colorFn,speedK,tail){const pos=new Float32Array(n*6),col=new Float32Array(n*6),P=[];
+  const seed=p=>{for(let k=0;k<30;k++){p.la=Math.asin(Math.random()*2-1)/R;p.lo=Math.random()*360-180;if(Math.abs(p.la)<80&&(!oceanOnly||!isLand(p.la,p.lo))&&look(grid,p.la,p.lo))break}p.age=Math.random()*120|0;return p};
+  for(let i=0;i<n;i++)P.push(seed({}));
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(pos,3));geo.setAttribute("color",new THREE.BufferAttribute(col,3));
+  const obj=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
+  obj.userData.step=dt=>{for(let i=0;i<n;i++){const p=P[i],f=look(grid,p.la,p.lo);if(!f||p.age++>140||(oceanOnly&&isLand(p.la,p.lo))){seed(p);continue}
+      const s=f[2]*speedK*dt;const cl=Math.max(.2,Math.cos(p.la*R));const la2=p.la+f[1]*s,lo2=p.lo+f[0]*s/cl;
+      const L=tail*(.6+Math.min(3,f[2])*.5);const a=SK.ll(p.la-f[1]*L,p.lo-f[0]*L/cl,r),b=SK.ll(p.la,p.lo,r);pos.set(a,i*6);pos.set(b,i*6+3);const c=colorFn(f),fade=Math.min(1,p.age/15)*Math.min(1,(140-p.age)/20);col.set([c[0]*fade*.3,c[1]*fade*.3,c[2]*fade*.3,c[0]*fade,c[1]*fade,c[2]*fade],i*6);p.la=la2;p.lo=((lo2+540)%360)-180}
+    geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true};
+  return obj}
+const sstCol=t=>{if(isNaN(t))return[.25,.88,.82];const k=Math.max(0,Math.min(1,(t+2)/32));return[.2+.8*k*k,.55+.35*Math.sin(k*3.1),1-.85*k]};
+G.waves=stream(7000,1.004,waveG,true,f=>sstCol(f[3]),6,1.2);
+G.wind=stream(4000,1.03,windG,false,f=>{const k=Math.min(1,f[2]/50);return[.7+.3*k,.75+.25*k,.85+.15*k]},.5,.05);
+/* temperature dot layers */
+function dots(src,fn,r,size){const P=[],C=[];for(const p of src){const c=fn(p);if(!c)continue;const v=SK.ll(p[0],p[1],r);P.push(...v);C.push(...c)}return pts(P,C,size,THREE.NormalBlending)}
+const heat=t=>{const k=Math.max(0,Math.min(1,(t+30)/70));return[Math.min(1,k*1.6),k<.5?k*1.6:1.6-k*1.6+.3,Math.max(0,1-k*2.2)]};
+G.sst=dots(GM,p=>p[4]==null?null:sstCol(p[4]),1.006,.08);
+G.air=dots(GW,p=>p[2]==null?null:heat(p[2]),1.012,.1);
+/* quakes as pillars */
+{const g=new THREE.Group();for(const q of D.quakes||[]){if(q[0]<4)continue;const h=.02+(q[0]-4)*.05,m=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,h,6),new THREE.MeshBasicMaterial({color:0xff4f8b,transparent:true,opacity:.85}));const p=V3(q[1],q[2],1+h/2);m.position.copy(p);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),p.clone().normalize());g.add(m)}G.quakes=g}
+/* hazards */
+{const EC={wildfires:[1,.6,.24],volcanoes:[1,.24,.24],severeStorms:[.42,.72,1],seaLakeIce:[.9,.93,.97]};const P=[],C=[];for(const e of D.eonet||[]){P.push(...SK.ll(e[2],e[3],1.01));C.push(...(EC[e[0]]||[.8,.8,.8]))}G.hazards=pts(P,C,.06)}
+{const P=[],C=[];for(const s of D.ships||[]){P.push(...SK.ll(s[1],s[2],1.003));C.push(1,.83,.36)}G.ships=pts(P,C,.012)}
+{const P=[],C=[];for(const a of (D.flights&&D.flights.ac)||[]){P.push(...SK.ll(a[1],a[2],1+(a[3]||0)*.3048/6371e3*20));C.push(1,.71,.28)}G.flights=pts(P,C,.012)}
+{const P=[],C=[];for(const [lo,la,v] of ((D.space||{}).ovation||{p:[]}).p){if(v<4)continue;const t=Math.min(1,v/50),lon=lo>180?lo-360:lo;P.push(...SK.ll(la,lon,1.015));C.push(.1+t*t,.4+.6*t,.25-.1*t)}G.aurora=pts(P,C,.03)}
+for(const k in G){scene.add(G[k]);G[k].visible=on[k]}
+
+/* ===== cosmos: Moon at true distance, Sun and planets in real directions on a compressed scale ===== */
+const RE=6371,AUkm=149597870.7;
+const scaleAU=au=>au<.01?au*AUkm/RE:60*(1+6*Math.log10(1+au*40));
+const BODY={Sun:[0xffd35c,26,"Star"],Mercury:[0xb9a99a,3,"Rocky planet"],Venus:[0xfff2c8,4.5,"Rocky planet, cloud-covered"],Mars:[0xff7a4a,3.6,"Rocky planet"],Jupiter:[0xf2c690,11,"Gas giant"],Saturn:[0xe9d59c,9.5,"Gas giant with rings"],Uranus:[0x9fe3ff,7,"Ice giant"],Neptune:[0x6f8dff,7,"Ice giant"],Moon:[0xd8dce6,.273,"Earth's moon"]};
+const cosmos=new THREE.Group();scene.add(cosmos);const bodyObj={};
+for(const n in BODY){const [c,r]=BODY[n];const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),n==="Sun"?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshBasicMaterial({color:c}));cosmos.add(m);bodyObj[n]=m;
+  if(n==="Sun"){const g=new THREE.Sprite(new THREE.SpriteMaterial({map:SPR,color:0xffc860,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));g.scale.set(160,160,1);m.add(g)}
+  if(n==="Saturn"){const ring=new THREE.Mesh(new THREE.RingGeometry(r*1.3,r*2.2,48),new THREE.MeshBasicMaterial({color:0xe9d59c,side:THREE.DoubleSide,transparent:true,opacity:.55}));ring.rotation.x=1.1;m.add(ring)}}
+const moonOrbit=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x8b97ab,transparent:true,opacity:.35}));cosmos.add(moonOrbit);
+let lastCos=0;
+function placeCosmos(d){if(!A)return;const gast=A.SiderealTime(d);const info={};
+  for(const n in BODY){let ra,dec,dist;if(n==="Moon"){const v=A.GeoMoon(d),eq=A.EquatorFromVector(v);ra=eq.ra;dec=eq.dec;dist=eq.dist}else{const eq=A.Equator(n,d,new A.Observer(0,0,0),true,true);ra=eq.ra;dec=eq.dec;dist=eq.dist}
+    const r=n==="Moon"?dist*AUkm/RE:scaleAU(dist);bodyObj[n].position.set(...SK.ll(dec,ra*15-gast*15,r));info[n]={dist,ra,dec}}
+  // moon orbit ring through current position (approximate circle in the Moon's plane)
+  const mp=bodyObj.Moon.position.clone(),t2=new Date(+d+6*36e5),v2=A.EquatorFromVector(A.GeoMoon(t2)),mp2=new THREE.Vector3(...SK.ll(v2.dec,v2.ra*15-gast*15,v2.dist*AUkm/RE));const nrm=mp.clone().cross(mp2).normalize(),u=mp.clone().normalize(),w=nrm.clone().cross(u);const P=[];for(let i=0;i<=96;i++){const a=i/96*6.283,R0=mp.length();P.push(...u.clone().multiplyScalar(Math.cos(a)*R0).add(w.clone().multiplyScalar(Math.sin(a)*R0)).toArray())}moonOrbit.geometry.dispose();moonOrbit.geometry=new THREE.BufferGeometry();moonOrbit.geometry.setAttribute("position",new THREE.Float32BufferAttribute(P,3));
+  return info}
+let COS={};
+/* live satellites at true scale */
+const satRecs=[];{const S=D.sats||{};for(const g of ["stations","visual","gps-ops","weather","starlink"])for(const o of (S[g]||[])){try{satRecs.push({g,name:o.OBJECT_NAME,rec:satellite.json2satrec(o)})}catch(e){}}}
+const satPos=new Float32Array(satRecs.length*3),satCol=new Float32Array(satRecs.length*3);const SC={stations:[1,1,1],visual:[1,.83,.36],"gps-ops":[.36,1,.66],weather:[.25,.88,.82],starlink:[.42,.72,1]};
+satRecs.forEach((s,i)=>satCol.set(SC[s.g],i*3));
+const satGeo=new THREE.BufferGeometry();satGeo.setAttribute("position",new THREE.BufferAttribute(satPos,3));satGeo.setAttribute("color",new THREE.BufferAttribute(satCol,3));
+G.sats=new THREE.Points(satGeo,new THREE.PointsMaterial({size:.03,map:SPR,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));G.sats.frustumCulled=false;
+let satBatch=0;function stepSats(d){if(!satRecs.length)return;const n=satRecs.length,B=Math.ceil(n/4),gm=satellite.gstime(d);for(let i=satBatch*B;i<Math.min(n,(satBatch+1)*B);i++){const pv=satellite.propagate(satRecs[i].rec,d);if(!pv||!pv.position)continue;const g=satellite.eciToGeodetic(pv.position,gm);satPos.set(SK.ll(satellite.degreesLat(g.latitude),satellite.degreesLong(g.longitude),1+g.height/RE),i*3)}satBatch=(satBatch+1)%4;satGeo.attributes.position.needsUpdate=true}
+/* asteroids passing within 0.05 AU: true miss distance, direction schematic */
+G.neo=new THREE.Group();const neoList=(D.neo||[]).slice(0,30);neoList.forEach((n,i)=>{const r=n[2]*AUkm/RE,a=i*2.399,el=Math.sin(i*1.7)*.5;const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.4+Math.min(3,(28-(n[4]||25)))*.15,0),new THREE.MeshBasicMaterial({color:0xff9a3d,wireframe:true}));m.position.set(Math.cos(a)*Math.cos(el)*r,Math.sin(el)*r,Math.sin(a)*Math.cos(el)*r);m.userData=n;G.neo.add(m)});
+/* UFOs, only in silly mode */
+G.ufo=new THREE.Group();const ufos=[];for(let i=0;i<4;i++){const u=new THREE.Group();const disc=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,.02,24),new THREE.MeshBasicMaterial({color:0x8fa3b8}));const dome=new THREE.Mesh(new THREE.SphereGeometry(.035,16,8,0,6.283,0,1.6),new THREE.MeshBasicMaterial({color:0x5dffa8,transparent:true,opacity:.85}));dome.position.y=.012;u.add(disc,dome);const beam=new THREE.Mesh(new THREE.ConeGeometry(.05,.18,16,1,true),new THREE.MeshBasicMaterial({color:0x5dffa8,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));beam.position.y=-.1;u.add(beam);u.userData={r:1.25+i*.35,s:.15+i*.07,tilt:i*.9,ph:i*1.7};if(i===3)u.userData={moon:true,ph:0};G.ufo.add(u);ufos.push(u)}
+for(const k of ["sats","neo","ufo"]){scene.add(G[k]);G[k].visible=on[k]&&(k!=="ufo"||SK.silly())}
+cosmos.visible=on.space;
+SK.onSilly(v=>{G.ufo.visible=on.ufo&&v;$("chips").querySelector('[data-k="ufo"]').style.display=v?"":"none"});if(!SK.silly())$("chips").querySelector('[data-k="ufo"]').style.display="none";
+/* HTML labels for bodies, clickable */
+const LBL=$("labels");const labelEls={};const earthLbl=document.createElement("div");earthLbl.className="lbl";earthLbl.textContent="Earth, you are here";earthLbl.style.borderColor="#3fe0d0";earthLbl.onclick=()=>{tgtDist=3.3;focusT.set(0,0,0)};LBL.appendChild(earthLbl);for(const n in BODY){const e=document.createElement("div");e.className="lbl";e.textContent=n;e.onclick=()=>bodyCard(n);LBL.appendChild(e);labelEls[n]=e}
+function bodyCard(n){const i=COS[n];if(!i)return;const km=i.dist*AUkm,lt=km/299792.458;$("probe").innerHTML=`<b style="font-family:Sora;font-size:20px">${esc(n)}</b><div class="mut" style="font-size:13px">${esc(BODY[n][2])}</div><div class="kv"><span class="mut">From Earth now</span><b>${n==="Moon"?Math.round(km).toLocaleString()+" km":(km/1e6).toFixed(1)+" million km"}</b><span class="mut">Light takes</span><b>${lt<120?lt.toFixed(1)+" s":(lt/60).toFixed(1)+" min"}</b><span class="mut">Driving at 110 km/h</span><b>${(km/110/24/365.25).toLocaleString(undefined,{maximumFractionDigits:km/110/24/365.25<10?1:0})} years</b><span class="mut">In our sky at</span><b>RA ${i.ra.toFixed(1)}h, Dec ${i.dec.toFixed(0)}°</b></div><button class="btn" type="button" id="gofly" style="margin-top:10px;width:100%">Fly there</button><div class="mut" style="font-size:12px;margin-top:6px">${n==="Moon"?"Moon distance and size are to true scale.":"Planet directions are real; distances are compressed and sizes enlarged so the whole system fits."}</div>`;
+  $("gofly").onclick=()=>{const p=bodyObj[n].position;focusT=p.clone();tgtDist=n==="Moon"?3:Math.max(40,BODY[n][1]*6);const sph=p.clone().normalize();tgt.el=Math.asin(sph.y)/R;tgt.az=Math.atan2(sph.z,-sph.x)/R-180}}
+
+$("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;on[k]=!on[k];b.setAttribute("aria-pressed",on[k]);if(k==="photo")usePhoto.value=on[k]?1:0;else if(k==="space")cosmos.visible=on[k];else if(G[k])G[k].visible=on[k]&&(k!=="ufo"||SK.silly())};
+const mark=new THREE.Mesh(new THREE.RingGeometry(.02,.03,32),new THREE.MeshBasicMaterial({color:0x3fe0d0,side:THREE.DoubleSide}));scene.add(mark);mark.visible=false;
+$("foot").innerHTML=(TODAY?`Base photo: NASA VIIRS (NOAA-20) true colour mosaic for ${esc(TODAY.date)}, polar night filled with Blue Marble. `:"Run collect.py to wrap the globe in yesterday's real satellite photo. ")+`Waves: ${GM.length} sea points · winds: ${GW.length} weather points (Open-Meteo).`;
+/* probe */
+const ray=new THREE.Raycaster();
+function probe(e){const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);const hit=ray.intersectObject(earth)[0];if(!hit)return;
+  const p=hit.point.clone().normalize();const la=Math.asin(p.y)/R;let lo=Math.atan2(p.z,-p.x)/R-180;lo=((lo+540)%360)-180;
+  mark.position.copy(V3(la,lo,1.003));mark.lookAt(0,0,0);mark.visible=true;
+  const w=look(waveG,la,lo),a=look(windG,la,lo),land=isLand(la,lo),el=SK.elev(la,lo);
+  const nq=(D.quakes||[]).reduce((b,q)=>{const d=SK.dist(la,lo,q[1],q[2]);return d<b.d?{d,q}:b},{d:1e9}),ne=(D.eonet||[]).reduce((b,q)=>{const d=SK.dist(la,lo,q[2],q[3]);return d<b.d?{d,q}:b},{d:1e9});
+  const ov=((D.space||{}).ovation||{p:[]}).p;let au=0;for(const [olo,ola,v] of ov){if(Math.abs(ola-Math.round(la))<1&&Math.abs(((olo>180?olo-360:olo)-Math.round(lo)))<1)au=Math.max(au,v)}
+  const rows=[["Surface",land?"Land":"Ocean"],["Sun",el>0?Math.round(el)+"° up":Math.round(-el)+"° below"]];
+  if(!land&&w)rows.push(["Waves",w[2].toFixed(1)+" m"],["Sea temperature",isNaN(w[3])?"–":w[3].toFixed(1)+"°C"]);
+  if(a)rows.push(["Wind",Math.round(a[2])+" km/h"],["Air",a[3].toFixed(0)+"°C"]);
+  rows.push(["Aurora chance",au+"%"],["Nearest quake",nq.q?"M"+nq.q[0].toFixed(1)+", "+Math.round(nq.d).toLocaleString()+" km":"–"],["Nearest hazard",ne.q?Math.round(ne.d).toLocaleString()+" km":"–"]);
+  $("probe").innerHTML=`<b style="font-family:Sora;font-size:18px">${Math.abs(la).toFixed(1)}°${la>=0?"N":"S"}, ${Math.abs(lo).toFixed(1)}°${lo>=0?"E":"W"}</b><div class="kv">${rows.map(r=>`<span class="mut">${esc(r[0])}</span><b>${esc(r[1])}</b>`).join("")}</div>${ne.q&&ne.d<1500?`<div class="mut" style="font-size:13px;margin-top:8px">${esc(ne.q[1])}</div>`:""}<button class="btn" id="setme" type="button" style="margin-top:10px;width:100%">Make this my location</button>`;
+  $("setme").onclick=()=>SK.setLoc({name:"Probe point",lat:+la.toFixed(2),lon:+lo.toFixed(2)})}
+/* camera */
+let az=SK.loc().lon,el=30,dist=3.3,tgtDist=3.3,focus=new THREE.Vector3(),focusT=new THREE.Vector3();const tgt={az,el};let drag=null,auto=true,last=0;
+document.querySelector(".scale .row").onclick=e=>{const b=e.target.closest("button");if(!b)return;tgtDist=+b.dataset.z;focusT.set(0,0,0);if(tgtDist>100)tgt.el=Math.min(tgt.el,35)};
+stage.addEventListener("pointerdown",e=>{if(e.target.closest(".pe"))return;drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};auto=false;last=Date.now()});
+addEventListener("pointermove",e=>{if(!drag)return;tgt.az-=(e.clientX-drag.x)*.22;tgt.el=Math.max(-85,Math.min(85,tgt.el+(e.clientY-drag.y)*.22));drag.x=e.clientX;drag.y=e.clientY;last=Date.now()});
+addEventListener("pointerup",e=>{if(drag&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5){if(!pickSpace(e))probe(e)}drag=null});
+function pickSpace(e){const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
+  if(G.neo.visible){const h=ray.intersectObjects(G.neo.children)[0];if(h){const n=h.object.userData;$("probe").innerHTML=`<b style="font-family:Sora;font-size:20px;color:#ff9a3d">Asteroid ${esc(n[0])}</b><div class="kv"><span class="mut">Closest approach</span><b>${esc(n[1])}</b><span class="mut">Miss distance</span><b>${Math.round(n[2]*AUkm).toLocaleString()} km</b><span class="mut">Moon distances</span><b>${(n[2]*AUkm/384400).toFixed(1)}×</b><span class="mut">Speed</span><b>${n[3].toFixed(1)} km/s</b><span class="mut">Size guess</span><b>${n[4]?Math.round(1329/Math.sqrt(.14)*Math.pow(10,-n[4]/5)*1000)+" m":"–"}</b></div><div class="mut" style="font-size:12px;margin-top:6px">NASA JPL close-approach data. Miss distance is to scale; direction is schematic.</div>`;return true}}
+  if(G.ufo.visible){const h=ray.intersectObjects(G.ufo.children,true)[0];if(h){const w=((D.space||{}).wind||[]).at(-1);$("probe").innerHTML=`<b style="font-family:Sora;font-size:20px;color:#5dffa8">Unidentified flying object</b><p class="mut" style="font-size:14px;margin:6px 0 0">It's surveying ${["your recycling habits","the cheese reserves of Europe","why humans name satellites after cartoon characters","the queue at Stansted"][Math.random()*4|0]}. Its shields are rated for solar wind up to ${w?Math.round(w[1]*3):1200} km/s, so it isn't worried today. Switch "Silly on" off in the top bar to hide it.</p>`;return true}}
+  for(const n in bodyObj){if(!cosmos.visible)break;const h=ray.intersectObject(bodyObj[n])[0];if(h){bodyCard(n);return true}}
+  return false}
+stage.addEventListener("wheel",e=>{e.preventDefault();tgtDist=Math.max(1.25,Math.min(9000,tgtDist*(1+Math.sign(e.deltaY)*.14)));if(tgtDist<20)focusT.set(0,0,0)},{passive:false});
+let pinchD=null;stage.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinchD)tgtDist=Math.max(1.25,Math.min(9000,tgtDist*pinchD/d));pinchD=d}},{passive:true});stage.addEventListener("touchend",()=>pinchD=null);
+if(location.hash==="#waves"){on.wind=false}
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<h&&!size.d){dist=tgtDist=4.6;size.d=1}}
+new ResizeObserver(size).observe(stage);size();
+let lt=performance.now();
+function frame(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;if(auto&&!SK.reducedMotion&&dist<20)tgt.az+=dt*2;if(!auto&&Date.now()-last>10000)auto=true;
+  az+=(tgt.az-az)*Math.min(1,dt*4);el+=(tgt.el-el)*Math.min(1,dt*4);dist*=Math.pow(tgtDist/dist,Math.min(1,dt*3));focus.lerp(focusT,Math.min(1,dt*3));
+  cam.position.copy(V3(el,az,dist)).add(focus);cam.lookAt(focus);cam.near=Math.max(.005,dist*.002);cam.updateProjectionMatrix();
+  const now=new Date(),s=SK.sun(now);sunU.value.copy(V3(s.lat,s.lon));
+  if(t-lastCos>2000||!lastCos){COS=placeCosmos(now)||{};placeStars(now);lastCos=t}
+  if(on.sats)stepSats(now);
+  if(G.ufo.visible){const tt=t/1000;ufos.forEach(u=>{const q=u.userData;if(q.moon){const m=bodyObj.Moon.position;u.position.set(m.x+Math.cos(tt*.6)*.6,m.y+.35,m.z+Math.sin(tt*.6)*.6);u.scale.setScalar(2.5)}else{const a=tt*q.s+q.ph;u.position.set(Math.cos(a)*q.r,Math.sin(a*1.3+q.tilt)*.5,Math.sin(a)*q.r);u.lookAt(0,0,0);u.rotateX(-Math.PI/2)}u.children[2].material.opacity=.12+.1*Math.sin(tt*6+q.ph)})}
+  const vv=new THREE.Vector3(),rr=renderer.domElement.getBoundingClientRect();
+  const km=Math.max(0,cam.position.length()-1)*RE;$("dist").textContent=dist>110?"out in the Solar System":km<1e6?Math.round(km).toLocaleString()+" km":(km/1e6).toFixed(2)+" million km";$("distn").textContent=dist>110?"(planet directions real, distances squeezed to fit)":"from Earth's centre";
+  {const e=earthLbl;vv.set(0,0,0).project(cam);const show=dist>18&&vv.z<1;e.style.display=show?"block":"none";if(show){e.style.left=((vv.x+1)/2*rr.width)+"px";e.style.top=((1-vv.y)/2*rr.height)+"px"}}
+  for(const n in labelEls){const e=labelEls[n];if(!cosmos.visible){e.style.display="none";continue}vv.copy(bodyObj[n].position);const dcam=vv.distanceTo(cam.position);vv.project(cam);const show=vv.z<1&&Math.abs(vv.x)<1.05&&Math.abs(vv.y)<1.05&&!(n==="Moon"&&(dist<8||dist>400))&&dcam>BODY[n][1]*3;e.style.display=show?"block":"none";if(show){e.style.left=((vv.x+1)/2*rr.width)+"px";e.style.top=((1-vv.y)/2*rr.height)+"px"}}
+  if(!SK.reducedMotion){if(on.waves)G.waves.userData.step(dt);if(on.wind)G.wind.userData.step(dt)}
+  renderer.render(scene,cam);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+</script></body></html>

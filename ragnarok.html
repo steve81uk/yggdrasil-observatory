@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ragnarök lab</title>
+<meta name="claude:search" content="A worst-case scenario lab on a world map. Drop an asteroid anywhere and see crater, fireball, blast and burn rings from the Collins, Melosh and Marcus impact equations; unleash a Carrington-class solar storm against today's real space weather and satellites; erupt a supervolcano and watch its ash ride today's real winds. Each disaster is paired with its line from the Norse Eddas.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a calm emergency planner who also reads sagas. Honest numbers, no gore.
+   IDEA: every end-of-the-world myth has a physical twin; run the physics on today's real Earth.
+   PICTURE: dark world map, rings of damage drawn to true scale, ash riding real winds, aurora reaching the tropics.
+   COLOUR and TYPE: night palette, red-orange accent, Sora and Inter, JetBrains Mono numbers.
+   LAYOUT: map fills the stage, scenario picker and controls left, results right, Edda line under the results. */
+:root{--acc:#ff6a3d}
+#map{cursor:crosshair}
+.l{left:16px;top:16px;bottom:16px;width:min(380px,calc(100% - 32px))}.l .card{max-height:100%;overflow:auto}
+.l h1{font-size:clamp(28px,3.4vw,40px)}
+.r{right:16px;top:16px;bottom:16px;width:min(360px,calc(100% - 32px))}.r .card{max-height:100%;overflow:auto}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.tabs button{min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(11,16,25,.5);cursor:pointer;font-size:14px;text-align:left;padding:6px 10px}
+.tabs button[aria-pressed=true]{border-color:var(--acc);background:rgba(255,106,61,.14)}
+.tabs small{display:block;color:var(--mut);font-size:11px}
+.f{margin-top:10px;font-size:14px}.f label{display:flex;justify-content:space-between;gap:8px}.f b{font-family:"JetBrains Mono";font-weight:500}
+.f input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.f select{width:100%;min-height:40px;border-radius:10px;background:rgba(5,7,13,.6);border:1px solid rgba(255,255,255,.12);padding:0 8px}
+.pre{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.pre button{min-height:34px;padding:0 10px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(11,16,25,.5);cursor:pointer;font-size:12px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px;font-size:14px}.kv b{font-family:"JetBrains Mono";font-weight:500;text-align:right;font-size:13px}
+.leg{display:flex;flex-direction:column;gap:4px;font-size:13px;margin-top:8px}.leg span{display:flex;gap:8px;align-items:center}.leg i{width:14px;height:14px;border-radius:50%;border:2px solid;flex:none}
+.tl{margin:8px 0 0;padding:0;list-style:none;font-size:13px}.tl li{display:grid;grid-template-columns:76px 1fr;gap:8px;padding:4px 0;border-top:1px solid rgba(255,255,255,.06)}.tl b{font-family:"JetBrains Mono";font-weight:500;color:var(--acc)}
+blockquote{margin:12px 0 0;padding:8px 12px;border-left:2px solid var(--acc);font:italic 14px/1.45 Georgia,serif;color:#f3d6c8;background:rgba(255,106,61,.07);border-radius:0 10px 10px 0}
+blockquote small{display:block;font:12px Inter;color:var(--mut);font-style:normal;margin-top:4px}
+.skzoom{right:392px}
+@media(max-width:900px){.r{top:auto;height:45%}.l{bottom:auto;max-height:50%}.skzoom{right:16px;bottom:47%}}
+</style></head><body>
+<div class="stagefill"><canvas id="map" aria-label="World map for scenarios"></canvas>
+  <div class="hud l"><div class="card pe">
+    <h1>Ragnarök lab</h1>
+    <p class="mut" style="margin:4px 0 0;font-size:14px">The worst days the Earth has had, or could have, run on today's real planet. Pick a scenario, then click the map.</p>
+    <div class="tabs" id="tabs">
+      <button type="button" data-s="impact" aria-pressed="true">Asteroid impact<small>Surt's fire</small></button>
+      <button type="button" data-s="storm" aria-pressed="false">Solar superstorm<small>Sköll catches the Sun</small></button>
+      <button type="button" data-s="volcano" aria-pressed="false">Supervolcano<small>Fimbulwinter</small></button>
+      <button type="button" data-s="star" aria-pressed="false">Dying stars<small>Muspell's sons</small></button>
+      <button type="button" data-s="zombie" aria-pressed="false" class="silly">Zombie outbreak<small>The draugr walk</small></button>
+    </div>
+    <div id="ctl"></div>
+  </div></div>
+  <div class="hud r"><div class="card pe" id="res"></div></div>
+</div>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/edda.js"></script><script src="core.js"></script>
+<script>
+SK.nav("ragnarok.html","#ff6a3d");
+const $=id=>document.getElementById(id),esc=SK.esc,D=SK.data,ED=window.SKOLL_EDDA.lines,Rd=Math.PI/180;
+const cv=$("map"),ctx=cv.getContext("2d");let W=0,H=0,DP=1;const BOX=[-180,-62,180,82],BW=1800,BH=Math.round(1800*(BOX[3]-BOX[1])/360);const pr=SK.proj(BW,BH,BOX);
+const PZ=SK.panzoom(cv,BW,BH,()=>{},{max:40});
+SK.fit(cv,(w,h,d)=>{W=w;H=h;DP=d;PZ.resize(w,h)});
+let S="impact",at=null,t0=0;
+/* ---------- geometry helpers ---------- */
+function dest(la,lo,km,brg){const d=km/6371,b=brg*Rd,p1=la*Rd,l1=lo*Rd;const p2=Math.asin(Math.sin(p1)*Math.cos(d)+Math.cos(p1)*Math.sin(d)*Math.cos(b));const l2=l1+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(p1),Math.cos(d)-Math.sin(p1)*Math.sin(p2));return[p2/Rd,((l2/Rd+540)%360)-180]}
+function ring(la,lo,km){const pts=[];for(let b=0;b<=360;b+=4)pts.push(dest(la,lo,Math.min(km,20000),b));return pts}
+function drawRing(pts,stroke,fill,lw){ctx.beginPath();let lx=null;for(const [la,lo] of pts){const [x,y]=pr(la,lo);if(lx===null||Math.abs(x-lx)>BW/2)ctx.moveTo(x,y);else ctx.lineTo(x,y);lx=x}if(fill){ctx.fillStyle=fill;ctx.fill()}ctx.strokeStyle=stroke;ctx.lineWidth=lw/PZ.k;ctx.stroke()}
+function onLand(la,lo){let inside=false;for(const r of SK.land){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>la)!==(yj>la))&&(lo<(xj-xi)*(la-yi)/(yj-yi)+xi))c=!c}if(c){inside=true;break}}return inside}
+const CITY=[["London",51.5,-.13],["Paris",48.86,2.35],["Berlin",52.52,13.4],["Madrid",40.42,-3.7],["Rome",41.9,12.5],["Cairo",30.04,31.24],["Lagos",6.52,3.38],["Nairobi",-1.29,36.82],["Johannesburg",-26.2,28.05],["Moscow",55.76,37.62],["Istanbul",41.01,28.98],["Mumbai",19.08,72.88],["Delhi",28.61,77.21],["Dhaka",23.81,90.41],["Beijing",39.9,116.4],["Shanghai",31.23,121.47],["Tokyo",35.68,139.69],["Seoul",37.57,126.98],["Manila",14.6,120.98],["Jakarta",-6.2,106.85],["Sydney",-33.87,151.21],["Los Angeles",34.05,-118.24],["Mexico City",19.43,-99.13],["New York",40.71,-74.0],["Chicago",41.88,-87.63],["São Paulo",-23.55,-46.63],["Buenos Aires",-34.6,-58.38],["Lima",-12.05,-77.04],["Reykjavík",64.15,-21.94],["England",52.2,.12]];
+/* ---------- impact physics: Collins, Melosh and Marcus (2005), Earth Impact Effects Program ---------- */
+const IM={L:1000,rho:3000,v:20,th:45};
+const PRESET=[["Chelyabinsk 2013",19,3300,19,18],["Tunguska 1908",55,2000,15,35],["Meteor Crater",40,7800,12.8,45],["Apophis-sized",340,3000,12.6,45],["Bennu-sized",490,1190,12.7,45],["Chicxulub",10000,2600,20,60]];
+function impactModel(L,rho,vk,thd,water){const v=vk*1e3,th=thd*Rd,H=8000,Cd=2,r0=1,g=9.81;
+  const m=rho*Math.PI/6*L**3,E0=.5*m*v*v;
+  const Yi=Math.pow(10,2.107+.0624*Math.sqrt(rho)),If=4.07*Cd*H*Yi/(rho*L*v*v*Math.sin(th));
+  let zb=0,vi=v,air=false;
+  if(If<1){const zs=-H*(Math.log(Yi/(r0*v*v))+1.308-.314*If-1.303*Math.sqrt(1-If));const rz=r0*Math.exp(-zs/H);const l=L*Math.sin(th)*Math.sqrt(rho/(Cd*rz));const fp=7;zb=zs-2*H*Math.log(1+l/(2*H)*Math.sqrt(fp*fp-1));
+    if(zb>0)air=true;else{zb=0;vi=v*Math.exp(-3*rz*Cd*H/(4*rho*L*Math.sin(th))*.5)}}
+  const E=air?E0:.5*m*vi*vi,Mt=E/4.184e15,kt=Mt*1e3;
+  const rt=water?1000:2500;let Dtc=0,Dfr=0;
+  if(!air){Dtc=1.161*Math.pow(rho/rt,1/3)*Math.pow(L,.78)*Math.pow(vi,.44)*Math.pow(g,-.22)*Math.pow(Math.sin(th),1/3);Dfr=Dtc*1.25<3200?Dtc*1.25:1.17*Math.pow(Dtc,1.13)/Math.pow(3200,.13)}
+  const over=r=>{const rs=Math.sqrt(r*r+zb*zb),r1=rs/Math.cbrt(kt);return (zb>0?2:1)*75000*290/(4*r1)*(1+3*Math.pow(290/r1,1.3))};
+  const solveP=p=>{let a=1,b=2e7;if(over(a)<p)return 0;for(let i=0;i<80;i++){const c=Math.sqrt(a*b);over(c)>p?a=c:b=c}return a};
+  const Rf=.002*Math.cbrt(E),horizon=Math.sqrt(2*6371e3*Math.max(Rf,zb||Rf));
+  const therm=phi1=>{const phi=phi1*Math.pow(Mt,1/6);return Math.min(horizon,Math.sqrt(3e-3*E/(2*Math.PI*phi)))};
+  const M=.67*Math.log10(E)-5.87,TRE=109*Math.pow(Mt,.78);
+  return{m,E,Mt,air,zb,vi,Dtc,Dfr,Rf,M,TRE,over,p20:solveP(138e3),p5:solveP(34.5e3),p1:solveP(6.9e3),pw:solveP(1e3),burn3:Mt>.0001?therm(.42e6):0,ign:Mt>.0001?therm(1e6):0,ejecta:r=>Dtc?Math.pow(Dtc,4)/(112*r**3):0}}
+const fmtKm=m=>m<1000?Math.round(m)+" m":m<1e5?(m/1000).toFixed(1)+" km":Math.round(m/1000).toLocaleString()+" km";
+const fmtE=Mt=>Mt<1e-3?(Mt*1e6).toFixed(1)+" tonnes TNT":Mt<1?(Mt*1e3).toFixed(0)+" kilotons":Mt<1e3?Mt.toFixed(1)+" megatons":Mt<1e6?Math.round(Mt).toLocaleString()+" megatons":(Mt/1e6).toFixed(1)+" million megatons";
+const fmtYr=y=>y<1?"more than once a year":y<1e3?"about once every "+Math.round(y)+" years":y<1e6?"about once every "+Math.round(y/1e3)+",000 years":"about once every "+(y/1e6).toFixed(y<1e7?1:0)+" million years";
+function ctlImpact(){$("ctl").innerHTML=`<div class="pre" id="pre">${PRESET.map((p,i)=>`<button type="button" data-i="${i}">${p[0]}</button>`).join("")}</div>
+ <div class="f"><label for="iL">Size <b id="iLv"></b></label><input id="iL" type="range" min="0" max="1000" value="${Math.round((Math.log10(IM.L)-1)/3.3*1000)}"></div>
+ <div class="f"><label for="iv">Speed <b id="ivv"></b></label><input id="iv" type="range" min="11" max="72" value="${IM.v}"></div>
+ <div class="f"><label for="ia">Entry angle <b id="iav"></b></label><input id="ia" type="range" min="5" max="90" value="${IM.th}"></div>
+ <div class="f"><label for="ir">What it is made of</label><select id="ir"><option value="1000">Icy comet (1,000 kg/m³)</option><option value="1500">Rubble pile (1,500 kg/m³)</option><option value="2000">Weak stony (2,000 kg/m³)</option><option value="3000" selected>Stony asteroid (3,000 kg/m³)</option><option value="7800">Iron asteroid (7,800 kg/m³)</option></select></div>
+ <p class="mut" style="font-size:13px;margin:10px 0 0">Click anywhere to drop it. Rings are to true scale; zoom in to see small ones.</p>`;
+ const up=()=>{IM.L=Math.pow(10,1+(+$("iL").value)/1000*3.3);IM.v=+$("iv").value;IM.th=+$("ia").value;IM.rho=+$("ir").value;$("iLv").textContent=fmtKm(IM.L);$("ivv").textContent=IM.v+" km/s";$("iav").textContent=IM.th+"°";if(at)showImpact(false)};
+ ["iL","iv","ia","ir"].forEach(k=>$(k).oninput=up);up();
+ $("pre").onclick=e=>{const b=e.target.closest("button");if(!b)return;const p=PRESET[+b.dataset.i];IM.L=p[1];IM.rho=p[2];IM.v=p[3];IM.th=p[4];$("iL").value=Math.round((Math.log10(p[1])-1)/3.3*1000);$("iv").value=p[3];$("ia").value=p[4];const sel=$("ir");sel.value=[...sel.options].reduce((b,o)=>Math.abs(o.value-p[2])<Math.abs(b-p[2])?+o.value:b,3000);up();if(!at)place(p[0]==="Chicxulub"?[21.4,-89.5]:p[0]==="Tunguska 1908"?[60.9,101.9]:p[0]==="Chelyabinsk 2013"?[55.15,61.4]:p[0]==="Meteor Crater"?[35.03,-111.02]:[SK.loc().lat,SK.loc().lon])}}
+let IMR=null;
+function showImpact(anim){const [la,lo]=at,water=!onLand(la,lo);const r=IMR=impactModel(IM.L,IM.rho,IM.v,IM.th,water);r.water=water;if(anim)t0=performance.now();
+ const me=SK.loc(),dk=SK.dist(la,lo,me.lat,me.lon),dm=dk*1000,pMe=r.over(dm),bMe=dm<r.burn3,ej=r.ejecta(dm);
+ const near=CITY.map(c=>[c[0],SK.dist(la,lo,c[1],c[2])]).sort((a,b)=>a[1]-b[1])[0];
+ const you=dk<1?"You are at ground zero.":pMe>138e3?"Concrete buildings flattened where you are.":pMe>34.5e3?"Most houses collapse where you are.":pMe>6.9e3?"Windows blow in and doors are torn off where you are.":pMe>1e3?"Some windows crack where you are.":bMe?"The heat flash alone causes serious burns where you are.":r.Mt>1e5?"You are outside the blast, but the whole planet is in trouble.":"You would hear about it on the news.";
+ const seq=[[0,"Flash. The fireball is "+fmtKm(r.Rf*2)+" wide."]];if(dk>1){seq.push([dk/300000,"Light reaches you"]);if(dk<2e4&&r.M>4)seq.push([dk/5,"Seismic waves arrive and the ground shakes"]);if(r.Dtc&&ej>1e-4)seq.push([dk/1.5+60,`Ejecta rains down, about ${ej>1?ej.toFixed(1)+" m":(ej*100).toFixed(ej>.01?1:2)+" cm"} deep`]);if(pMe>500)seq.push([dk/.34,`Air blast arrives (${(pMe/6895).toFixed(pMe>6895?0:2)} psi)`])}
+ const ts=s=>s<60?s.toFixed(s<1?3:0)+" s":s<3600?(s/60).toFixed(0)+" min":(s/3600).toFixed(1)+" h";
+ $("res").innerHTML=`<div class="mut" style="font-size:13px">${water?"Ocean impact":"Land impact"} · nearest big city ${esc(near[0])}, ${Math.round(near[1]).toLocaleString()} km</div>
+ <h2 style="font-size:24px;margin-top:4px">${fmtE(r.Mt)}</h2><div class="mut" style="font-size:13px">${(r.E).toExponential(1)} joules · ${Math.round(r.Mt/.015).toLocaleString()}× Hiroshima · happens ${fmtYr(r.TRE)}</div>
+ <div class="kv" style="margin-top:10px">${r.air?`<span class="mut">It explodes in the air at</span><b>${(r.zb/1000).toFixed(1)} km up</b>`:`<span class="mut">Crater</span><b>${fmtKm(r.Dfr)} across</b>`}<span class="mut">Earthquake equivalent</span><b>magnitude ${r.M.toFixed(1)}</b>
+ <span class="mut">Concrete flattened (20 psi)</span><b>${fmtKm(r.p20)}</b><span class="mut">Houses collapse (5 psi)</span><b>${fmtKm(r.p5)}</b><span class="mut">Windows blown in (1 psi)</span><b>${fmtKm(r.p1)}</b><span class="mut">Some windows crack (0.15 psi)</span><b>${r.pw>=1.9e7?"whole planet":r.pw?fmtKm(r.pw):"none"}</b><span class="mut">Severe burns</span><b>${r.burn3?fmtKm(r.burn3):"none"}</b></div>
+ <div class="leg"><span><i style="border-color:#fff2b0"></i>Fireball and crater</span><span><i style="border-color:#ff3d3d"></i>20 psi, nothing standing</span><span><i style="border-color:#ff8a3d"></i>5 psi, houses gone</span><span><i style="border-color:#ffd35c"></i>Severe burns</span><span><i style="border-color:#6cb8ff"></i>1 psi, windows blown in</span><span><i style="border-color:rgba(108,184,255,.4)"></i>0.15 psi, some windows crack</span></div>
+ <h3 style="font-family:Sora;font-size:15px;margin-top:12px">What happens in ${esc(me.name)}, ${Math.round(dk).toLocaleString()} km away</h3><p style="margin:4px 0 0;font-size:14px">${esc(you)}</p><ul class="tl">${seq.sort((a,b)=>a[0]-b[0]).map(([t,s])=>`<li><b>${ts(t)}</b><span>${esc(s)}</span></li>`).join("")}</ul>
+ ${water?`<p style="font-size:14px;margin:10px 0 0"><b style="color:#6cb8ff">Tsunami.</b> An ocean strike throws up a wave that can be hundreds of metres high near the impact and crosses an ocean basin in hours. The numbers here assume a rock target, so treat ocean craters as rough.</p>`:""}
+ ${r.Mt>1e5?`<p style="font-size:14px;margin:10px 0 0"><b style="color:#ff6a3d">Global effects.</b> Enough dust and soot to dim sunlight worldwide for months to years: an impact winter. ${r.Mt>1e7?"This is mass-extinction scale, like the end of the dinosaurs.":""}</p>`:""}
+ <p class="mut" style="font-size:12px;margin:10px 0 0">Equations from Collins, Melosh and Marcus (2005), the model behind Purdue's Earth Impact Effects Program: atmospheric breakup, crater scaling, overpressure and thermal radiation. First-order estimates, not a forecast.</p>
+ <div class="pre" style="margin-top:10px"><a class="btn" href="mimir.html#q=${encodeURIComponent("What if a "+(IM.L>=1000?(IM.L/1000).toFixed(1)+" km":Math.round(IM.L)+" m")+" asteroid hit here?")}">Ask Mímir about it</a>${!water?`<a class="btn silly" href="outbreak.html#at=${la.toFixed(3)},${lo.toFixed(3)}">Survivors? Start an outbreak here</a>`:""}</div>
+ ${quote(r.Mt>1e5?"surt2":water?"snake":"surt")}`}
+/* ---------- solar superstorm ---------- */
+const kpNow=()=>{const k=(D.space&&D.space.kp)||[];const o=k.filter(x=>x[2]!=="p");return(o.length?o[o.length-1]:k[k.length-1]||[0,2])[1]};
+const GMP=[80.8,-72.6];
+const gmLat=(la,lo)=>{const p=GMP[0]*Rd,l=GMP[1]*Rd;return Math.asin(Math.sin(la*Rd)*Math.sin(p)+Math.cos(la*Rd)*Math.cos(p)*Math.cos(lo*Rd-l))/Rd};
+let ST={lvl:"carrington"};const STORM={now:{n:"Right now",dst:null},g5:{n:"May 2024 (Gannon storm)",dst:-412,edge:40},quebec:{n:"March 1989 (Québec blackout)",dst:-589,edge:35},carrington:{n:"Carrington 1859",dst:-850,edge:22},miyake:{n:"Miyake event (AD 774)",dst:-1500,edge:15}};
+function ctlStorm(){$("ctl").innerHTML=`<div class="f"><label for="sl">Storm</label><select id="sl">${Object.entries(STORM).map(([k,v])=>`<option value="${k}"${k===ST.lvl?" selected":""}>${v.n}</option>`).join("")}</select></div><p class="mut" style="font-size:13px;margin:10px 0 0">No click needed: a solar storm hits the whole planet at once. The map shows where the aurora would be overhead (green) and the sunlit side where radio would black out (amber), for the real time and Sun position now.</p>`;$("sl").oninput=e=>{ST.lvl=e.target.value;showStorm()};showStorm()}
+function stormEdge(){const s=STORM[ST.lvl];if(ST.lvl==="now")return Math.max(45,66.5-2.3*kpNow());return s.edge}
+function showStorm(){t0=performance.now();const s=STORM[ST.lvl],edge=stormEdge(),me=SK.loc(),g=gmLat(me.lat,me.lon),sats=D.sats?Object.values(D.sats).reduce((a,b)=>a+(b?b.length:0),0):0;
+ const seeIt=Math.abs(g)>edge-8?"Aurora overhead or high in your sky.":Math.abs(g)>edge-18?"Aurora visible low on the horizon.":"Too far from the poles to see it, even in this storm.";
+ $("res").innerHTML=`<div class="mut" style="font-size:13px">${ST.lvl==="now"?`Live: Kp ${kpNow().toFixed(1)} from NOAA, solar wind ${(D.space&&D.space.wind&&D.space.wind.length)?Math.round(D.space.wind[D.space.wind.length-1][1]):"?"} km/s`:"Historical storm replayed on today's Earth"}</div>
+ <h2 style="font-size:24px;margin-top:4px">${esc(s.n)}</h2>
+ <div class="kv" style="margin-top:10px"><span class="mut">Aurora reaches down to</span><b>~${Math.round(edge)}° magnetic latitude</b>${s.dst?`<span class="mut">Storm strength (Dst)</span><b>${s.dst} nT</b>`:""}<span class="mut">${esc(me.name)} is at</span><b>${g.toFixed(0)}° magnetic</b></div>
+ <p style="font-size:14px;margin:10px 0 0">${esc(seeIt)}</p>
+ <h3 style="font-family:Sora;font-size:15px;margin-top:12px">What it would do today</h3><ul style="margin:6px 0 0;padding-left:18px;font-size:14px">
+ ${ST.lvl==="now"?`<li>Nothing dramatic: this is the current reading.</li>`:`<li><b>Power grids.</b> Currents induced in long lines can cook transformers. In 1989 Québec lost power for 9 hours, leaving 6 million people in the dark.</li>
+ <li><b>Satellites.</b> The air swells and drags low orbits. In February 2022 a minor storm brought down 38 of 49 new Starlink satellites. ${sats?`This page is tracking ${sats.toLocaleString()} satellites right now.`:""}</li>
+ <li><b>GPS and radio.</b> Positioning errors and shortwave blackouts on the sunlit side.</li>
+ ${ST.lvl==="carrington"||ST.lvl==="miyake"?`<li><b>Cost.</b> Lloyd's (2013) put a Carrington-class storm hitting the US at $0.6 to 2.6 trillion, with recovery taking years for the worst-hit grids.</li><li>In 1859, telegraph lines sparked and some kept working with their batteries unplugged.</li>`:""}
+ ${ST.lvl==="miyake"?`<li>The AD 774 event left a spike of carbon-14 in tree rings worldwide, likely an extreme solar particle storm, much bigger than Carrington.</li>`:""}`}
+ </ul><h3 style="font-family:Sora;font-size:15px;margin-top:12px">Other suns do worse</h3><p style="font-size:14px;margin:4px 0 0">In March 2016 our nearest neighbour star, Proxima Centauri, let off a superflare that made it briefly about 68 times brighter (Howard et al. 2018). Its planet Proxima b would have been blasted. Studies of Sun-like stars from the Kepler telescope (Vasilyev et al. 2024) suggest stars like ours may superflare roughly once a century.</p>
+ ${quote(ST.lvl==="now"?"skoll":"skoll2")}`}
+/* ---------- supervolcano ---------- */
+const VOL=[["Yellowstone",44.43,-110.67],["Toba",2.6,98.8],["Campi Flegrei",40.83,14.14],["Tambora",-8.25,118.0],["Hunga Tonga",-20.55,-175.39],["Laki",64.07,-18.23]];
+const VEI={6:{n:"VEI 6, like Pinatubo 1991",km3:10,cool:"about 0.5 °C for 1 to 2 years (measured after Pinatubo)"},7:{n:"VEI 7, like Tambora 1815",km3:100,cool:"about 0.4 to 0.7 °C; 1816 became the Year Without a Summer, with snow in June in New England and failed harvests across Europe"},8:{n:"VEI 8 super-eruption, like Toba 74,000 years ago",km3:1000,cool:"estimates range from under 1 °C to several degrees for years; scientists still argue about Toba's real impact"}};
+let VO={vei:7};let ash=[];
+function ctlVolcano(){$("ctl").innerHTML=`<div class="pre" id="vp">${VOL.map((v,i)=>`<button type="button" data-i="${i}">${v[0]}</button>`).join("")}</div><div class="f"><label for="vv">Size</label><select id="vv">${[6,7,8].map(k=>`<option value="${k}"${k===VO.vei?" selected":""}>${VEI[k].n}</option>`).join("")}</select></div><p class="mut" style="font-size:13px;margin:10px 0 0">Pick a volcano or click anywhere. The ash cloud rides today's real winds from Open-Meteo's global grid.</p>`;
+ $("vp").onclick=e=>{const b=e.target.closest("button");if(b){const v=VOL[+b.dataset.i];place(v[0],[v[1],v[2]])}};$("vv").oninput=e=>{VO.vei=+e.target.value;if(at)showVolcano()}}
+const WG=(D.gweather||[]).map(r=>({la:r[0],lo:r[1],sp:r[3]||0,dir:r[4]||0}));
+function wind(la,lo){if(!WG.length)return[0,6];let sx=0,sy=0,sw=0;for(const p of WG){const d=Math.abs(p.la-la)+Math.min(Math.abs(p.lo-lo),360-Math.abs(p.lo-lo));if(d>40)continue;const w=1/(d*d+20);const to=(p.dir+180)*Rd;sx+=Math.sin(to)*p.sp*w;sy+=Math.cos(to)*p.sp*w;sw+=w}return sw?[sx/sw,sy/sw]:[0,0]}
+function showVolcano(){t0=performance.now();const [la,lo]=at,v=VEI[VO.vei];ash=[];const N=VO.vei===8?2600:VO.vei===7?1600:900;for(let i=0;i<N;i++)ash.push({la:la+(Math.random()-.5)*.6,lo:lo+(Math.random()-.5)*.6,age:-Math.random()*3,h:.4+Math.random()*1.6});
+ const me=SK.loc(),dk=SK.dist(la,lo,me.lat,me.lon);
+ $("res").innerHTML=`<div class="mut" style="font-size:13px">${esc(at.name||"Your chosen vent")} · ${Math.round(dk).toLocaleString()} km from ${esc(me.name)}</div><h2 style="font-size:24px;margin-top:4px">${esc(v.n)}</h2>
+ <div class="kv" style="margin-top:10px"><span class="mut">Material thrown out</span><b>~${v.km3.toLocaleString()} km³</b><span class="mut">Spread over Greater London</span><b>${(v.km3/1572*1000).toLocaleString(undefined,{maximumFractionDigits:0})} m deep</b><span class="mut">Global cooling</span><b style="white-space:normal">see below</b></div>
+ <p style="font-size:14px;margin:10px 0 0"><b>Cooling.</b> ${esc(v.cool)}.</p><p style="font-size:14px;margin:8px 0 0"><b>Why it cools.</b> Sulphur gas reaches the stratosphere and becomes a haze of droplets that reflects sunlight for a year or more. Ash falls out in days; the haze is what makes the winter.</p>
+ <p style="font-size:14px;margin:8px 0 0"><b>Flights.</b> In 2010 the much smaller Eyjafjallajökull eruption closed most of Europe's airspace for six days.</p>
+ <p class="mut" style="font-size:12px;margin:10px 0 0">The plume follows real wind speed and direction now, interpolated from a 15° global grid at ground level, so treat the path as a picture of today's weather, not a dispersion model.</p>${quote("fimbul")}`}
+/* ---------- dying stars ---------- */
+function ctlStar(){$("ctl").innerHTML=`<p class="mut" style="font-size:13px;margin:10px 0 0">These threats come from outside the Solar System. The map shows where each star is in today's sky over the planet right now: the point on Earth where it is directly overhead.</p>`;showStar()}
+const STARS=[["Betelgeuse",88.79,7.41,"~550 to 700","A red supergiant that will explode as a supernova, maybe within 100,000 years. Too far to harm us: the danger zone is roughly 25 to 50 light-years. It would shine about as bright as a half Moon for months, visible in daylight."],["WR 104",271.6,-23.8,"~8,000","A Wolf-Rayet star once feared to aim a gamma-ray burst at us. Newer measurements suggest its spin axis points away. A burst aimed at Earth from a few thousand light-years could strip ozone worldwide."],["Eta Carinae",161.27,-59.68,"~7,500","An unstable giant of about 100 Suns that could go supernova. Safe at this distance, but spectacular."],["Proxima Centauri",217.43,-62.68,"4.2","Our nearest star. A flare star: it can brighten many times over in minutes."]];
+function overhead(raDeg,dec){const d=new Date(),n=(d-Date.UTC(2000,0,1,12))/864e5,gmst=(280.46061837+360.98564736629*n)%360;let lo=raDeg-gmst;lo=((lo+540)%360)-180;return[dec,lo]}
+function showStar(){t0=performance.now();$("res").innerHTML=`<h2 style="font-size:24px">Stars that could reach us</h2>${STARS.map(s=>`<div style="margin-top:12px"><b style="font-family:Sora">${s[0]}</b> <span class="mut" style="font-size:13px">${s[3]} light-years</span><p style="font-size:14px;margin:2px 0 0">${esc(s[4])}</p></div>`).join("")}
+ <p style="font-size:14px;margin:12px 0 0"><b>Already happened.</b> In October 2022 the brightest gamma-ray burst ever recorded, GRB 221009A, measurably disturbed Earth's upper atmosphere from about 2 billion light-years away.</p>${quote("daughter")}`}
+/* ---------- shared ---------- */
+function quote(k){const q=ED[k];return q?`<blockquote>${esc(q.text)}<small>${esc(q.where)}. ${esc(q.pair)}</small></blockquote>`:""}
+function place(name,ll){if(Array.isArray(name)){ll=name;name=null}at=[ll[0],ll[1]];at.name=name;if(S==="impact")showImpact(true);if(S==="volcano")showVolcano();
+ const [bx,by]=pr(at[0],at[1]);let z=1.8;if(S==="impact"&&IMR){const x=Math.max(IMR.pw<1.9e7?IMR.pw:0,IMR.p1,IMR.burn3,IMR.Dfr)/1000;z=Math.max(1,Math.min(30,900/(x+15)))}PZ.focus(bx,by,z)}
+cv.addEventListener("click",e=>{if(PZ.moved)return;const r=cv.getBoundingClientRect();const [bx,by]=PZ.toBase(e.clientX-r.left,e.clientY-r.top);const [la,lo]=pr.inv(bx,by);if(S==="impact"||S==="volcano")place([la,lo])});
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.s==="zombie"){location.href="outbreak.html";return}S=b.dataset.s;[...$("tabs").children].forEach(x=>x.setAttribute("aria-pressed",x===b));at=null;IMR=null;ash=[];
+ ({impact:ctlImpact,storm:ctlStorm,volcano:ctlVolcano,star:ctlStar})[S]();if(S==="impact"||S==="volcano")$("res").innerHTML=`<h2 style="font-size:22px">Click the map</h2><p class="mut" style="font-size:14px">Anywhere on Earth. Try your own town, then the middle of an ocean.</p>${quote(S==="impact"?"surt":"fimbul")}`};
+const layer=(key,fn)=>{if(layer.c[key])return layer.c[key];const c=document.createElement("canvas");c.width=BW;c.height=BH;fn(c.getContext("2d"));for(const k in layer.c)if(k.split(":")[0]===key.split(":")[0])delete layer.c[k];return layer.c[key]=c};layer.c={};
+let last=0;
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!W){requestAnimationFrame(frame);return}const k=PZ.k,u=1/k,sec=(t-t0)/1000;
+ ctx.setTransform(DP,0,0,DP,0,0);ctx.fillStyle="#04060b";ctx.fillRect(0,0,W,H);ctx.setTransform(DP*k,0,0,DP*k,DP*PZ.tx,DP*PZ.ty);
+ const sea=ctx.createLinearGradient(0,0,0,BH);sea.addColorStop(0,"#07121f");sea.addColorStop(.5,"#0a1a2c");sea.addColorStop(1,"#07121f");ctx.fillStyle=sea;ctx.fillRect(0,0,BW,BH);
+ ctx.lineWidth=u;SK.drawLand(ctx,pr,"#1b2738","#33476a");
+ // night side
+ ctx.drawImage(layer("night:"+Math.floor(Date.now()/120000),g=>{g.fillStyle="rgba(0,0,0,.28)";for(let x=0;x<BW;x+=12)for(let y=0;y<BH;y+=12){const [la,lo]=pr.inv(x+6,y+6);if(SK.elev(la,lo)<0)g.fillRect(x,y,12,12)}}),0,0);
+ if(S==="storm"){const edge=stormEdge(),pulse=.55+.25*Math.sin(sec*2);ctx.globalAlpha=pulse/.8;ctx.drawImage(layer("aur:"+ST.lvl+Math.floor(Date.now()/120000),g=>{for(let x=0;x<BW;x+=6)for(let y=0;y<BH;y+=6){const [la,lo]=pr.inv(x+3,y+3),m=Math.abs(gmLat(la,lo));if(m>edge&&m<edge+14){g.fillStyle=`rgba(93,255,168,${.4-(m-edge)/40})`;g.fillRect(x,y,6,6)}else if(ST.lvl!=="now"&&SK.elev(la,lo)>10){g.fillStyle="rgba(255,181,71,.08)";g.fillRect(x,y,6,6)}}}),0,0);ctx.globalAlpha=1;
+  ctx.fillStyle="#fff";ctx.font=`${12*u}px Inter`;const [mx,my]=pr(SK.loc().lat,SK.loc().lon);ctx.beginPath();ctx.arc(mx,my,4*u,0,7);ctx.fill();ctx.fillText(SK.loc().name,mx+6*u,my-6*u)}
+ if(S==="impact"&&at&&IMR){const r=IMR,[la,lo]=at,grow=Math.min(1,sec/2.5),R=[[r.pw,"rgba(108,184,255,.35)",null,1],[r.p1,"#6cb8ff","rgba(108,184,255,.05)",1.5],[r.burn3,"#ffd35c","rgba(255,211,92,.07)",1.5],[r.p5,"#ff8a3d","rgba(255,138,61,.1)",1.8],[r.p20,"#ff3d3d","rgba(255,61,61,.16)",2],[Math.max(r.Dfr/2,r.Rf),"#fff2b0","rgba(255,242,176,.5)",2]];
+  for(const [m,st,fi,lw] of R)if(m>0&&m<1.9e7)drawRing(ring(la,lo,m/1000*Math.min(1,grow*1.4)),st,fi,lw);
+  const [x,y]=pr(la,lo);if(sec<1.2){ctx.fillStyle=`rgba(255,250,230,${1-sec/1.2})`;ctx.beginPath();ctx.arc(x,y,(20+sec*80)*u,0,7);ctx.fill()}
+  // shock front travelling at roughly the speed of sound, labelled with elapsed time
+  const front=Math.min(r.p1,.34*1000*sec*60);if(front>0&&front<r.p1)drawRing(ring(la,lo,front/1000),"rgba(255,255,255,.7)",null,1.2);
+  if(r.Mt>1e5){ctx.fillStyle=`rgba(40,20,10,${Math.min(.45,Math.max(0,sec-3)/10)})`;ctx.fillRect(0,0,BW,BH)}
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,3*u,0,7);ctx.fill()}
+ if(S==="volcano"&&at){const [la,lo]=at,[x,y]=pr(la,lo);for(const p of ash){p.age+=dt;if(p.age<0)continue;const [wu,wv]=wind(p.la,p.lo),sc=dt*6*2.5*p.h;p.lo+=wu*sc/(111*Math.max(.2,Math.cos(p.la*Rd)));p.la+=wv*sc/111;p.lo+=(Math.random()-.5)*.08;p.la+=(Math.random()-.5)*.06;if(p.lo>180)p.lo-=360;if(p.lo<-180)p.lo+=360;
+   const [px,py]=pr(p.la,p.lo),a=Math.max(0,.7-p.age/90);ctx.fillStyle=`rgba(215,195,170,${a})`;ctx.fillRect(px,py,3*u,3*u)}
+  ctx.setTransform(DP,0,0,DP,0,0);ctx.fillStyle="#e8eef7";ctx.font="600 13px Inter";ctx.fillText(`Ash cloud, day ${Math.max(0,sec/4).toFixed(1)} (speeded up: 1 second ≈ 6 hours)`,W/2-150,H-20);ctx.setTransform(DP*k,0,0,DP*k,DP*PZ.tx,DP*PZ.ty);
+  const gl=ctx.createRadialGradient(x,y,0,x,y,14*u);gl.addColorStop(0,"rgba(255,90,30,.9)");gl.addColorStop(1,"rgba(255,90,30,0)");ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x,y,(14+3*Math.sin(sec*6))*u,0,7);ctx.fill()}
+ if(S==="star"){for(const st of STARS){const [la,lo]=overhead(st[1],st[2]),[x,y]=pr(la,lo),pl=1+.3*Math.sin(sec*3+st[1]);const gl=ctx.createRadialGradient(x,y,0,x,y,18*u*pl);gl.addColorStop(0,"rgba(255,240,220,.95)");gl.addColorStop(1,"rgba(255,140,90,0)");ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x,y,18*u*pl,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.font=`600 ${12*u}px Inter`;ctx.fillText(st[0]+" overhead",x+10*u,y-8*u)}}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+ctlImpact();$("res").innerHTML=`<h2 style="font-size:22px">Click the map</h2><p class="mut" style="font-size:14px">Anywhere on Earth. Or pick a famous impact above.</p>${quote("surt")}`;
+const hs=location.hash.slice(1);if(["storm","volcano","star"].includes(hs))document.querySelector(`[data-s=${hs}]`).click();
+</script></body></html>

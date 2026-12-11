@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit deck</title>
+<meta name="claude:search" content="A live 3D Earth with over a thousand real satellites propagated from CelesTrak orbital elements: space stations, bright satellites, GPS, weather satellites and a Starlink shell. Visitors toggle groups, speed up time, click a satellite for its height and speed, and see the next space station passes over their location. Mission-control style orbital tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: orbital ops console, quiet and exact.
+   IDEA: a tracking-station plot table: the planet in the middle, every dot a real object.
+   PICTURE: WebGL Earth with day/night lighting, 1,100+ satellites as coloured points, the space station's next orbit as a glowing ring.
+   COLOUR and TYPE: shared Sköll night palette, orbit blue accent, group colours for the dots. Sora and Inter.
+   LAYOUT: globe fills the screen, groups and time controls top left, passes card right, picked satellite bottom left. */
+.tl{left:16px;top:16px;max-width:min(420px,calc(100% - 32px))}
+.tl h1{font-size:clamp(28px,3.4vw,40px)}
+.grp{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.grp button{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#0b1019d9;cursor:pointer;font-size:14px}
+.grp button i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.grp button[aria-pressed=false]{opacity:.45}
+.tr{right:16px;top:16px;width:min(330px,calc(100% - 32px))}
+.bl{left:16px;bottom:16px;width:min(360px,calc(100% - 32px))}
+.pass{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;font-size:14px;margin-top:8px}
+.pass b{font-family:Sora}
+#clock{font-variant-numeric:tabular-nums}
+@media(max-width:700px){.tr{top:auto;bottom:16px}.bl{display:none}.tl p{display:none}}
+</style></head><body>
+<div class="stagefill" id="stage">
+  <div class="hud tl">
+    <h1>Orbit deck</h1>
+    <p class="mut" style="margin:6px 0 0" id="sub">Real satellites, positions computed live from their orbits.</p>
+    <div class="grp pe" id="grp"></div>
+    <div class="grp pe" id="warp"></div>
+    <div class="mut" style="font-size:13px;margin-top:8px" id="clock"></div>
+  </div>
+  <div class="hud tr"><div class="card pe" id="passes"><b>Space station passes</b><div class="mut" style="font-size:14px">Working them out…</div></div></div>
+  <div class="hud bl"><div class="card" id="pick"><span class="mut">Tap or click a dot to identify it.</span></div></div>
+</div>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/textures.js"></script>
+<script src="core.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/satellite.js/6.0.2/satellite.min.js"></script>
+<script>
+{
+SK.nav("orbit.html","#6cb8ff");
+const $=id=>document.getElementById(id),esc=SK.esc,stage=$("stage");
+const GR=[["stations","Stations","#ffffff",1.0],["visual","Bright","#ffd35c",.9],["gps-ops","GPS","#5dffa8",.7],["weather","Weather","#3fe0d0",.7],["starlink","Starlink","#6cb8ff",.45]];
+const on=Object.fromEntries(GR.map(g=>[g[0],true]));
+const sats=[];const S=SK.data.sats||{};
+for(const [g,,col] of GR)for(const o of (S[g]||[])){try{const rec=satellite.json2satrec(o);sats.push({g,name:o.OBJECT_NAME,id:o.NORAD_CAT_ID,rec,col:new THREE.Color(col),p:[0,0,0],alt:0,v:0})}catch(e){}}
+$("sub").textContent=sats.length.toLocaleString()+" real satellites from CelesTrak, positions computed live from their orbits. Elements "+(SK.made()?SK.ago(SK.made()):"bundled")+".";
+$("grp").innerHTML=GR.map(([g,n,c])=>`<button type="button" data-g="${g}" aria-pressed="true"><i style="background:${c}"></i>${n} ${(S[g]||[]).length}</button>`).join("");
+$("grp").onclick=e=>{const b=e.target.closest("button");if(!b)return;on[b.dataset.g]=!on[b.dataset.g];b.setAttribute("aria-pressed",on[b.dataset.g]);recolor()};
+const WARPS=[1,60,600];let warp=1,simT=Date.now(),lastReal=performance.now();
+$("warp").innerHTML=WARPS.map(w=>`<button type="button" data-w="${w}" aria-pressed="${w===1}">${w===1?"Real time":w+"× speed"}</button>`).join("")+`<button type="button" data-w="0" aria-pressed="false">Now</button>`;
+$("warp").onclick=e=>{const b=e.target.closest("button");if(!b)return;const w=+b.dataset.w;if(w===0){simT=Date.now();warp=1}else warp=w;[...$("warp").children].forEach(c=>c.setAttribute("aria-pressed",+c.dataset.w===warp&&w!==0))};
+/* three */
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});stage.prepend(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.01,400);
+const ll=(a,b,r)=>new THREE.Vector3(...SK.ll(a,b,r));
+const tl=new THREE.TextureLoader(),sunU={value:new THREE.Vector3(1,0,0)};
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1,96,72),new THREE.ShaderMaterial({uniforms:{day:{value:tl.load(SKOLL_TEX.day)},night:{value:tl.load(SKOLL_TEX.night)},sun:sunU},
+ vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vN=normal;vV=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float d=dot(normalize(vN),normalize(sun));float m=smoothstep(-.12,.18,d);vec3 c=mix(texture2D(night,vUv).rgb*1.5+vec3(.01,.015,.03),texture2D(day,vUv).rgb*(.25+.95*max(d,0.)),m);c+=vec3(.25,.5,1.)*pow(1.-max(dot(vV,vec3(0,0,1)),0.),3.)*(.25+.75*m);gl_FragColor=vec4(c,1.);}`}));
+scene.add(earth);
+function spr(){const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d"),r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,"#fff");r.addColorStop(.4,"rgba(255,255,255,.6)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)}
+const SPR=spr();
+const pos=new Float32Array(sats.length*3),col=new Float32Array(sats.length*3);
+const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(pos,3));geo.setAttribute("color",new THREE.BufferAttribute(col,3));
+const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:.05,map:SPR,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(pts);
+function recolor(){sats.forEach((s,i)=>{const k=on[s.g]?(GR.find(g=>g[0]===s.g)[3]):0;col[i*3]=s.col.r*k;col[i*3+1]=s.col.g*k;col[i*3+2]=s.col.b*k});geo.attributes.color.needsUpdate=true}
+recolor();
+{const P=[];for(let i=0;i<2000;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(120+Math.random()*60);P.push(v.x,v.y,v.z)}const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:.5,color:0x8899aa,map:SPR,transparent:true,depthWrite:false})))}
+const ring=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55}));scene.add(ring);
+const me=new THREE.Mesh(new THREE.SphereGeometry(.012,12,8),new THREE.MeshBasicMaterial({color:0x6cb8ff}));scene.add(me);
+const pickM=new THREE.Mesh(new THREE.RingGeometry(.03,.04,24),new THREE.MeshBasicMaterial({color:0xffd35c,side:THREE.DoubleSide,transparent:true}));pickM.visible=false;scene.add(pickM);
+/* propagation (earth-fixed, so it lines up with the textured globe) */
+const ERAD=6371;
+function place(s,d){const pv=satellite.propagate(s.rec,d);if(!pv||!pv.position){s.dead=1;return}const gm=satellite.gstime(d),g=satellite.eciToGeodetic(pv.position,gm);
+  const la=satellite.degreesLat(g.latitude),lo=satellite.degreesLong(g.longitude);s.la=la;s.lo=lo;s.alt=g.height;s.v=Math.hypot(pv.velocity.x,pv.velocity.y,pv.velocity.z);s.p=SK.ll(la,lo,1+g.height/ERAD)}
+let batch=0;
+function step(d){const n=sats.length,B=Math.ceil(n/3);for(let i=batch*B;i<Math.min(n,(batch+1)*B);i++){const s=sats[i];if(s.dead)continue;place(s,d);pos[i*3]=s.p[0];pos[i*3+1]=s.p[1];pos[i*3+2]=s.p[2]}batch=(batch+1)%3;geo.attributes.position.needsUpdate=true}
+for(let b=0;b<3;b++)step(new Date());
+const iss=sats.find(s=>/ISS \(ZARYA\)/.test(s.name))||sats[0];
+function orbitRing(d){if(!iss)return;const P=[];for(let m=0;m<=95;m+=1){const t=new Date(+d+m*6e4),pv=satellite.propagate(iss.rec,t);if(!pv.position)continue;const g=satellite.eciToGeodetic(pv.position,satellite.gstime(t));P.push(...SK.ll(satellite.degreesLat(g.latitude),satellite.degreesLong(g.longitude),1+g.height/ERAD))}ring.geometry.dispose();ring.geometry=new THREE.BufferGeometry();ring.geometry.setAttribute("position",new THREE.Float32BufferAttribute(P,3))}
+/* passes for the chosen place */
+function passes(){const L=SK.loc(),obs={latitude:L.lat*SK.R,longitude:L.lon*SK.R,height:.05};const out=[];let cur=null;const t0=Date.now();
+  for(let s=0;s<36*3600&&out.length<4;s+=30){const t=new Date(t0+s*1000),pv=satellite.propagate(iss.rec,t);if(!pv.position)continue;const ecf=satellite.eciToEcf(pv.position,satellite.gstime(t)),la=satellite.ecfToLookAngles(obs,ecf),el=la.elevation/SK.R,az=la.azimuth/SK.R;
+    if(el>10){if(!cur)cur={start:t,max:el,az0:az,az1:az};cur.max=Math.max(cur.max,el);cur.az1=az;cur.end=t}else if(cur){cur.dark=SK.elev(L.lat,L.lon,cur.start)<-6;out.push(cur);cur=null}}
+  const dir=a=>["N","NE","E","SE","S","SW","W","NW"][Math.round(a/45)%8];
+  $("passes").innerHTML=`<b>${esc(iss.name)} over ${esc(L.name)}</b><div class="pass">`+(out.length?out.map(p=>`<span>${esc(p.start.toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"}))}</span><span class="mut">${dir(p.az0)} to ${dir(p.az1)}${p.dark?", dark sky":""}</span><b>${Math.round(p.max)}°</b>`).join(""):`<span class="mut" style="grid-column:1/-1">No passes above 10° in the next 36 hours.</span>`)+`</div><div class="mut" style="font-size:13px;margin-top:8px">Highest point shown on the right. Over 40° in a dark sky is spectacular.</div>`;
+  const v=ll(L.lat,L.lon,1.003);me.position.copy(v)}
+passes();SK.onLoc(()=>{passes();tgt.az=SK.loc().lon;tgt.el=Math.max(-60,Math.min(60,SK.loc().lat))});
+/* camera */
+let az=SK.loc().lon,el=Math.max(-60,Math.min(60,SK.loc().lat)),dist=3.6;const tgt={az,el};let drag=null,auto=true,last=0;
+stage.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};auto=false;last=Date.now()});
+addEventListener("pointermove",e=>{if(!drag)return;tgt.az-=(e.clientX-drag.x)*.25;tgt.el=Math.max(-85,Math.min(85,tgt.el+(e.clientY-drag.y)*.25));drag.x=e.clientX;drag.y=e.clientY;last=Date.now()});
+addEventListener("pointerup",e=>{if(drag&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5)pick(e);drag=null});
+stage.addEventListener("wheel",e=>{e.preventDefault();dist=Math.max(1.4,Math.min(16,dist*(1+Math.sign(e.deltaY)*.09)))},{passive:false});
+let picked=null;
+function pick(e){const r=renderer.domElement.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=18;const v=new THREE.Vector3(),cd=cam.position.length();
+  sats.forEach((s,i)=>{if(!on[s.g]||s.dead)return;v.set(s.p[0],s.p[1],s.p[2]);if(v.distanceTo(cam.position)>cd)return;v.project(cam);const x=(v.x+1)/2*r.width,y=(1-v.y)/2*r.height,d=Math.hypot(x-mx,y-my);if(d<bd){bd=d;best=s}});
+  picked=best;pickM.visible=!!best;showPick()}
+function showPick(){if(!picked){$("pick").innerHTML=`<span class="mut">Tap or click a dot to identify it.</span>`;return}const s=picked,g=GR.find(x=>x[0]===s.g);
+  $("pick").innerHTML=`<b style="font-family:Sora;font-size:18px">${esc(s.name)}</b><div class="mut" style="font-size:14px">${esc(g[1])} · NORAD ${esc(s.id)}</div><div style="display:flex;gap:22px;margin-top:8px"><div><span class="mut" style="font-size:13px">Height</span><br><b>${Math.round(s.alt).toLocaleString()} km</b></div><div><span class="mut" style="font-size:13px">Speed</span><br><b>${(s.v*3600).toLocaleString(undefined,{maximumFractionDigits:0})} km/h</b></div><div><span class="mut" style="font-size:13px">Over</span><br><b>${s.la.toFixed(1)}°, ${s.lo.toFixed(1)}°</b></div></div>`}
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<h&&!size.d){dist=5.4;size.d=1}}
+new ResizeObserver(size).observe(stage);size();
+let ringT=0;
+function frame(t){const now=performance.now(),dt=Math.min(.1,(now-lastReal)/1000);lastReal=now;simT+=dt*1000*warp;const d=new Date(simT);
+  if(auto&&!SK.reducedMotion)tgt.az+=dt*1.5;if(!auto&&Date.now()-last>9000)auto=true;
+  az+=(tgt.az-az)*Math.min(1,dt*4);el+=(tgt.el-el)*Math.min(1,dt*4);cam.position.set(...SK.ll(el,az,dist));cam.lookAt(0,0,0);
+  step(d);const s=SK.sun(d);sunU.value.set(...SK.ll(s.lat,s.lon,1));
+  if(simT-ringT>60000||simT<ringT){orbitRing(d);ringT=simT}
+  if(picked&&!picked.dead){pickM.position.set(...picked.p);pickM.lookAt(cam.position);if(t%500<20)showPick()}
+  $("clock").textContent=(warp>1?warp+"× ":"")+d.toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  renderer.render(scene,cam);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+</script></body></html>

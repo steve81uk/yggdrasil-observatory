@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planet pulse</title>
+<meta name="claude:search" content="A world map in SVG that replays the last week of real earthquakes from the USGS as rippling rings and musical notes, pitched by depth and loud by magnitude, alongside NASA EONET wildfires, volcanoes, storms and icebergs. Visitors play, pause and scrub the week, mute the sound and tap events. A seismograph turned instrument.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a seismologist's night shift that turned into a music session.
+   IDEA: a seismograph drum played as an instrument, one week in one minute.
+   PICTURE: SVG world map, quakes ripple out as rings, NASA hazard events as glyphs, a seismogram strip along the foot.
+   COLOUR and TYPE: shared night palette, magenta accent for quakes, orange fires, red volcanoes, blue storms, white ice. Sora and Inter.
+   LAYOUT: map fills the screen, title and transport top left, biggest/closest card top right, strip at the bottom. */
+#map{position:absolute;inset:0;width:100%;height:100%}
+.l{left:16px;top:16px;width:min(380px,calc(100% - 32px))}
+.l h1{font-size:clamp(28px,3.4vw,40px)}
+.r{right:16px;top:16px;width:min(300px,calc(100% - 32px))}
+.foot{left:16px;right:16px;bottom:14px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--mag);height:44px}
+#strip{width:100%;height:70px;display:block}
+.skzoom{bottom:100px;right:auto;left:16px}
+.an h3{font-size:14px;margin:10px 0 4px}.an svg{width:100%;height:110px;display:block}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:14px}.kv b{font-family:Sora;white-space:nowrap}
+@media(max-width:760px){.r{display:none}.l p{display:none}}
+</style></head><body>
+<div class="stagefill"><svg id="map" role="img" aria-label="World map of earthquakes and natural events"></svg>
+  <div class="hud l">
+    <h1>Planet pulse</h1>
+    <p class="mut" style="margin:6px 0 0" id="sub"></p>
+    <div class="ctl pe"><button class="btn on" id="play" type="button">Pause</button><button class="btn" id="snd" type="button">Sound off</button><span class="mut" id="when" style="font-size:14px;white-space:nowrap"></span></div>
+    <div class="ctl pe"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Replay position through the week"></div>
+    <div class="card" id="pick" style="margin-top:6px"><span class="mut">Tap a ring or a hazard symbol.</span></div>
+  </div>
+  <div class="hud r"><div class="card kv pe" id="kv"></div><button class="btn pe" id="anb" type="button" style="margin-top:8px;width:100%">Analyse the week</button><div class="card pe" id="an" style="display:none;margin-top:8px;max-height:56vh;overflow:auto"></div></div>
+  <div class="hud foot"><svg id="strip" aria-label="Seismogram of the replay"></svg></div>
+</div>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="core.js"></script>
+<script>
+{
+SK.nav("quake.html","#ff4f8b");
+const $=id=>document.getElementById(id),esc=SK.esc,svg=$("map"),NS="http://www.w3.org/2000/svg";
+const Q=(SK.data.quakes||[]).map(q=>({m:q[0],la:q[1],lo:q[2],dep:q[3],t:q[4],place:q[5]})).filter(q=>q.m!=null).sort((a,b)=>a.t-b.t);
+const E=(SK.data.eonet||[]).map(e=>({c:e[0],title:e[1],la:e[2],lo:e[3],d:e[4]}));
+const t0=Q.length?Q[0].t:Date.now()-6048e5,t1=Q.length?Q.at(-1).t:Date.now(),DUR=60;
+$("sub").textContent=`${Q.length} earthquakes of magnitude 2.5+ in the last week from the USGS, replayed in ${DUR} seconds. ${E.length} open NASA EONET events.`;
+const EC={wildfires:["#ff9a3d","Wildfire"],volcanoes:["#ff3d3d","Volcano"],severeStorms:["#6cb8ff","Storm"],seaLakeIce:["#e8eef7","Iceberg"],floods:["#3fe0d0","Flood"],drought:["#d9b26b","Drought"],dustHaze:["#c9a979","Dust"],earthquakes:["#ff4f8b","Quake"],landslides:["#a88b6a","Landslide"],snow:["#ffffff","Snow"]};
+const BW=1600,BH=640;let W,H,gQ,gE,vp;const pr=SK.proj(BW,BH,[-180,-62,180,82]);
+const PZ=SK.panzoom(svg,BW,BH,st=>{if(vp)vp.setAttribute("transform",`translate(${st.tx} ${st.ty}) scale(${st.k})`)},{max:30});
+function layout(){W=svg.clientWidth;H=svg.clientHeight;if(!W)return;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  let s=`<rect width="${W}" height="${H}" fill="#05070d"/><g id="vp"><g stroke="#ffffff0c" vector-effect="non-scaling-stroke">`;for(let lo=-150;lo<=150;lo+=30){const [x]=pr(0,lo);s+=`<line x1="${x}" x2="${x}" y1="0" y2="${BH}" vector-effect="non-scaling-stroke"/>`}for(let la=-60;la<=80;la+=20){const [,y]=pr(la,0);s+=`<line x1="0" x2="${BW}" y1="${y}" y2="${y}" vector-effect="non-scaling-stroke"/>`}
+  s+=`</g><path d="${SK.landPath(pr)}" fill="#0f1622" stroke="#26324a" stroke-width=".8" vector-effect="non-scaling-stroke"/><g id="gE"></g><g id="gQ"></g><g id="gMe"></g></g>`;svg.innerHTML=s;vp=svg.querySelector("#vp");PZ.resize(W,H);gQ=svg.querySelector("#gQ");gE=svg.querySelector("#gE");
+  gE.innerHTML=E.map((e,i)=>{const [x,y]=pr(e.la,e.lo),c=(EC[e.c]||["#ccc"])[0];const g=e.c==="wildfires"?`<path d="M0 -7 L6 5 L-6 5Z"/>`:e.c==="volcanoes"?`<path d="M-7 5 L-2 -5 L2 -5 L7 5Z"/>`:e.c==="severeStorms"?`<path d="M0 0 m-6 0 a6 6 0 1 1 6 6" fill="none" stroke="${c}" stroke-width="2.2"/>`:`<rect x="-4" y="-4" width="8" height="8" transform="rotate(45)"/>`;return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" fill="${c}" data-e="${i}" style="cursor:pointer"><circle r="12" fill="transparent"/>${g}</g>`}).join("");
+  const L=SK.loc(),[mx,my]=pr(L.lat,L.lon);svg.querySelector("#gMe").innerHTML=`<circle cx="${mx}" cy="${my}" r="5" fill="none" stroke="#e8eef7" stroke-width="2"/>`;
+  drawStrip()}
+new ResizeObserver(layout).observe(svg);SK.onLoc(()=>{layout();stats()});
+svg.addEventListener("click",e=>{if(PZ.moved)return;const g=e.target.closest("[data-e]"),q=e.target.closest("[data-q]");
+  if(g){const v=E[+g.dataset.e],c=EC[v.c]||["#ccc",v.c];$("pick").innerHTML=`<b style="color:${c[0]}">${esc(c[1])}</b> · ${esc(v.title)}<div class="mut" style="font-size:13px">NASA EONET, updated ${esc(v.d)}</div>`}
+  else if(q){const v=Q[+q.dataset.q];$("pick").innerHTML=`<b style="color:var(--mag)">M${v.m.toFixed(1)}</b> · ${esc(v.place)}<div class="mut" style="font-size:13px">${esc(new Date(v.t).toLocaleString())} · ${Math.round(v.dep)} km deep</div>`}});
+function stats(){if(!Q.length){$("kv").innerHTML="<span class='mut'>No quake data.</span>";return}const L=SK.loc(),big=Q.reduce((a,b)=>b.m>a.m?b:a),near=Q.reduce((a,b)=>SK.dist(L.lat,L.lon,b.la,b.lo)<SK.dist(L.lat,L.lon,a.la,a.lo)?b:a);const m5=Q.filter(q=>q.m>=5).length;
+  $("kv").innerHTML=`<span>Biggest<br><span class="mut">${esc(big.place)}</span></span><b>M${big.m.toFixed(1)}</b><span>Nearest to ${esc(L.name)}<br><span class="mut">${esc(near.place)}</span></span><b>${Math.round(SK.dist(L.lat,L.lon,near.la,near.lo)).toLocaleString()} km</b><span>Magnitude 5 and up</span><b>${m5}</b><span>Per hour, on average</span><b>${(Q.length/((t1-t0)/36e5)).toFixed(1)}</b>`}
+stats();
+
+/* analysis: Gutenberg-Richter, depth, and the space-weather question */
+$("anb").onclick=()=>{const a=$("an");const open=a.style.display==="none";a.style.display=open?"block":"none";$("anb").textContent=open?"Hide analysis":"Analyse the week";if(open)analyse()};
+function analyse(){const a=$("an");a.classList.add("an");if(!Q.length){a.textContent="No data";return}
+  const Ms=[];for(let m=2.5;m<=7.01;m+=.1)Ms.push([+m.toFixed(1),Q.filter(q=>q.m>=m-1e-9).length]);
+  const fit=Ms.filter(([m,n])=>m>=4.5&&n>=3).map(([m,n])=>[m,Math.log10(n)]);let b=null,a0=null;if(fit.length>3){const mx=fit.reduce((s,p)=>s+p[0],0)/fit.length,my=fit.reduce((s,p)=>s+p[1],0)/fit.length;b=-fit.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0)/fit.reduce((s,p)=>s+(p[0]-mx)**2,0);a0=my+b*mx}
+  const w=280,h=110,x=m=>24+(m-2.5)/4.5*(w-30),y=v=>h-16-v/3.2*(h-24);
+  let g=`<svg viewBox="0 0 ${w} ${h}"><g font-size="10" fill="#8b97ab">${[3,4,5,6,7].map(m=>`<text x="${x(m)}" y="${h-3}" text-anchor="middle">M${m}</text>`).join("")}${[1,10,100,1000].map(n=>`<text x="20" y="${y(Math.log10(n))+3}" text-anchor="end">${n}</text>`).join("")}</g>`+Ms.filter(r=>r[1]>0).map(([m,n])=>`<circle cx="${x(m)}" cy="${y(Math.log10(n))}" r="2.4" fill="#ff4f8b"/>`).join("");
+  if(b)g+=`<line x1="${x(4.5)}" y1="${y(a0-b*4.5)}" x2="${x(7)}" y2="${y(a0-b*7)}" stroke="#ffd35c" stroke-width="1.5"/>`;g+="</svg>";
+  const bins=[["Shallow, under 35 km",0,35],["35 to 70 km",35,70],["Intermediate, 70 to 300 km",70,300],["Deep, over 300 km",300,800]].map(([n,lo,hi])=>[n,Q.filter(q=>q.dep>=lo&&q.dep<hi).length]);const bm=Math.max(...bins.map(b=>b[1]));
+  /* hourly M4.5+ counts against Kp */
+  const kp=((SK.data.space||{}).kp||[]).filter(r=>r[2]!=="p").map(r=>[+new Date(r[0]+":00Z"),r[1]]);const pairs=[];for(const [t,k] of kp){const n=Q.filter(q=>q.m>=4.5&&q.t>=t&&q.t<t+108e5).length;if(t>=t0)pairs.push([k,n])}
+  let r=null;if(pairs.length>5){const mx=pairs.reduce((s,p)=>s+p[0],0)/pairs.length,my=pairs.reduce((s,p)=>s+p[1],0)/pairs.length,sxy=pairs.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0),sxx=pairs.reduce((s,p)=>s+(p[0]-mx)**2,0),syy=pairs.reduce((s,p)=>s+(p[1]-my)**2,0);r=sxy/Math.sqrt(sxx*syy||1)}
+  const kx=k=>20+k/6*(w-26),ny=Math.max(1,...pairs.map(p=>p[1])),ky=n=>h-16-n/ny*(h-24);
+  const sc=`<svg viewBox="0 0 ${w} ${h}"><g font-size="10" fill="#8b97ab"><text x="${w/2}" y="${h-3}" text-anchor="middle">Kp in that 3-hour block</text><text x="4" y="10">quakes M4.5+</text></g>${pairs.map(p=>`<circle cx="${kx(p[0])}" cy="${ky(p[1])}" r="2.6" fill="#6cb8ff" opacity=".8"/>`).join("")}</svg>`;
+  const volc=(SK.data.eonet||[]).filter(e=>e[0]==="volcanoes");
+  a.innerHTML=`<h3>Gutenberg–Richter law</h3><div class="mut" style="font-size:13px">Each step up in magnitude is about ten times rarer. This week's slope (b-value) for M4.5+: <b style="color:#ffd35c">${b?b.toFixed(2):"–"}</b>. The world average is close to 1.0.</div>${g}
+  <h3>How deep</h3>${bins.map(([n,c])=>`<div style="display:grid;grid-template-columns:1fr 40px;gap:6px;font-size:13px;margin:3px 0"><div><div style="height:8px;border-radius:4px;background:#ff4f8b;width:${c/bm*100}%"></div><span class="mut">${n}</span></div><b style="text-align:right">${c}</b></div>`).join("")}
+  <h3>Do space storms trigger earthquakes?</h3><div class="mut" style="font-size:13px">Each dot is a 3-hour block: Earth's magnetic activity against the number of M4.5+ quakes. Correlation r = <b style="color:#6cb8ff">${r!=null?r.toFixed(2):"–"}</b>${r!=null?(Math.abs(r)<.2?", which is basically noise":Math.abs(r)<.4?", weak, and with this little data it is very likely chance":", interesting, but a week of data cannot prove anything"):""}. Scientists have found no reliable link.</div>${sc}
+  <h3>Volcanoes NASA is watching</h3><div class="mut" style="font-size:13px">${volc.length?volc.map(v=>esc(v[1])).join(" · "):"No open volcano events in EONET right now."}</div>`}
+/* seismogram strip: magnitude spikes along the week */
+function drawStrip(){const s=$("strip"),w=s.clientWidth,h=s.clientHeight;if(!w)return;let d="";const N=Math.max(80,w/2|0),bins=new Array(N).fill(0);for(const q of Q){const i=Math.min(N-1,((q.t-t0)/(t1-t0)*N)|0);bins[i]=Math.max(bins[i],q.m)}
+  bins.forEach((m,i)=>{const x=i/(N-1)*w,a=m?(m-2)/6*(h/2-4):0;d+=`M${x.toFixed(1)} ${h/2-a}L${x.toFixed(1)} ${h/2+a}`});
+  s.innerHTML=`<rect width="${w}" height="${h}" rx="10" fill="#0b1019e6" stroke="#1c2433"/><path d="${d}" stroke="#ff4f8b" stroke-width="1.4" opacity=".8"/><line id="ph" x1="0" x2="0" y1="6" y2="${h-6}" stroke="#e8eef7" stroke-width="2"/>`}
+/* sound */
+let ac=null;$("snd").onclick=()=>{if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}}else{ac.close();ac=null}$("snd").textContent=ac?"Sound on":"Sound off";$("snd").classList.toggle("on",!!ac)};
+const SCALE=[0,3,5,7,10,12,15,17,19,22];
+function note(q){if(!ac)return;const depthStep=Math.min(9,Math.floor(q.dep/40)),f=110*Math.pow(2,(SCALE[9-depthStep])/12);const o=ac.createOscillator(),g=ac.createGain(),fl=ac.createBiquadFilter();o.type=q.m>=5?"sawtooth":"triangle";o.frequency.value=f;fl.type="lowpass";fl.frequency.value=600+q.m*300;
+  const v=Math.min(.25,.015*Math.pow(1.9,q.m-2.5));g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(v,ac.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.4+q.m*.25);o.connect(fl).connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+1+q.m*.3)}
+/* replay */
+let playing=!SK.reducedMotion,pos=0,qi=0,last=performance.now();const rings=[];
+$("play").onclick=()=>{playing=!playing;$("play").textContent=playing?"Pause":"Play";$("play").classList.toggle("on",playing)};
+if(!playing){$("play").textContent="Play";$("play").classList.remove("on")}
+$("scrub").oninput=e=>{pos=+e.target.value/1000;qi=Q.findIndex(q=>q.t>=t0+pos*(t1-t0));if(qi<0)qi=Q.length;gQ.innerHTML="";rings.length=0};
+function frame(t){const dt=Math.min(.1,(t-last)/1000);last=t;if(!vp){requestAnimationFrame(frame);return}
+  if(playing){pos+=dt/DUR;if(pos>1){pos=0;qi=0;gQ.innerHTML="";rings.length=0}$("scrub").value=pos*1000}
+  const now=t0+pos*(t1-t0);
+  while(qi<Q.length&&Q[qi].t<=now){const q=Q[qi],[x,y]=pr(q.la,q.lo);const g=document.createElementNS(NS,"g");g.setAttribute("data-q",qi);g.style.cursor="pointer";
+    const r=2+Math.pow(q.m-2,1.6)*1.6;g.innerHTML=`<circle cx="${x}" cy="${y}" r="${r}" fill="#ff4f8b" opacity=".85"/><circle class="w" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ff4f8b" stroke-width="${q.m>=5?2:1}"/>`;gQ.appendChild(g);rings.push({g,r,born:t,m:q.m});if(playing)note(q);qi++}
+  for(let i=rings.length-1;i>=0;i--){const R=rings[i],a=(t-R.born)/1000,w=R.g.lastChild;if(a<3){w.setAttribute("r",R.r+a*(8+R.m*6));w.setAttribute("opacity",1-a/3)}else if(w.getAttribute("opacity")!=="0"){w.setAttribute("opacity","0")}
+    if(a>DUR*.5){R.g.firstChild.setAttribute("opacity",Math.max(.15,.85-(a-DUR*.5)/20))}}
+  if(gQ.childNodes.length>700){gQ.removeChild(gQ.firstChild);rings.shift()}
+  $("when").textContent=new Date(now).toLocaleString([],{weekday:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
+  const ph=document.getElementById("ph");if(ph){const w=$("strip").clientWidth;ph.setAttribute("x1",pos*w);ph.setAttribute("x2",pos*w)}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+</script></body></html>

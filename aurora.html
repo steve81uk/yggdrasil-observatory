@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sköll Aurora Watch</title>
+<meta name="claude:search" content="A live 3D globe showing the NOAA aurora oval, the solar wind streaming onto Earth's magnetic shield, and a verdict on whether the Northern Lights are visible from a chosen location tonight. Visitors drag the planet, pick a location, and read Kp forecasts and solar wind charts. Dark space-observatory look, like a mission-control aurora forecast.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: calm mission control at night, precise, a little awe.
+   IDEA: an observatory console: the planet is the instrument, numbers sit at its edge.
+   PICTURE: a live WebGL Earth, city lights on the night side, the aurora oval glowing, solar wind particles parting round the magnetosphere.
+   COLOUR and TYPE: deep space ink, aurora green lead, solar magenta for south-pointing Bz and storms. Sora titles, Inter text.
+   LAYOUT: globe fills the first screen, verdict console on the right (stacks below on phones), then Kp and solar wind bands, then a short how-to-read. */
+:root{color-scheme:dark;--bg:#05070d;--ink:#e8eef7;--mut:#8b97ab;--line:#1c2433;--pan:#0b1019;--grn:#5dffa8;--yel:#ffd35c;--org:#ff9a3d;--mag:#ff4f8b;--blu:#6cb8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--grn);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);min-height:min(calc(100vh - 53px),900px);border-bottom:1px solid var(--line)}
+#stage{position:relative;min-height:520px;cursor:grab;touch-action:none;background:radial-gradient(ellipse at 40% 45%,#0c1730 0,#05070d 65%)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage:active{cursor:grabbing}
+.top{position:absolute;left:clamp(16px,3vw,36px);top:clamp(16px,3vw,32px);right:16px;pointer-events:none;z-index:2}
+.top h1{font-size:clamp(30px,4vw,46px)}
+.top p{margin:8px 0 0;max-width:34em;color:var(--mut)}
+.badge{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:#0b1019cc;font-size:13px;pointer-events:auto}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.live .dot{background:var(--grn);box-shadow:0 0 10px var(--grn);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.legend{position:absolute;left:clamp(16px,3vw,36px);bottom:18px;display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);pointer-events:none}
+.legend i{display:inline-block;width:22px;height:8px;border-radius:4px;vertical-align:middle;margin-right:6px}
+.hint{position:absolute;right:16px;bottom:18px;font-size:13px;color:var(--mut);pointer-events:none}
+.side{background:var(--pan);border-left:1px solid var(--line);padding:clamp(20px,3vw,36px);display:flex;flex-direction:column;gap:22px}
+.kick{font-size:13px;color:var(--mut)}
+#verdict{font-size:clamp(28px,3vw,38px);color:var(--grn)}
+#vsub{margin:10px 0 0;color:var(--ink)}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#070b13}
+.row b{font-family:Sora,Inter;font-size:20px;white-space:nowrap}
+.row span{font-size:14px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:#070b13;cursor:pointer}
+.chips button[aria-pressed=true]{border-color:var(--grn);color:var(--grn)}
+.coords{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.coords input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#070b13;width:100%}
+.coords button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--grn);color:#04210f;font-weight:600;cursor:pointer}
+label.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:600px){.hint{display:none}}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--line)}#stage{min-height:72vh}}
+</style>
+<section class="hero">
+  <div id="stage" aria-label="Interactive 3D Earth with the live aurora oval. Drag to rotate, scroll or pinch to zoom.">
+    <div class="top">
+      <h1>Sköll Aurora Watch</h1>
+      <p>Where the Northern Lights are right now, how hard the Sun is hitting us, and whether you'll see them tonight.</p>
+      <div class="badge" id="badge"><span class="dot"></span><span id="btxt">Loading NOAA data…</span></div>
+    </div>
+    <div class="legend"><span><i style="background:linear-gradient(90deg,#1d6b45,#5dffa8)"></i>Aurora chance</span><span><i style="background:linear-gradient(90deg,#ffd35c,#ff4f8b)"></i>Strong aurora</span><span><i style="background:#6cb8ff"></i>Solar wind</span></div>
+    <div class="hint">Drag to spin · scroll to zoom</div>
+  </div>
+  <aside class="side">
+    <div>
+      <div class="kick" id="where">England, tonight</div>
+      <h2 id="verdict">Checking the sky…</h2>
+      <p id="vsub"></p>
+    </div>
+    <div class="rows" id="rows"></div>
+    <div>
+      <div class="kick" style="margin-bottom:8px">Choose a place</div>
+      <div class="chips" id="chips"></div>
+      <form class="coords" id="cform" style="margin-top:10px">
+        <label class="sr" for="lat">Latitude</label><input id="lat" inputmode="decimal" placeholder="Latitude">
+        <label class="sr" for="lon">Longitude</label><input id="lon" inputmode="decimal" placeholder="Longitude">
+        <button type="submit">Check</button>
+      </form>
+    </div>
+  </aside>
+</section>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.band h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}
+.kp{display:flex;align-items:flex-end;gap:2px;height:200px;margin-top:20px;border-bottom:1px solid var(--line);position:relative}
+.kp div{flex:1;border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.kp .p{opacity:.45}
+.kp .now{outline:2px solid var(--ink);outline-offset:1px}
+.kpx{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+.fig{position:relative;height:150px;margin-top:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ch h3{font-size:16px;font-family:Inter;font-weight:600;margin-top:18px}
+.ch h3 span{color:var(--mut);font-weight:400}
+.keys{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:12px}
+.keys i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2 id="kph">Geomagnetic activity</h2>
+    <p class="mut" id="kpp">Kp index, three-hour blocks. Faded bars are NOAA's forecast.</p>
+    <div class="kp" id="kp" role="img" aria-label="Kp index bar chart"></div>
+    <div class="kpx" id="kpx"></div>
+    <div class="keys"><span><i style="background:var(--grn)"></i>Quiet, under 4</span><span><i style="background:var(--yel)"></i>Active, 4</span><span><i style="background:var(--org)"></i>Storm, 5 to 6</span><span><i style="background:var(--mag)"></i>Strong storm, 7+</span></div>
+  </div>
+  <div class="ch">
+    <h2 id="swh">Solar wind at L1</h2>
+    <p class="mut">Last 24 hours from the spacecraft 1.5 million km sunward. It reaches Earth 30 to 60 minutes later.</p>
+    <h3>Speed <span>km/s</span></h3><div class="fig"><svg id="c1"></svg></div>
+    <h3>Density <span>protons/cm³</span></h3><div class="fig"><svg id="c2"></svg></div>
+    <h3>Bz, north–south field <span>nT · below zero opens the door</span></h3><div class="fig"><svg id="c3"></svg></div>
+  </div>
+</div></section>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.5vw,32px);margin-top:20px}
+.how div{border-top:2px solid var(--grn);padding-top:14px}
+.how h3{font-size:18px;margin-bottom:6px}
+.how p{margin:0;color:var(--mut)}
+@media(max-width:860px){.how{grid-template-columns:1fr}}
+footer{font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
+footer a{color:var(--blu)}
+</style>
+
+<style>
+.ai{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,3vw,48px);align-items:start}
+@media(max-width:860px){.ai{grid-template-columns:1fr}}
+.big{font-family:Sora,Inter;font-size:clamp(56px,8vw,96px);line-height:1;color:var(--grn)}
+.cmp{display:flex;gap:28px;flex-wrap:wrap;margin:14px 0 22px}
+.cmp b{display:block;font-family:Sora;font-size:24px}
+table.m{width:100%;border-collapse:collapse;font-size:15px}
+table.m th,table.m td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.m th:first-child,table.m td:first-child{text-align:left}
+table.m tr.me td{color:var(--grn);font-weight:600}
+table.m th{color:var(--mut);font-weight:400;font-size:13px}
+.fig.tall{height:240px}
+</style>
+<section class="band" style="border-top:1px solid var(--line);background:#070b13"><div class="wrap ai">
+  <div>
+    <div class="kick">Sköll's own forecast · neural network</div>
+    <h2 id="aih" style="margin:6px 0 14px">Kp in 3 hours</h2>
+    <div class="big" id="aikp">–</div>
+    <div class="cmp"><div><span class="mut">Kp now</span><b id="aino">–</b></div><div><span class="mut">NOAA for then</span><b id="ainoaa">–</b></div><div><span class="mut">Trend</span><b id="aitr">–</b></div></div>
+    <p class="mut" id="aiabout"></p>
+    <table class="m" id="mt"></table>
+  </div>
+  <div>
+    <h3 style="font-size:18px">Replay: the May 2024 Gannon superstorm</h3>
+    <p class="mut" style="margin:6px 0 0">The strongest storm in 20 years, inside the unseen test years. Green is Sköll's forecast made 3 hours earlier, white is what actually happened, grey is "assume nothing changes".</p>
+    <div class="fig tall"><svg id="c4"></svg></div>
+    <div class="keys"><span><i style="background:#e8eef7"></i>Actual Kp</span><span><i style="background:var(--grn)"></i>Sköll, 3 h ahead</span><span><i style="background:#56627a"></i>Persistence</span></div>
+  </div>
+</div></section>
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>How to read the sky</h2>
+  <div class="how">
+    <div><h3>The oval</h3><p>The glowing ring is NOAA's OVATION model: the chance of aurora in the next half hour or so. It sits over the poles and swells towards the equator in storms. You can see it on your northern horizon from several hundred kilometres away.</p></div>
+    <div><h3>Kp</h3><p>A 0 to 9 scale of how disturbed Earth's magnetic field is. Northern Scotland usually needs Kp 5. Southern England needs around 7. Kp 5 and above is a geomagnetic storm.</p></div>
+    <div><h3>Bz and speed</h3><p>When the solar wind's magnetic field points south (negative Bz) and holds there, it couples with Earth's field and pours energy in. Fast wind, over 500 km/s, makes it stronger. Watch Bz for the early warning.</p></div>
+  </div>
+</div></section>
+<footer class="band"><div class="wrap">Data: NOAA Space Weather Prediction Center (OVATION aurora model, planetary K index, real-time solar wind). Earth imagery: NASA Blue Marble and Black Marble via three-globe. Kp-needed figures are a rule of thumb for Europe; clouds aren't included, so check a local forecast. Built as part of the Sköll Track space-weather project. <a href="https://www.swpc.noaa.gov/products/aurora-30-minute-forecast">NOAA aurora forecast</a></div></footer>
+
+<script src="data/feeds.js"></script><script src="data/textures.js"></script><script src="data/model.js"></script><script src="core.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const SNAP=(window.SKOLL_DATA&&SKOLL_DATA.space)||null;
+const DAY=SKOLL_TEX.day,NIGHT=SKOLL_TEX.night;SK.nav("aurora.html","#5dffa8");
+const API="https://services.swpc.noaa.gov/";
+const PLACES=[["England",51.4769,-0.0005],["Edinburgh",55.953,-3.189],["Shetland",60.39,-1.2],["Reykjavík",64.146,-21.942],["Tromsø",69.649,18.956],["Fairbanks",64.838,-147.716]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const R=Math.PI/180;
+let D=null,live=false,loc={name:"Greenwich",lat:51.4769,lon:-0.0005};
+try{const s=JSON.parse(localStorage.getItem("skoll-loc"));if(s&&isFinite(s.lat))loc=s}catch(e){}
+
+/* ---------- data ---------- */
+const utc=t=>new Date(t.length<=16?t+":00Z":(/[Z+]/.test(t.slice(10))?t:t+"Z"));
+async function getJ(p){const c=new AbortController();const to=setTimeout(()=>c.abort(),15000);try{const r=await fetch(API+p,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(to)}}
+function series(rows,keys){rows=rows.filter(r=>r.active).sort((a,b)=>a.time_tag<b.time_tag?-1:1);if(!rows.length)return[];const last=utc(rows.at(-1).time_tag.slice(0,16));const seen=new Set(),out=[];for(const r of rows){const t=utc(r.time_tag.slice(0,16));if(last-t>864e5)continue;const k=t.getUTCDate()+"-"+t.getUTCHours()+"-"+Math.floor(t.getUTCMinutes()/10);if(seen.has(k))continue;seen.add(k);out.push([r.time_tag.slice(0,16),...keys.map(x=>r[x])])}return out}
+async function loadLive(){
+  const [ov,kp,w,m]=await Promise.all([getJ("json/ovation_aurora_latest.json"),getJ("products/noaa-planetary-k-index-forecast.json"),getJ("json/rtsw/rtsw_wind_1m.json"),getJ("json/rtsw/rtsw_mag_1m.json")]);
+  return{ovation:{obs:ov["Observation Time"],fc:ov["Forecast Time"],p:ov.coordinates.filter(c=>c[2]>0)},kp:kp.map(r=>[r.time_tag.slice(0,16),+r.kp,(r.observed||"o")[0]]),wind:series(w,["proton_speed","proton_density"]),mag:series(m,["bt","bz_gsm","by_gsm"])};
+}
+function grid(){const g=new Float32Array(360*181);for(const [lo,la,v] of D.ovation.p)g[((lo%360+360)%360)*181+(la+90)]=v;return g}
+let G=null;
+const prob=(la,lo)=>G[((Math.round(lo)%360+360)%360)*181+Math.max(0,Math.min(180,Math.round(la)+90))];
+
+/* ---------- sun ---------- */
+function sun(d){const n=(d-Date.UTC(2000,0,1,12))/864e5;const L=(280.46+.9856474*n)%360,g=(357.528+.9856003*n)*R;const lam=(L+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,eps=(23.439-4e-7*n)*R;const dec=Math.asin(Math.sin(eps)*Math.sin(lam));const ra=Math.atan2(Math.cos(eps)*Math.sin(lam),Math.cos(lam));const gmst=(280.46061837+360.98564736629*n)%360;let lon=(ra/R-gmst)%360;if(lon>180)lon-=360;if(lon<-180)lon+=360;return{lat:dec/R,lon}}
+function elev(la,lo,d){const s=sun(d);const a=Math.sin(la*R)*Math.sin(s.lat*R)+Math.cos(la*R)*Math.cos(s.lat*R)*Math.cos((lo-s.lon)*R);return Math.asin(a)/R}
+const hm=d=>d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+
+/* ---------- verdict ---------- */
+function verdict(){
+  const now=new Date(),{lat,lon}=loc,hem=lat>=0?1:-1,al=Math.abs(lat);
+  const here=prob(lat,lon);let edge=null;
+  for(let a=90;a>=0;a--){let mx=0;for(let dl=-8;dl<=8;dl+=2)mx=Math.max(mx,prob(hem*a,lon+dl));if(mx>=10)edge=a}
+  const gap=edge==null?99:edge-al;
+  const e=elev(lat,lon,now),dark=e<=-12;let darkAt=null;
+  if(!dark)for(let m=10;m<=1440;m+=10){const t=new Date(+now+m*6e4);if(elev(lat,lon,t)<=-12){darkAt=t;break}}
+  const kps=D.kp.map(r=>({t:utc(r[0]),k:r[1],o:r[2]}));const obs=kps.filter(r=>r.o!=="p");const kNow=obs.length?obs.at(-1).k:0;
+  const tonight=kps.filter(r=>r.t>=now-108e5&&r.t<=+now+18*36e5);const kMax=Math.max(kNow,...tonight.map(r=>r.k));
+  const need=Math.max(0,Math.min(9,Math.round((66-al)/2)));
+  let v,c,sub;
+  if(here>=30){v="Aurora overhead";c="var(--mag)";sub="The oval is right above you."}
+  else if(here>=10||gap<=3){v="Good chance tonight";c="var(--grn)";sub="The oval is close enough to see high in the sky."}
+  else if(gap<=8){v="Possible on the horizon";c="var(--yel)";sub="Look low to the "+(hem>0?"north":"south")+", away from lights. A camera will see it before your eyes do."}
+  else if(Math.max(kMax,KP3||0)>=need){v="Watch later tonight";c="var(--yel)";sub="Not visible now, but NOAA forecasts enough activity in the next 18 hours."}
+  else{v="Not tonight";c="var(--mut)";sub="The oval is "+Math.round(gap)+"° of latitude "+(hem>0?"north":"south")+" of you. You'd need about Kp "+need+"."}
+  if(!dark&&v!=="Not tonight")sub+=e>-6?" It's daylight here now"+(darkAt?", dark from "+hm(darkAt)+".":"."):" Twilight now"+(darkAt?", fully dark from "+hm(darkAt)+".":".");
+  $("where").textContent=loc.name+", "+(dark?"now":"tonight");$("verdict").textContent=v;$("verdict").style.color=c;$("vsub").textContent=sub;
+  const rowsD=[["Aurora chance here",Math.round(here)+"%","NOAA OVATION, next ~30 min"],["Oval edge",edge==null?"None":Math.round(edge)+"°"+(hem>0?"N":"S"),gap>0&&gap<99?Math.round(gap)+"° from you":gap<=0?"You're inside it":"Not on your side tonight"],["Kp now · next 18 h",kNow.toFixed(1)+" · "+kMax.toFixed(1),"You need roughly Kp "+need],["Sköll AI, Kp in 3 h",KP3==null?"–":KP3.toFixed(1),"Neural forecast from live solar wind"],["Sky",dark?"Dark":e>-6?"Daylight":"Twilight","Sun "+Math.round(e)+"° "+(e<0?"below":"above")+" the horizon"]];
+  const sk=SK.data.sky,sl=SK.data.loc;if(sk&&sk.now&&sl&&SK.dist(sl[0],sl[1],lat,lon)<60){const cc=sk.now.cloud_cover;rowsD.push(["Cloud cover",cc+"%",cc>70?"Clouds will hide it, sadly":cc>35?"Gaps possible, keep checking":"Clear enough to look"])}
+  $("rows").innerHTML=rowsD.map(r=>`<div class="row"><div>${esc(r[0])}<br><span>${esc(r[2])}</span></div><b>${esc(r[1])}</b></div>`).join("");
+  $("chips").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.n===loc.name));
+  $("lat").value=loc.lat.toFixed(2);$("lon").value=loc.lon.toFixed(2);
+}
+$("chips").innerHTML=PLACES.map(p=>`<button type="button" data-n="${esc(p[0])}">${esc(p[0])}</button>`).join("");
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const p=PLACES.find(x=>x[0]===b.dataset.n);setLoc({name:p[0],lat:p[1],lon:p[2]})});
+$("cform").addEventListener("submit",e=>{e.preventDefault();const la=parseFloat($("lat").value),lo=parseFloat($("lon").value);if(!(Math.abs(la)<=90&&Math.abs(lo)<=180))return;setLoc({name:"Your spot",lat:la,lon:lo})});
+function setLoc(l){SK.setLoc(l)}
+SK.onLoc(l=>{loc=l;if(D)verdict();placeMarker();fly()});
+
+/* ---------- charts ---------- */
+function kpChart(){
+  const now=Date.now(),rows=D.kp.map(r=>({t:utc(r[0]),k:r[1],p:r[2]==="p"}));
+  const col=k=>k>=7?"var(--mag)":k>=5?"var(--org)":k>=4?"var(--yel)":"var(--grn)";
+  $("kp").innerHTML=rows.map(r=>{const cur=r.t<=now&&now<+r.t+108e5;return `<div class="${r.p?"p":""}${cur?" now":""}" style="height:${Math.max(1,r.k/9*100)}%;background:${col(r.k)}" title="${esc(r.t.toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"}))}: Kp ${r.k.toFixed(2)}"></div>`}).join("");
+  const days=[...new Set(rows.map(r=>r.t.toLocaleDateString([],{weekday:"short"})))];
+  $("kpx").innerHTML=days.map(d=>`<span>${esc(d)}</span>`).join("");
+  const nxt=rows.filter(r=>r.p);const mx=nxt.length?Math.max(...nxt.map(r=>r.k)):0;
+  $("kph").textContent=mx>=5?"Storm forecast: Kp "+mx.toFixed(1)+" ahead":mx>=4?"Active spells forecast, peak Kp "+mx.toFixed(1):"Quiet field forecast, peak Kp "+mx.toFixed(1);
+}
+function line(svg,data,ci,color,zero){
+  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const pts=data.filter(r=>r[ci]!=null);if(pts.length<2){svg.innerHTML="";return}
+    const xs=pts.map(r=>+utc(r[0])),ys=pts.map(r=>+r[ci]);let lo=Math.min(...ys),hi=Math.max(...ys);if(zero){const m=Math.max(Math.abs(lo),Math.abs(hi),5);lo=-m;hi=m}else{const pd=(hi-lo)*.15||1;lo=Math.max(0,lo-pd);hi+=pd}
+    const L=W<520?34:44,x=v=>L+(v-xs[0])/(xs.at(-1)-xs[0])*(W-L-6),y=v=>6+(1-(v-lo)/(hi-lo))*(H-24);
+    const d=pts.map((r,i)=>(i?"L":"M")+x(xs[i]).toFixed(1)+" "+y(ys[i]).toFixed(1)).join("");
+    let s=`<g font-size="12" fill="#8b97ab">`;for(const t of [lo,(lo+hi)/2,hi]){s+=`<line x1="${L}" x2="${W-6}" y1="${y(t)}" y2="${y(t)}" stroke="#1c2433"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${hi-lo<10?t.toFixed(1):Math.round(t)}</text>`}
+    s+=`<text x="${L}" y="${H-2}">${esc(hm(new Date(xs[0])))}</text><text x="${W-6}" y="${H-2}" text-anchor="end">${esc(hm(new Date(xs.at(-1))))}</text></g>`;
+    if(zero){s+=`<defs><clipPath id="cz"><rect x="0" y="${y(0)}" width="${W}" height="${H}"/></clipPath></defs><path d="${d}L${x(xs.at(-1))} ${y(0)}L${x(xs[0])} ${y(0)}Z" fill="#ff4f8b33" clip-path="url(#cz)"/><line x1="${L}" x2="${W-6}" y1="${y(0)}" y2="${y(0)}" stroke="#8b97ab" stroke-dasharray="3 3"/>`}
+    s+=`<path d="${d}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round"/>`;
+    const lv=ys.at(-1);s+=`<circle cx="${x(xs.at(-1))}" cy="${y(lv)}" r="3.5" fill="${color}"/>`;svg.innerHTML=s};
+  draw();if(!svg._ro){svg._ro=new ResizeObserver(()=>svg._d());svg._ro.observe(svg)}svg._d=draw;
+}
+function charts(){kpChart();line($("c1"),D.wind,1,"#6cb8ff");line($("c2"),D.wind,2,"#5dffa8");line($("c3"),D.mag,2,"#ff4f8b",true);
+  const w=D.wind.at(-1)||[],m=D.mag.at(-1)||[];$("swh").textContent="Solar wind: "+(w[1]?Math.round(w[1])+" km/s":"no reading")+(m[2]!=null?", Bz "+(+m[2]).toFixed(1)+" nT"+(m[2]<0?" south":" north"):"")}
+
+/* ---------- 3D ---------- */
+const stage=$("stage");let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){renderer=null}
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.05,200);
+const ll=(la,lo,r=1)=>{const p=(lo+180)*R,t=la*R;return new THREE.Vector3(-Math.cos(p)*Math.cos(t)*r,Math.sin(t)*r,Math.sin(p)*Math.cos(t)*r)};
+const tl=new THREE.TextureLoader();
+const sunU={value:new THREE.Vector3(1,0,0)};
+const earthMat=new THREE.ShaderMaterial({uniforms:{day:{value:tl.load(DAY)},night:{value:tl.load(NIGHT)},sun:sunU},
+ vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vN=normal;vV=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float d=dot(normalize(vN),normalize(sun));float m=smoothstep(-.12,.18,d);vec3 dc=texture2D(day,vUv).rgb*(.25+.95*max(d,0.));vec3 nc=texture2D(night,vUv).rgb*1.6+vec3(.01,.015,.03);vec3 c=mix(nc,dc,m);float rim=pow(1.-max(dot(vV,vec3(0,0,1)),0.),3.);c+=vec3(.25,.5,1.)*rim*(.25+.75*m);gl_FragColor=vec4(c,1.);}`});
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1,128,96),earthMat);scene.add(earth);
+const atm=new THREE.Mesh(new THREE.SphereGeometry(1.06,64,48),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false,
+ vertexShader:`varying vec3 vV;void main(){vV=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec3 vV;void main(){float i=pow(.72-dot(vV,vec3(0,0,1)),4.);gl_FragColor=vec4(.3,.6,1.,1.)*i;}`}));scene.add(atm);
+function sprite(){const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(.35,"rgba(255,255,255,.45)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
+const SPR=sprite();
+const pmat=s=>new THREE.PointsMaterial({size:s,map:SPR,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
+let aur=null;
+function buildAurora(){
+  if(aur){scene.remove(aur);aur.children.forEach(o=>o.geometry.dispose())}
+  aur=new THREE.Group();const P=[],C=[],P2=[],C2=[];
+  for(const [lo,la,v] of D.ovation.p){if(v<3)continue;const lon=lo>180?lo-360:lo;const t=Math.min(1,v/60);
+    for(let k=0;k<3;k++){const p=ll(la+(Math.random()-.5),lon+(Math.random()-.5),1.012+Math.random()*.02);P.push(p.x,p.y,p.z);
+      const g=.05+.75*Math.pow(t,.7);C.push(g*(.1+.9*t*t),g,g*(.22-.12*t))}
+    if(v>=15){const p=ll(la+(Math.random()-.5),lon+(Math.random()-.5),1.04+Math.random()*.03);const q=.25*t+.05;P2.push(p.x,p.y,p.z);C2.push(q*1.1,q*.12,q*.45)}}
+  const mk=(P,C,s)=>{const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.setAttribute("color",new THREE.Float32BufferAttribute(C,3));return new THREE.Points(g,pmat(s))};
+  aur.add(mk(P,C,.034));if(P2.length)aur.add(mk(P2,C2,.06));scene.add(aur);
+}
+// stars
+{const P=[],C=[];for(let i=0;i<2600;i++){const v=new THREE.Vector3().randomDirection?new THREE.Vector3().randomDirection():new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();v.multiplyScalar(60+Math.random()*40);P.push(v.x,v.y,v.z);const b=.3+Math.random()*.7;C.push(b,b,b*1.1)}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.setAttribute("color",new THREE.Float32BufferAttribute(C,3));scene.add(new THREE.Points(g,pmat(.35)))}
+// solar wind
+const NW=2400,wpos=new Float32Array(NW*3),wcol=new Float32Array(NW*3),wseed=[];
+const wg=new THREE.BufferGeometry();wg.setAttribute("position",new THREE.BufferAttribute(wpos,3));wg.setAttribute("color",new THREE.BufferAttribute(wcol,3));
+const wind=new THREE.Points(wg,pmat(.15));wind.frustumCulled=false;wind.renderOrder=2;scene.add(wind);
+let S=new THREE.Vector3(1,0,0),U=new THREE.Vector3(),V=new THREE.Vector3(),R0=2,vel=400,bz=0;
+function resetP(i,a){const ang=Math.random()*6.283,rr=Math.sqrt(Math.random())*3.4;wseed[i]={a:a??(6+Math.random()*10),r:rr,ang}}
+for(let i=0;i<NW;i++)resetP(i);
+function windParams(){const w=D.wind.at(-1)||[],m=D.mag.at(-1)||[];vel=+w[1]||400;const n=+w[2]||4;bz=+m[2]||0;const Pd=1.67e-6*n*vel*vel;R0=Math.max(1.4,Math.min(2.8,2.0*Math.pow(Pd/2,-1/6)))}
+// marker
+const mk=new THREE.Mesh(new THREE.RingGeometry(.018,.03,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,side:THREE.DoubleSide,depthTest:true}));scene.add(mk);
+const mkdot=new THREE.Mesh(new THREE.SphereGeometry(.008,12,8),new THREE.MeshBasicMaterial({color:0xffffff}));scene.add(mkdot);
+function placeMarker(){const p=ll(loc.lat,loc.lon,1.004);mk.position.copy(p);mk.lookAt(p.clone().multiplyScalar(2));mkdot.position.copy(p)}
+// camera orbit
+let az=loc.lon,el=Math.min(62,Math.max(25,Math.abs(loc.lat)))*(loc.lat<0?-1:1),dist=4.3,taz=az,tel=el,auto=true,lastInput=0;
+function fly(){taz=loc.lon;tel=Math.min(62,Math.max(25,Math.abs(loc.lat)))*(loc.lat<0?-1:1);dist=Math.min(dist,4.6);auto=true}
+let drag=null;
+stage.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};stage.setPointerCapture(e.pointerId);auto=false;lastInput=Date.now()});
+stage.addEventListener("pointermove",e=>{if(!drag)return;taz-=(e.clientX-drag.x)*.25;tel=Math.max(-85,Math.min(85,tel+(e.clientY-drag.y)*.25));drag={x:e.clientX,y:e.clientY};az=taz;el=tel;lastInput=Date.now()});
+stage.addEventListener("pointerup",()=>drag=null);
+stage.addEventListener("wheel",e=>{e.preventDefault();dist=Math.max(1.8,Math.min(14,dist*(1+Math.sign(e.deltaY)*.08)));lastInput=Date.now()},{passive:false});
+let pinch=null;stage.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch)dist=Math.max(1.8,Math.min(14,dist*pinch/d));pinch=d}},{passive:true});stage.addEventListener("touchend",()=>pinch=null);
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function size(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w/h<1&&!size.done){dist=Math.min(9,4.3/(w/h)*.8);size.done=1}}
+let lt=performance.now();
+function frame(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;
+  if(!auto&&Date.now()-lastInput>8000)auto=true;
+  if(auto&&!RM)taz+=dt*2.2;
+  az+=(taz-az)*Math.min(1,dt*3);el+=(tel-el)*Math.min(1,dt*3);
+  cam.position.copy(ll(el,az,dist));cam.lookAt(0,0,0);
+  const sp=(vel/400)*1.6*dt,south=bz<0?Math.min(1,-bz/10):0;
+  for(let i=0;i<NW;i++){const s=wseed[i];s.a-=sp*(1+((i%7)*.05));let rho=s.r;const aS=R0-rho*rho/(2.2*R0);if(s.a<aS){rho=Math.sqrt(Math.max(0,(R0-s.a)*2.2*R0));}
+    if(s.a<-10)resetP(i,16);
+    const ca=Math.cos(s.ang),sa=Math.sin(s.ang),k=i*3;
+    wpos[k]=S.x*s.a+(U.x*ca+V.x*sa)*rho;wpos[k+1]=S.y*s.a+(U.y*ca+V.y*sa)*rho;wpos[k+2]=S.z*s.a+(U.z*ca+V.z*sa)*rho;
+    const near=s.a<aS+.4?1:0,f=Math.min(1,Math.max(0,(16-s.a)/3))*Math.min(1,(s.a+10)/4);
+    wcol[k]=(.35+.6*south*near+.2*near)*f;wcol[k+1]=(.7-.3*south*near)*f;wcol[k+2]=(1-.5*south*near)*f}
+  wg.attributes.position.needsUpdate=true;wg.attributes.color.needsUpdate=true;
+  mk.material.opacity=.55+.4*Math.sin(t/300);
+  renderer.render(scene,cam);requestAnimationFrame(frame)}
+function sunUpdate(){const s=sun(new Date());S=ll(s.lat,s.lon).normalize();sunU.value.copy(S);U=new THREE.Vector3(0,1,0).cross(S).normalize();V=S.clone().cross(U).normalize()}
+
+
+/* ---------- Sköll neural forecast ---------- */
+const MODEL=window.SKOLL_MODEL,REPLAY=window.SKOLL_REPLAY;
+function hourly(rows,ci){const m=new Map();for(const r of rows){if(r[ci]==null)continue;const t=utc(r[0]);t.setUTCMinutes(0,0,0);const k=+t;if(!m.has(k))m.set(k,[]);m.get(k).push(+r[ci])}return [...m.entries()].sort((a,b)=>a[0]-b[0]).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length])}
+function feats(){
+  const V=hourly(D.wind,1),N=hourly(D.wind,2),Bt=hourly(D.mag,1),Bz=hourly(D.mag,2),By=hourly(D.mag,3);
+  if(V.length<3||Bz.length<3)return null;
+  const last=a=>a.at(-1)[1],lastN=(a,n)=>a.slice(-n).map(x=>x[1]);
+  const byMap=new Map(By),vMap=new Map(V);
+  const nw=Bz.map(([k,bz])=>{const by=byMap.has(k)?byMap.get(k):0,v=vMap.has(k)?vMap.get(k):last(V);const th=Math.atan2(by,bz),bt=Math.hypot(by,bz);return Math.pow(v,4/3)*Math.pow(bt,2/3)*Math.pow(Math.abs(Math.sin(th/2)),8/3)/1e3});
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const obs=D.kp.filter(r=>r[2]!=="p");const kn=obs.length?obs.at(-1)[1]:2,kp3=obs.length>1?obs.at(-2)[1]:kn;
+  const v=last(V),n=last(N)||4,now=new Date(),doy=(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())-Date.UTC(now.getUTCFullYear(),0,0))/864e5,ut=now.getUTCHours();
+  const f={kp_now:kn,kp_prev3:kp3,V:v,n,Bt:last(Bt),Bz:last(Bz),By:By.length?last(By):0,P:1.67e-6*n*v*v,newell:nw.at(-1),newell_3h:avg(nw.slice(-3)),newell_6h:avg(nw.slice(-6)),bz_min3:Math.min(...lastN(Bz,3)),V_3h:avg(lastN(V,3)),sdoy:Math.sin(2*Math.PI*doy/365.25),cdoy:Math.cos(2*Math.PI*doy/365.25),sut:Math.sin(2*Math.PI*ut/24),cut:Math.cos(2*Math.PI*ut/24)};
+  return f}
+function mlp(f){const x=MODEL.cols.map((c,i)=>{let v=+f[c];if(MODEL.log.includes(c))v=Math.log1p(Math.max(v,0));return (v-MODEL.mu[i])/MODEL.sd[i]});
+  const lay=(a,W,b,relu)=>b.map((bj,j)=>{let s=bj;for(let i=0;i<a.length;i++)s+=a[i]*W[i][j];return relu?Math.max(0,s):s});
+  const outs=MODEL.nets.map(P=>lay(lay(lay(x,P.W1,P.b1,1),P.W2,P.b2,1),P.W3,P.b3,0)[0]);
+  return Math.max(0,Math.min(9,outs.reduce((a,b)=>a+b,0)/outs.length))}
+let KP3=null;
+function aiPanel(){const f=feats();if(!f){KP3=null;return}KP3=mlp(f);
+  const col=k=>k>=7?"var(--mag)":k>=5?"var(--org)":k>=4?"var(--yel)":"var(--grn)";
+  $("aikp").textContent=KP3.toFixed(1);$("aikp").style.color=col(KP3);$("aino").textContent=f.kp_now.toFixed(1);
+  const tgt=Date.now()+3*36e5,nf=D.kp.filter(r=>r[2]==="p").map(r=>({t:+utc(r[0]),k:r[1]})).find(r=>tgt>=r.t&&tgt<r.t+108e5);
+  $("ainoaa").textContent=nf?nf.k.toFixed(1):"–";const d=KP3-f.kp_now;$("aitr").textContent=Math.abs(d)<.3?"Steady":d>0?"Rising":"Easing";
+  $("aih").textContent=KP3>=5?"Storm likely within 3 hours":KP3>=4?"Activity building in the next 3 hours":"Kp in 3 hours";
+  const M=MODEL.metrics,rows=[["Assume no change",M.persistence],["Linear model",M.linear],["Sköll ensemble",M.skoll_mlp]];
+  $("aiabout").textContent=`${MODEL.nets.length} neural networks trained on ${MODEL.rows.toLocaleString()} hours of NASA OMNI solar wind (${MODEL.train}), checked on ${MODEL.val}, scored below on years it never saw (${MODEL.test}). Inputs: live L1 speed, density, field and Bz/By, plus the latest Kp.`;
+  $("mt").innerHTML=`<tr><th>Test ${esc(MODEL.test)}</th><th>Error (RMSE)</th><th>Storms caught</th><th>False alarms</th></tr>`+rows.map(([n,m],i)=>`<tr class="${i==2?"me":""}"><td>${esc(n)}</td><td>${m.test_rmse.toFixed(2)}</td><td>${Math.round(m.pod*100)}%</td><td>${Math.round(m.far*100)}%</td></tr>`).join("");
+}
+function replay(){const svg=$("c4");const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const T=REPLAY.t,L=W<520?26:34,x=i=>L+i/(T.length-1)*(W-L-6),y=v=>8+(1-v/9)*(H-30);
+  const p=a=>a.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join("");
+  let s=`<g font-size="12" fill="#8b97ab">`;for(const k of [0,3,5,7,9])s+=`<line x1="${L}" x2="${W-6}" y1="${y(k)}" y2="${y(k)}" stroke="#1c2433"/><text x="${L-6}" y="${y(k)+4}" text-anchor="end">${k}</text>`;
+  [0,24,48,72].forEach(h=>{if(h<T.length){const d=new Date(T[h]*1000);s+=`<text x="${x(h)}" y="${H-4}" text-anchor="${h?"middle":"start"}">${esc(d.toLocaleDateString([],{day:"numeric",month:"short"}))}</text>`}});
+  s+=`</g><path d="${p(REPLAY.persist)}" fill="none" stroke="#56627a" stroke-width="1.5" stroke-dasharray="4 3"/><path d="${p(REPLAY.truth)}" fill="none" stroke="#e8eef7" stroke-width="2"/><path d="${p(REPLAY.pred)}" fill="none" stroke="#5dffa8" stroke-width="2.2"/>`;svg.innerHTML=s};
+  draw();new ResizeObserver(draw).observe(svg)}
+replay();
+/* ---------- boot ---------- */
+function apply(src){D=src;G=grid();buildAurora();windParams();sunUpdate();aiPanel();verdict();charts();
+  const ob=new Date(D.ovation.obs);$("badge").className="badge"+(live?" live":"");
+  $("btxt").textContent=(live?"Live · NOAA, updated ":"Snapshot · NOAA data from ")+ob.toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"})}
+if(renderer){stage.prepend(renderer.domElement);new ResizeObserver(size).observe(stage);size();placeMarker();requestAnimationFrame(frame)}
+else{$("btxt").textContent="3D needs WebGL; figures below still work"}
+if(SNAP)apply(SNAP);
+async function refresh(){try{const d=await loadLive();if(d.ovation.p.length){live=true;apply(d)}}catch(e){if(!live)$("btxt").textContent+=" (live feed unavailable here)"}}
+refresh();setInterval(()=>{if(live)refresh();else{sunUpdate();verdict()}},5*60*1000);
+}
+</script>
+</body>
+</html>

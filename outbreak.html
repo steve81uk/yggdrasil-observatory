@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outbreak</title>
+<meta name="claude:search" content="A tongue-in-cheek zombie outbreak simulation across Europe: an agent-based model where patient zero starts at your chosen place, real aircraft and ships carry the infection to new places, zombies get faster on the real night side of the planet and stronger when the solar wind is fast. Visitors restart, change speed and read a running horror narration. Pandemic board game meets live flight radar.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: B-movie trailer narrated by a deadpan civil servant.
+   IDEA: a war-room plotting table in a pandemic board game.
+   PICTURE: Canvas 2D agent simulation, thousands of humans in teal, zombies in toxic lime, infected flights and ships as streaks, the real night shadow sweeping across.
+   COLOUR and TYPE: shared night palette, toxic lime accent, teal survivors, magenta for carriers. Sora and Inter.
+   LAYOUT: map fills the screen, counts and controls top left, narration log right. */
+.l{left:16px;top:16px;width:min(340px,calc(100% - 32px))}
+.l h1{font-size:clamp(28px,3.4vw,40px)}
+.r{right:16px;top:16px;bottom:16px;width:min(330px,calc(100% - 32px));display:flex;flex-direction:column}
+#log{overflow:auto;flex:1;font-size:14px;display:grid;gap:8px;align-content:start;pointer-events:auto}
+#log p{margin:0;border-left:2px solid var(--tox);padding-left:10px}
+#log span{color:var(--mut);font-size:12px;display:block}
+.cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.cnt div{font-size:13px;color:var(--mut)}.cnt b{display:block;font-family:Sora;font-size:22px;color:var(--ink)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(min-width:761px){.skzoom{right:362px}}
+@media(max-width:760px){.r{top:auto;height:30vh}.l p{display:none}}
+</style></head><body>
+<div class="stagefill"><canvas id="cv" aria-label="Zombie outbreak simulation map"></canvas>
+  <div class="hud l">
+    <h1>Outbreak</h1>
+    <p class="mut" style="margin:6px 0 0">A silly agent model on real data. Patient zero starts at your location, or anywhere you click. Real flights and ships carry it on. Zombies move faster on the real night side and when the solar wind is fast.</p>
+    <div class="card cnt"><div>Humans<b id="ch">0</b></div><div>Zombies<b id="cz" style="color:var(--tox)">0</b></div><div>Day<b id="cd">0</b></div></div>
+    <div class="card" style="margin-top:10px;padding:10px 12px"><svg id="curve" style="width:100%;height:70px;display:block" aria-label="Outbreak curve"></svg></div>
+    <p class="mut" style="font-size:13px;margin:8px 0 0">Click anywhere on land to start the outbreak there. Scroll or pinch to zoom.</p>
+    <div class="ctl pe"><button class="btn" id="rs" type="button">Restart</button><button class="btn" id="sp" type="button">Speed 1×</button><button class="btn" id="cure" type="button">Deploy cure</button></div>
+  </div>
+  <div class="hud r"><div class="card" style="flex:1;display:flex;flex-direction:column;min-height:0"><b style="font-family:Sora">Field log</b><span class="mut" style="font-size:11px">Real places near patient zero: © OpenStreetMap contributors (ODbL), Wikipedia. Events are fiction.</span><div id="log" style="margin-top:8px"></div></div></div>
+</div>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="core.js"></script>
+<script>
+{
+SK.nav("outbreak.html","#c6ff3d");
+const $=id=>document.getElementById(id),esc=SK.esc,cv=$("cv"),ctx=cv.getContext("2d");
+const BOX=[-12,34,35,64],BW=1600,BH=Math.round(1600*(BOX[3]-BOX[1])/(BOX[2]-BOX[0]));let W=0,H=0,DP=1,land=null,mask=null,MW=0;
+const pr=SK.proj(BW,BH,BOX);let zero=null;
+const CITIES=[["London",51.5,-.12,9],["Paris",48.86,2.35,11],["Madrid",40.42,-3.7,6.6],["Barcelona",41.39,2.17,5.5],["Berlin",52.52,13.4,4.5],["Hamburg",53.55,10,2],["Munich",48.14,11.58,2.6],["Milan",45.46,9.19,4.3],["Rome",41.9,12.5,4.3],["Naples",40.85,14.27,3],["Amsterdam",52.37,4.9,2.5],["Brussels",50.85,4.35,2.1],["Vienna",48.21,16.37,2.9],["Prague",50.08,14.44,2.2],["Warsaw",52.23,21.01,3.1],["Budapest",47.5,19.04,3],["Copenhagen",55.68,12.57,2],["Stockholm",59.33,18.07,2.4],["Oslo",59.91,10.75,1.5],["Helsinki",60.17,24.94,1.5],["Dublin",53.35,-6.26,2],["Manchester",53.48,-2.24,2.8],["Birmingham",52.49,-1.89,2.9],["Glasgow",55.86,-4.25,1.8],["Lisbon",38.72,-9.14,2.9],["Porto",41.15,-8.61,1.7],["Lyon",45.76,4.84,2.3],["Marseille",43.3,5.37,1.9],["Zurich",47.38,8.54,1.4],["Frankfurt",50.11,8.68,2.3],["Cologne",50.94,6.96,3.6],["Riga",56.95,24.1,1],["Vilnius",54.69,25.28,.8],["Edinburgh",55.95,-3.19,1],["England",52.2,.12,.4],["Seville",37.39,-5.98,1.5],["Valencia",39.47,-.38,1.6],["Turin",45.07,7.69,1.7],["Gothenburg",57.71,11.97,1],["Kraków",50.06,19.94,1.4]];
+const PZ=SK.panzoom(cv,BW,BH,null,{max:30});
+SK.fit(cv,(w,h,d)=>{W=w;H=h;DP=d;PZ.resize(w,h)});
+{land=document.createElement("canvas");land.width=BW;land.height=BH;const c=land.getContext("2d");c.fillStyle="#000";c.fillRect(0,0,BW,BH);SK.drawLand(c,pr,"#fff");MW=BW;mask=c.getImageData(0,0,BW,BH).data}
+const onLand=(x,y)=>{if(x<0||y<0||x>=BW||y>=BH)return false;return mask[((y|0)*MW+(x|0))*4]>100};
+cv.addEventListener("click",e=>{if(PZ.moved)return;const r=cv.getBoundingClientRect(),[bx,by]=PZ.toBase(e.clientX-r.left,e.clientY-r.top);if(!onLand(bx,by)){say("That's sea. Zombies can't swim (yet). Pick somewhere on land.");return}const [la,lo]=pr.inv(bx,by);const c=nearestCity(bx,by);zero={x:bx,y:by,name:"near "+c[0],la,lo};restart()});
+/* real-world modifiers */
+const wind=(SK.data.space&&SK.data.space.wind)||[];const V=wind.length?+wind.at(-1)[1]||400:400;const solarBoost=Math.max(.8,Math.min(1.8,V/400));
+let A=[],t=0,day=0,speed=1,curing=0,log=[],carriers=[];
+function say(msg){log.unshift({msg,day});log=log.slice(0,40);$("log").innerHTML=log.map(l=>`<p>${esc(l.msg)}<span>Day ${l.day.toFixed(1)}</span></p>`).join("")}
+function nearestCity(x,y){let b=null,bd=1e9;for(const c of CITIES){const [cx,cy]=pr(c[1],c[2]),d=(cx-x)**2+(cy-y)**2;if(d<bd){bd=d;b=c}}return b}
+
+/* ===== Local story engine: real places near patient zero from OpenStreetMap and Wikipedia, a seeded storyteller, and events that change the simulation ===== */
+let LOCAL={status:"idle",place:null,poi:{},src:[]},STORY={rng:Math.random,used:new Set(),next:.15,marks:[],mods:[],names:[]};
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const FIRST=["Amira","Tom","Priya","Kasia","Dev","Elin","Marco","Sade","Lukas","Mei","Owen","Noor","Jonas","Ruth","Kwame","Ines","Sam","Leila","Bram","Hana","Dario","Freya","Yusuf","Zofia"];
+const OVERPASS=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+async function fetchT(url,opt={},ms=12000){const c=new AbortController(),id=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{...opt,signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(id)}}
+async function gatherLocal(la,lo){LOCAL={status:"loading",place:null,poi:{},src:[]};const P=LOCAL.poi,add=(k,n,y,x,extra)=>{if(!n)return;(P[k]=P[k]||[]);if(P[k].some(p=>p.n===n))return;P[k].push({n,la:y,lo:x,d:SK.dist(la,lo,y,x),...extra})};
+  const q=`[out:json][timeout:20];(nwr(around:7000,${la},${lo})[amenity~"^(hospital|police|fire_station|fuel|pharmacy|school)$"][name];nwr(around:7000,${la},${lo})[shop~"^(supermarket|doityourself|hardware)$"][name];nwr(around:9000,${la},${lo})[railway=station][name];way(around:7000,${la},${lo})[bridge=yes][highway~"^(motorway|trunk|primary|secondary)$"];way(around:12000,${la},${lo})[highway~"^(motorway|trunk)$"][ref];way(around:9000,${la},${lo})[waterway=river][name];nwr(around:25000,${la},${lo})[aeroway=aerodrome][name][iata];);out center tags 400;`;
+  const jobs=[(async()=>{for(const u of OVERPASS){try{const d=await fetchT(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}},14000);for(const e of d.elements||[]){const t=e.tags||{},y=e.lat||(e.center&&e.center.lat),x=e.lon||(e.center&&e.center.lon);if(y==null)continue;
+      if(t.amenity==="hospital")add("hospital",t.name,y,x);else if(t.amenity==="police")add("police",t.name,y,x);else if(t.amenity==="fire_station")add("fire",t.name,y,x);else if(t.amenity==="fuel")add("fuel",t.name||t.brand,y,x);else if(t.amenity==="pharmacy")add("pharmacy",t.name,y,x);else if(t.amenity==="school")add("school",t.name,y,x);
+      else if(t.shop==="supermarket")add("market",t.name,y,x);else if(t.shop)add("hardware",t.name,y,x);else if(t.railway==="station")add("station",t.name+(/station/i.test(t.name)?"":" station"),y,x);
+      else if(t.bridge==="yes")add("bridge",t["bridge:name"]||(t.name?t.name+(/bridge/i.test(t.name)?"":" bridge"):(t.ref?`the ${t.ref} bridge`:null)),y,x);else if(t.waterway)add("river",t.name,y,x);else if(t.aeroway)add("airport",t.name,y,x);else if(t.ref)add("road",t.ref+(t.name?` (${t.name})`:""),y,x)}LOCAL.src.push("OpenStreetMap");return}catch(e){}}})(),
+    (async()=>{try{const d=await fetchT(`https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${la}%7C${lo}&gsradius=10000&gslimit=500&format=json&origin=*`);for(const g of d.query.geosearch){const n=g.title,k=/police station/i.test(n)?"police":/\bbridges?\b/i.test(n)?"bridge":/\b(railway|tube|underground|metro|train|rail|u-bahn|s-bahn|bus) station\b|^[^()]+ station$/i.test(n)&&!/radio|power|fire|lifeboat/i.test(n)?"station":/\bhospital\b/i.test(n)?"hospital":/\b(castle|cathedral|church|abbey|chapel|minster|mosque|temple|synagogue)\b/i.test(n)&&!/society|club|street|road/i.test(n)?"refuge":/(^|\s)(park|common|square|heath|green|gardens)$/i.test(n)?"open":/\b(prison|barracks|fort)\b/i.test(n)?"fort":/\b(school|university)\b|college$|^[^,]*academy$/i.test(n)&&!/club|society|of /i.test(n)?"school":/^river |\bcanal\b/i.test(n)?"river":/\bairport\b/i.test(n)?"airport":/fire station/i.test(n)?"fire":null;if(k)add(k,n.replace(/\s*\(.*\)$/,""),g.lat,g.lon,{wiki:1})}LOCAL.src.push("Wikipedia")}catch(e){}})(),
+    (async()=>{try{const d=await fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=en&lat=${la}&lon=${lo}`,{},9000);LOCAL.place=d.address||null}catch(e){try{const d=await fetchT(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=en`,{},9000);LOCAL.place={suburb:d.locality,city:d.city||d.locality,county:d.principalSubdivision,country:d.countryName}}catch(e2){}}})()];
+  await Promise.allSettled(jobs);for(const k in P)P[k].sort((a,b)=>a.d-b.d);LOCAL.status=Object.keys(P).length||LOCAL.place?"ready":"failed";return LOCAL}
+const plc=()=>{const p=LOCAL.place||{};return{sub:p.suburb||p.neighbourhood||p.village||p.town||p.city_district||(zero&&zero.name.replace(/^near /,""))||"the town",city:p.city||p.town||p.village||p.county||(zero&&zero.name.replace(/^near /,""))||"the city",road:p.road||null,country:p.country||""}};
+const pick=k=>{const L=LOCAL.poi[k];if(!L||!L.length)return null;const fresh=L.filter(p=>!STORY.used.has(p.n));const pool=(fresh.length?fresh:L).slice(0,5);const p=pool[Math.floor(STORY.rng()*pool.length)];STORY.used.add(p.n);return p};
+const person=()=>{const f=FIRST.filter(n=>!STORY.names.includes(n));const n=f[Math.floor(STORY.rng()*f.length)]||"Someone";STORY.names.push(n);return n};
+/* templates: need = place types required; real = grounded line; silly = with the jokes on; fx = what it does to the simulation */
+const T=[
+ {ph:0,need:["hospital"],real:p=>`An ambulance brings a man with a deep bite to ${p.hospital.n}. Staff note he is cold to the touch and "not himself".`,silly:p=>`A man arrives at ${p.hospital.n} complaining of a bite and an unusual craving for brains. Triage puts him in amber.`,mark:"hospital"},
+ {ph:0,need:[],real:p=>`Social media in ${p.sub} fills with shaky videos. Most people assume it's a prank or a film shoot.`,silly:p=>`A local Facebook group in ${p.sub} argues for 40 minutes about whether "the bitey man" is a bin-day protest.`},
+ {ph:0,need:["pharmacy"],real:p=>`${p.pharmacy.n} runs out of paracetamol and bandages by lunchtime. ${person()} queues an hour for her dad's heart pills.`,silly:p=>`${p.pharmacy.n} reports record sales of plasters and garlic, which works on the wrong monster.`,mark:"pharmacy"},
+ {ph:0,need:["police"],real:p=>`Officers from ${p.police.n} are sent to a "disturbance". Two don't check back in.`,silly:p=>`${p.police.n} asks the public not to call 999 to report "my neighbour looks a bit dead".`,mark:"police",fx:"contain"},
+ {ph:1,need:["market"],real:p=>`Panic buying at ${p.market.n}: water, tins and nappies gone in an hour. A fight breaks out over the last pallet of bottled water.`,silly:p=>`${p.market.n} sells out of everything except oat milk and one sad cauliflower.`,mark:"market",fx:"scatter"},
+ {ph:1,need:["bridge"],real:p=>`Police close ${p.bridge.n} with vans and tape, trying to keep the outbreak on one side. ${person()} is stuck on the wrong side from her kids.`,silly:p=>`${p.bridge.n} is closed. A troll who has lived under it since 1987 is finally getting some peace.`,mark:"bridge",fx:"barrier"},
+ {ph:1,need:["road"],real:p=>`The ${p.road.n} gridlocks as thousands try to drive out at once. People abandon cars and walk on the hard shoulder.`,silly:p=>`Sat navs on the ${p.road.n} are now recommending "anywhere but here".`,mark:"road",fx:"slow"},
+ {ph:1,need:["station"],real:p=>`Trains stop at ${p.station.n}. Crowds wait on the platforms anyway, refreshing apps that say "delayed".`,silly:p=>`${p.station.n} announces a replacement bus service. The bus is also a zombie.`,mark:"station"},
+ {ph:1,need:["school"],real:p=>`Parents rush to ${p.school.n} to collect children. Teachers keep the gates locked until each child is handed over.`,silly:p=>`${p.school.n} cancels the nativity play. The donkey was the first to turn.`,mark:"school",fx:"contain"},
+ {ph:1,need:["fuel"],real:p=>`${p.fuel.n} has a queue half a mile long. The pumps run dry at dusk and tempers go with them.`,silly:p=>`${p.fuel.n} introduces a 10-litre limit and a "no biting" sign.`,mark:"fuel"},
+ {ph:1,need:["river"],real:p=>`Rumours spread that the infected won't cross the ${p.river.n}. People wade across with what they can carry.`,silly:p=>`The ${p.river.n} is now the hottest property boundary in ${p.city}.`,mark:"river",fx:"barrier"},
+ {ph:1,need:[],real:p=>`Mobile networks around ${p.sub} buckle under the load. Calls fail; texts arrive hours late. ${person()} keeps writing "are you ok" to his brother.`,silly:p=>`The Wi-Fi in ${p.sub} has gone down, which locals agree is the real apocalypse.`},
+ {ph:2,need:["hospital"],real:p=>`${p.hospital.n} stops taking new patients. Staff barricade the A&E doors with trolleys and keep working inside.`,silly:p=>`${p.hospital.n} reports waiting times are "about the same as usual".`,mark:"hospital",fx:"contain"},
+ {ph:2,need:["refuge"],real:p=>`People shelter in ${p.refuge.n}: thick walls, one door. Volunteers count blankets and ration water.`,silly:p=>`Survivors hole up in ${p.refuge.n}. The vicar has found a use for the bell at last.`,mark:"refuge",fx:"contain"},
+ {ph:2,need:["open"],real:p=>`The army sets up a cordon and triage tents at ${p.open.n}. Everyone entering is checked for bites. Families are separated at the gate.`,silly:p=>`A cordon goes up at ${p.open.n}. The ice cream van inside is doing excellent business.`,mark:"open",fx:"cordon"},
+ {ph:2,need:["hardware"],real:p=>`${p.hardware.n} is stripped of crowbars, plywood and padlocks. Neighbours board up ground-floor windows together.`,silly:p=>`${p.hardware.n} reports the strongest sales of wheelie-bin barricades in its history.`,mark:"hardware",fx:"contain"},
+ {ph:2,need:["fort"],real:p=>`${p.fort.n} becomes a holdout. Its walls were built to keep people in; now they keep the dead out.`,silly:p=>`${p.fort.n} reopens to the public. Turns out the walls still work.`,mark:"fort",fx:"cordon"},
+ {ph:2,need:["airport"],real:p=>`${p.airport.n} is shut. Stranded passengers sleep on the floor of the terminal as the last flights are diverted.`,silly:p=>`${p.airport.n} adds "zombies" to the list of reasons for delays, after weather and the French air traffic controllers.`,mark:"airport"},
+ {ph:2,need:[],real:p=>`A curfew is announced for ${p.city}. At night the streets are silent except for alarms and dogs.`,silly:p=>`${p.city} council issues guidance: zombies go in the brown bin.`},
+ {ph:3,need:["bridge"],real:p=>`Engineers try to drop ${p.bridge.n}. It holds. The crowd on the far side cheers anyway.`,silly:p=>`Someone tries to blow up ${p.bridge.n} with fireworks left over from bonfire night. It is now slightly singed.`,mark:"bridge",fx:"barrier"},
+ {ph:3,need:[],real:p=>`Survivors in ${p.sub} chalk messages on walls: names, dates, "gone north". ${person()} leaves one for her husband.`,silly:p=>`A Neighbourhood Watch sign in ${p.sub} has been updated: "We are watching. Badly."`},
+ {ph:3,need:["school"],real:p=>`${p.school.n} becomes an aid station. Children's drawings are taped over the windows so no one can see in.`,silly:p=>`${p.school.n} holds an emergency PTA meeting. Nothing is decided.`,mark:"school"},
+ {ph:0,need:[],real:p=>`A delivery driver in ${p.sub} films someone "walking wrong" across a car park. The clip gets 2 million views by teatime.`,silly:p=>`A cat in ${p.sub} refuses to go outside. Experts now think it knew.`},
+ {ph:1,need:[],real:p=>`${person()}, a carer in ${p.sub}, can't get to the people she looks after. She phones each of them every hour instead.`,silly:p=>`A man in ${p.sub} insists on finishing his round of golf. Par is now "survive".`},
+ {ph:1,need:[],real:p=>`Cash machines in ${p.city} empty. Card readers stop when the network goes, and shops start taking IOUs.`,silly:p=>`${p.city}'s cash machines have run dry. Somebody tries to pay in Monopoly money and it's accepted.`},
+ {ph:2,need:[],real:p=>`Power cuts roll across ${p.city} as staff fail to reach the substations. Candles and torches sell out.`,silly:p=>`Power is out in ${p.city}. Teenagers report this is worse than the zombies.`},
+ {ph:2,need:[],real:p=>`${person()} and ${person()} decide to stay put in ${p.sub}, fill the bath with water, and wait. Their neighbours leave for the hills.`,silly:p=>`Residents of ${p.sub} form a street WhatsApp group called "Not Dead Yet". It has 41 unread polls.`},
+ {ph:3,need:[],real:p=>`Rescue helicopters are seen over ${p.city}, heading for the cordons. People wave sheets from rooftops.`,silly:p=>`A hot-air balloon escapes ${p.city} carrying three people and a very confused labrador.`},
+ {ph:3,need:[],real:p=>`Food runs short in ${p.sub}. People who never spoke before swap tins, nappies and insulin on the doorstep.`,silly:p=>`${p.sub} declares a new currency: Jaffa Cakes.`},
+ {ph:4,need:[],real:p=>`The radio still plays from somewhere near ${p.city}: a looped message telling people where the last safe zones are.`,silly:p=>`The last human in ${p.sub} is still trying to cancel their gym membership.`},
+ {ph:4,need:["refuge"],real:p=>`Inside ${p.refuge.n}, a few dozen people are still holding on. They take turns on the roof watching for helicopters.`,silly:p=>`${p.refuge.n} has started a sourdough starter. Morale up 4%.`,mark:"refuge"}];
+function phaseOf(pct){return pct<.01?0:pct<.08?1:pct<.3?2:pct<.7?3:4}
+function startStory(la,lo,look){STORY={rng:mulberry((la*1e4^lo*1e4^Date.now())|0),used:new Set(),next:.12,marks:[],mods:[],names:[],la,lo,done:new Set()};
+  if(la==null)return;if(!look){LOCAL={status:"idle",place:null,poi:{},src:[]};say("Click anywhere on land to start there instead. The story will use real places near your click.");return}say(SK.silly()?"Scouts are checking the area: hospitals, bridges, shops…":"Looking up real places near the index case from OpenStreetMap and Wikipedia…");
+  gatherLocal(la,lo).then(L=>{if(STORY.la!==la)return;const n=Object.values(L.poi).reduce((a,b)=>a+b.length,0),p=plc();
+    if(L.status==="failed")say("Couldn't reach the map services, so the story will stay general. (They need an internet connection.)");
+    else say(`${p.sub}${p.city&&p.city!==p.sub?", "+p.city:""}: found ${n} real places nearby${L.poi.bridge?`, including ${L.poi.bridge.length} bridge${L.poi.bridge.length>1?"s":""}`:""}${L.poi.hospital?` and ${L.poi.hospital.length} hospital${L.poi.hospital.length>1?"s":""}`:""}. Sources: ${L.src.join(" and ")}.`);
+    const w=wx(la,lo);if(w)say(`It's ${Math.round(w[2])} °C with ${Math.round(w[3])} km/h winds near ${p.city} right now${w[2]<3?". The cold makes the dead stiff and slow; small mercies.":w[2]>22?". The heat makes everything worse.":"."}`)})}
+function wx(la,lo){const G=SK.data.gweather||[];let b=null,bd=1e9;for(const r of G){const d=SK.dist(la,lo,r[0],r[1]);if(d<bd){bd=d;b=r}}return bd<1200?b:null}
+function storyTick(pct){if(day<STORY.next||STORY.la==null)return;STORY.next=day+.12+STORY.rng()*.25;const ph=phaseOf(pct),p=plc();
+  const opts=T.filter((t,i)=>!STORY.done.has(i)&&t.ph<=ph&&(t.ph>=ph-1||!t.need.length)&&t.need.every(k=>LOCAL.poi[k]&&LOCAL.poi[k].length));if(!opts.length)return;
+  const t=opts[Math.floor(STORY.rng()*opts.length)];STORY.done.add(T.indexOf(t));const ctx={...p};for(const k of t.need)ctx[k]=pick(k);
+  say((SK.silly()?t.silly:t.real)(ctx));
+  const m=t.need[0]&&ctx[t.need[0]];if(m){const [x,y]=pr(m.la,m.lo);STORY.marks.push({x,y,k:t.mark||t.need[0],n:m.n,at:day});if(t.fx)STORY.mods.push({fx:t.fx,x,y,r:pr.k*(t.fx==="cordon"?.06:t.fx==="barrier"?.08:.05),until:day+(t.fx==="barrier"?1.5:1)})}}
+/* how the events push the model: barriers and cordons slow the dead and stop bites nearby; crowds scatter people */
+function modAt(x,y){let mv=1,inf=1,hum=1;for(const m of STORY.mods){if(day>m.until)continue;const d2=(x-m.x)**2+(y-m.y)**2;if(d2>m.r*m.r)continue;if(m.fx==="barrier"){mv*=.35;inf*=.4}else if(m.fx==="cordon"){mv*=.5;inf*=.3}else if(m.fx==="contain"){inf*=.6}else if(m.fx==="slow"){hum*=.4}else if(m.fx==="scatter"){hum*=2.2}}return[mv,inf,hum]}
+const GLYPH={hospital:"✚",police:"⛉",fire:"🜂",pharmacy:"℞",market:"🛒",bridge:"⌒",road:"═",station:"🚉",school:"✎",fuel:"⛽",river:"≈",refuge:"⌂",open:"⛺",hardware:"⚒",fort:"♜",airport:"✈"};
+function drawMarks(ctx,k){const u=1/k;ctx.font=`600 ${12*u}px Inter`;for(const m of STORY.marks){const age=day-m.at,a=Math.max(.35,1-age/3);ctx.globalAlpha=a;ctx.fillStyle="rgba(10,14,22,.85)";ctx.beginPath();ctx.arc(m.x,m.y,9*u,0,7);ctx.fill();ctx.strokeStyle="#ffb547";ctx.lineWidth=1.5*u;ctx.stroke();ctx.fillStyle="#ffb547";ctx.textAlign="center";ctx.fillText(GLYPH[m.k]||"•",m.x,m.y+4*u);ctx.textAlign="left";if(m===STORY.marks[STORY.marks.length-1]&&PZ.z>3){ctx.fillStyle="#e8eef7";ctx.fillText(m.n,m.x+12*u,m.y+4*u)}}
+  for(const m of STORY.mods){if(day>m.until)continue;ctx.globalAlpha=.6;ctx.setLineDash([4*u,4*u]);ctx.strokeStyle=m.fx==="barrier"||m.fx==="cordon"?"#6cb8ff":"#ffb547";ctx.lineWidth=1.5*u;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,7);ctx.stroke();ctx.setLineDash([])}ctx.globalAlpha=1}
+
+let zeroPt=null;function restart(){A=[];t=0;day=0;curing=0;log=[];carriers=[];
+  const tot=CITIES.reduce((a,c)=>a+c[3],0),N=7000;
+  for(const c of CITIES){const n=Math.round(N*c[3]/tot)+20,[cx,cy]=pr(c[1],c[2]);for(let i=0;i<n;i++){let x,y,k=0;do{const r=Math.abs(randn())*pr.k*(.5+c[3]*.06),a=Math.random()*6.283;x=cx+Math.cos(a)*r;y=cy+Math.sin(a)*r}while(!onLand(x,y)&&++k<12);if(onLand(x,y))A.push({x,y,z:0,hx:x,hy:y})}}
+  for(let i=0;i<N*.25;i++){const x=Math.random()*BW,y=Math.random()*BH;if(onLand(x,y))A.push({x,y,z:0,hx:x,hy:y})}
+  const L=SK.loc();let px,py,where;if(zero){px=zero.x;py=zero.y;where=zero.name}else{[px,py]=pr(L.lat,L.lon);where="near "+L.name;if(!onLand(px,py)){const c=nearestCity(px,py);[px,py]=pr(c[1],c[2]);where="near "+c[0]}}
+  for(let i=0;i<6;i++)A.push({x:px+Math.random()*3,y:py+Math.random()*3,z:1,hx:px,hy:py});zeroPt=[px,py];
+  say(SK.silly()?`Patient zero confirmed ${where}. The council has advised residents to remain calm and avoid biting.`:`Index case placed ${where}. Simulation started.`);
+  const op=[`Solar wind is blowing at ${Math.round(V)} km/s. Scientists warn this makes the dead ${solarBoost>1.2?"noticeably perkier":"only mildly restless"}.`,`Space weather check: ${Math.round(V)} km/s solar wind. ${solarBoost>1.2?"The dead seem charged up.":"Nothing unusual from the Sun."}`,`It's ${SK.elev(...pr.inv(px,py))<0?"night":"day"} at the index site. The dead move ${SK.elev(...pr.inv(px,py))<0?"faster":"slower"} in the dark.`];say(op[Math.floor(Math.random()*op.length)]);
+  seedCarriers();const [zl,zo]=pr.inv(px,py);startStory(zl,zo,!!zero);if(zero&&PZ.focus){const f=()=>{if(!PZ.W)return requestAnimationFrame(f);PZ.focus(px,py,Math.max(PZ.z,4))};f()}}
+function randn(){return Math.sqrt(-2*Math.log(Math.random()+1e-9))*Math.cos(6.283*Math.random())}
+/* flights and ships as carriers: each flies its real heading for a few sim hours */
+function seedCarriers(){const F=(SK.data.flights&&SK.data.flights.ac)||[],S=SK.data.ships||[];
+  carriers=F.filter(a=>a[4]>150).map(a=>({kind:"flight",cs:a[0],la:a[1],lo:a[2],v:a[4]*1.852,tr:a[5],inf:false})).concat(S.filter(s=>(s[3]||0)>3).map(s=>({kind:"ship",cs:"MMSI "+s[0],la:s[1],lo:s[2],v:s[3]*1.852,tr:s[4],inf:false})))}
+const GRID=14;let grid=new Map();
+function step(dt){t+=dt;day+=dt/24;const sun=SK.sun(new Date(Date.now()+t*36e5));
+  grid=new Map();for(const a of A){const k=(a.x/GRID|0)+","+(a.y/GRID|0);let g=grid.get(k);if(!g)grid.set(k,g=[]);g.push(a)}
+  let nz=0;
+  for(const a of A){const [la,lo]=pr.inv(a.x,a.y);const night=Math.sin(la*SK.R)*Math.sin(sun.lat*SK.R)+Math.cos(la*SK.R)*Math.cos(sun.lat*SK.R)*Math.cos((lo-sun.lon)*SK.R)<-.1;
+    const md=STORY.mods.length?modAt(a.x,a.y):[1,1,1];
+    if(a.z){nz++;const s=(night?1.7:.8)*solarBoost*pr.k*.018*dt*md[0];let nx=a.x+randn()*s,ny=a.y+randn()*s;if(onLand(nx,ny)){a.x=nx;a.y=ny}
+      const gx=a.x/GRID|0,gy=a.y/GRID|0;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const g=grid.get((gx+i)+","+(gy+j));if(!g)continue;for(const b of g)if(!b.z&&(b.x-a.x)**2+(b.y-a.y)**2<(pr.k*.035)**2&&Math.random()<.35*dt*md[1])b.z=1}
+      if(curing&&Math.random()<.05*dt)a.z=0}
+    else{const s=pr.k*.006*dt*md[2];let nx=a.x+randn()*s+(a.hx-a.x)*.02*dt,ny=a.y+randn()*s+(a.hy-a.y)*.02*dt;if(onLand(nx,ny)){a.x=nx;a.y=ny}}}
+  for(const c of carriers){const km=c.v*dt,br=c.tr*SK.R;c.la+=km*Math.cos(br)/111.2;c.lo+=km*Math.sin(br)/(111.2*Math.cos(c.la*SK.R));const [x,y]=pr(c.la,c.lo);c.x=x;c.y=y;
+    if(!c.inf){const g=grid.get((x/GRID|0)+","+(y/GRID|0));if(g&&g.some(b=>b.z)&&Math.random()<2*dt){c.inf=true;c.at=day;const ct=nearestCity(x,y);say(`${c.kind==="flight"?"Flight":"Ship"} ${c.cs} has left the ${ct[0]} area with something unpleasant in ${c.kind==="flight"?"row 23":"the galley"}.`)}}
+    else if(day-c.at>.12&&onLand(x,y)&&Math.random()<.5*dt){for(let i=0;i<4;i++)A.push({x:x+randn()*3,y:y+randn()*3,z:1,hx:x,hy:y});const ct=nearestCity(x,y);say(`New cluster near ${ct[0]}. ${c.kind==="flight"?"Passengers":"Crew"} from ${c.cs} described as "bitey".`);c.inf=false;c.done=true}}
+  carriers=carriers.filter(c=>!c.done&&c.x>-50&&c.x<BW+50&&c.y>-50&&c.y<BH+50);
+  storyTick(nz/A.length);
+  if(SK.silly()&&Math.random()<.0015*dt*60){const pct=nz/A.length;const lines0=pct<.05?["Officials describe the situation as 'contained, mostly'.","Supermarkets report a run on cricket bats."]:pct<.3?["The 6 o'clock news has been replaced by a looping video of a fireplace.","Pubs remain open. Some things are sacred."]:pct<.7?["Remaining survivors have formed a book club. Attendance is falling.","Traffic is surprisingly light."]:["The zombies have unionised and are demanding brains on Fridays.","Last human broadcast: 'please feed the cat'."];const lines=lines0.filter(l=>!log.some(x=>x.msg===l));if(lines.length)say(lines[Math.random()*lines.length|0])}
+  return nz}
+const hist=[];function drawChart(nz){hist.push([day,nz/A.length]);if(hist.length>300)hist.shift();const s=$("curve"),w=s.clientWidth,h=s.clientHeight;if(!w||hist.length<2)return;const d0=hist[0][0],d1=hist.at(-1)[0]||1;const p=hist.map((r,i)=>(i?"L":"M")+((r[0]-d0)/Math.max(.01,d1-d0)*w).toFixed(1)+" "+(h-2-r[1]*(h-6)).toFixed(1)).join("");s.innerHTML=`<path d="${p}L${w} ${h}L0 ${h}Z" fill="#c6ff3d22"/><path d="${p}" fill="none" stroke="#c6ff3d" stroke-width="2"/><text x="4" y="12" fill="#8b97ab" font-size="11">Share of people turned: ${Math.round(hist.at(-1)[1]*100)}%</text>`}
+let last=performance.now();
+$("rs").onclick=()=>{hist.length=0;restart()};$("sp").onclick=()=>{speed=speed===1?4:speed===4?12:1;$("sp").textContent="Speed "+speed+"×"};
+$("cure").onclick=()=>{curing=1;$("cure").classList.add("on");say("A cure has been deployed. It is mostly paracetamol and optimism.")};
+SK.onLoc(()=>{zero=null;hist.length=0;restart()});
+window.OB={start(la,lo){const [x,y]=pr(la,lo);const c=nearestCity(x,y);zero={x,y,name:"near "+c[0],la,lo};hist.length=0;restart()},local:()=>LOCAL,story:()=>STORY,log:()=>log,speed:v=>speed=v};
+{const m=location.hash.match(/at=(-?[\d.]+),(-?[\d.]+)/);if(m){const [x,y]=pr(+m[1],+m[2]);if(onLand(x,y)){window.OB.start(+m[1],+m[2])}else restart()}else restart()}
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!W||!A.length){requestAnimationFrame(frame);return}
+  const nz=step(dt*speed*.6),k=PZ.k,u=1/PZ.z;
+  ctx.setTransform(DP,0,0,DP,0,0);ctx.fillStyle="#05070d";ctx.fillRect(0,0,W,H);
+  ctx.setTransform(DP*k,0,0,DP*k,DP*PZ.tx,DP*PZ.ty);
+  ctx.lineWidth=1/k;SK.drawLand(ctx,pr,"#131b29","#2a3854");
+  const sun=SK.sun(new Date(Date.now()+t*36e5));ctx.fillStyle="rgba(0,0,10,.32)";const g=10;for(let x=0;x<BW;x+=g)for(let y=0;y<BH;y+=g){const [la,lo]=pr.inv(x,y);const e=Math.sin(la*SK.R)*Math.sin(sun.lat*SK.R)+Math.cos(la*SK.R)*Math.cos(sun.lat*SK.R)*Math.cos((lo-sun.lon)*SK.R);if(e<0)ctx.fillRect(x,y,g,g)}
+  if(PZ.z>3){ctx.fillStyle="rgba(232,238,247,.75)";ctx.font=`${12/k}px Inter`;for(const c of CITIES){const [x,y]=pr(c[1],c[2]);ctx.fillText(c[0],x+4/k,y-4/k)}}
+  const hs=Math.min(Math.max(1.4,2.2*u)*.9,2.6/k),zs=Math.min(Math.max(2,3*u),3.6/k);
+  for(const a of A){if(a.z){ctx.fillStyle="#c6ff3d";ctx.fillRect(a.x-zs/2,a.y-zs/2,zs,zs)}else{ctx.fillStyle="rgba(63,224,208,.6)";ctx.fillRect(a.x-hs/2,a.y-hs/2,hs,hs)}}
+  for(const c of carriers){if(c.x==null)continue;ctx.strokeStyle=c.inf?"#ff4f8b":"rgba(139,151,171,.35)";ctx.lineWidth=(c.inf?2:1)/k*1.4;const br=c.tr*SK.R,l=(c.kind==="flight"?10:5);ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x-Math.sin(br)*l,c.y+Math.cos(br)*l);ctx.stroke()}
+  drawMarks(ctx,k);
+  if(zeroPt){ctx.strokeStyle="#c6ff3d";ctx.lineWidth=2/k;ctx.beginPath();ctx.arc(zeroPt[0],zeroPt[1],(10+Math.sin(now/250)*3)/k*1.4,0,7);ctx.stroke()}
+  $("ch").textContent=(A.length-nz).toLocaleString();$("cz").textContent=nz.toLocaleString();$("cd").textContent=day.toFixed(1);
+  if(now%600<20)drawChart(nz);
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+</script></body></html>
