@@ -1,7 +1,7 @@
 /* Yggdrasil service worker: the app shell works offline; live data is fetched fresh when online. */
-const V = "ygg-v3";
+const V = "ygg-v4";
 const SHELL = ["./", "index.html", "world.html", "mimir.html", "riddles.html", "planet.html", "deeptime.html", "sea.html", "quake.html", "radar.html",
-  "aurora.html", "links.html", "sky.html", "orbit.html", "voyage.html", "ragnarok.html", "outbreak.html", "drift.html", "credits.html",
+  "aurora.html", "links.html", "sky.html", "orbit.html", "voyage.html", "ragnarok.html", "outbreak.html", "drift.html", "studio.html", "credits.html",
   "core.js", "core.css", "sci.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "data/land.js", "data/textures.js", "data/model.js", "data/sky.js", "data/astronomy.js", "data/deep.js", "data/exo.js", "data/edda.js", "data/hardq.js"];
 const LIVE = ["data/feeds.js", "data/today.js"];

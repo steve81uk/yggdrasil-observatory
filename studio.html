@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Film Studio · Yggdrasil</title>
+<meta name="claude:search" content="Plan a short film shot by shot with real camera lenses, true sizes in metres and hard cuts, then watch it as a grey-box 3D animatic, record it as a video in your browser and export the shot list, colour key and a contact sheet. Free, no accounts, nothing uploaded.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a calm first AD on a cold morning: precise, practical, a bit of fun.
+   IDEA: the pre-vis step real crews do, in a browser. Write shots like a camera report; see them as grey boxes at true scale.
+   PICTURE: flat grey world in metres, each important thing in its own flat colour, a 16:9 frame with burn-in, optional director's view of every camera.
+   COLOUR and TYPE: neutral greys, colour-key accents, Sora headings, JetBrains Mono numbers.
+   LAYOUT: full-screen 3D; shot list left, key and notes right, transport bar bottom. Everything tucks away on phones. */
+body{overflow:hidden;--acc:#ffb547}
+#stage{position:fixed;left:0;right:0;top:53px;height:calc(100vh - 53px);height:calc(100dvh - 53px);background:#20232a}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#frame{position:absolute;border:1px solid rgba(255,255,255,.35);pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
+#burn{position:absolute;left:8px;top:6px;font:500 12px "JetBrains Mono";color:#fff;text-shadow:0 1px 2px #000;white-space:pre}
+#act{position:absolute;left:8px;bottom:6px;right:8px;font:600 13px Inter;color:#fff;text-shadow:0 1px 3px #000}
+.hud{position:absolute;z-index:5}
+.sl{left:12px;top:12px;width:min(390px,calc(100% - 24px));max-height:calc(100% - 120px);overflow:auto}
+.ky{right:12px;top:12px;width:min(300px,calc(100% - 24px));max-height:calc(100% - 120px);overflow:auto;font-size:13px}
+.tr{left:12px;right:12px;bottom:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tr input[type=range]{flex:1;min-width:120px;accent-color:var(--acc)}
+.tr .t{font:500 13px "JetBrains Mono";min-width:92px}
+.chipsx{display:flex;gap:4px;flex-wrap:wrap;width:100%}
+.chipsx button{min-height:30px;padding:0 9px;border-radius:99px;border:1px solid rgba(255,255,255,.14);background:rgba(11,16,25,.6);font:500 12px "JetBrains Mono";cursor:pointer}
+.chipsx button.on{border-color:var(--acc);color:var(--acc)}
+.shot{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 10px;margin-top:8px;background:rgba(5,7,13,.35)}
+.shot.on{border-color:var(--acc)}
+.shot .g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.shot label{font-size:11px;color:var(--mut);display:block}
+.shot input,.shot select,.shot textarea{width:100%;min-height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(5,7,13,.6);padding:0 6px;font:500 12px "JetBrains Mono"}
+.shot textarea{min-height:44px;padding:6px;font:13px Inter;resize:vertical}
+.shot .hd{display:flex;align-items:center;gap:8px}.shot .hd b{font-family:Sora}.shot .hd span{font:500 12px "JetBrains Mono";color:var(--mut)}
+.shot .x{margin-left:auto;border:0;background:none;color:var(--mut);cursor:pointer;font-size:16px}
+.key{display:flex;align-items:center;gap:8px;margin-top:6px}.key i{width:14px;height:14px;border-radius:3px;flex:none}
+.row2{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.row2 .btn{min-height:36px;padding:0 10px;font-size:13px}
+.warn{color:#ff8a6a}
+pre.out{white-space:pre-wrap;font:12px "JetBrains Mono";background:rgba(5,7,13,.6);border-radius:10px;padding:8px;max-height:220px;overflow:auto}
+#dlg{position:fixed;inset:0;z-index:40;background:#000a;display:none;place-items:center}#dlg.on{display:grid}
+#dlg .card{width:min(720px,calc(100vw - 20px));max-height:calc(100dvh - 40px);overflow:auto}
+@media(max-width:760px){.sl,.ky{max-height:calc(100% - 160px)}.ky{top:70px}#burn{font-size:9px}#act{font-size:11px}.tr{left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom))}.shot .g{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<div id="stage">
+ <canvas id="c" aria-label="Grey-box animatic"></canvas>
+ <div id="frame"><div id="burn"></div><div id="act"></div></div>
+ <div class="hud sl card pe"><h1 style="font-size:24px">Film Studio</h1>
+  <p class="mut" style="margin:4px 0 0;font-size:13px">Write shots like a camera report. Watch them as a grey box at true scale. Nothing leaves your device.</p>
+  <div class="row2"><select id="preset" class="btn" aria-label="Example film"></select><button class="btn" id="addshot" type="button">+ Shot</button><button class="btn" id="fit" type="button">Fit to length</button></div>
+  <div class="row2" style="align-items:center"><label class="mut" style="font-size:13px">Length <input id="len" type="number" min="2" max="120" step="1" style="width:64px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:#070b13;padding:0 6px"> s</label><span id="lenmsg" class="mut" style="font-size:12px"></span></div>
+  <div id="shots"></div>
+ </div>
+ <div class="hud ky card pe"><b style="font-family:Sora;font-size:16px">Colour key</b>
+  <div id="key"></div>
+  <b style="font-family:Sora;font-size:16px;display:block;margin-top:12px">A grey box can't show</b>
+  <div id="cant" class="mut" style="margin-top:4px"></div>
+  <div class="row2"><button class="btn" id="bdir" type="button" aria-pressed="false">Director's view</button><button class="btn" id="bsheet" type="button">Contact sheet</button><button class="btn" id="brec" type="button">Render video</button><button class="btn" id="bexp" type="button">Shot list + prompts</button><button class="btn" id="bshare" type="button">Share link</button></div>
+  <p class="mut" style="font-size:12px;margin-top:8px">Lens maths: full-frame 36 × 20.25 mm (16:9). 24 mm wide, 50 mm normal, 135 mm long. Camera heights are where a person, a crane or a drone could actually be.</p>
+ </div>
+ <div class="hud tr card pe" data-keep>
+  <button class="btn" id="play" type="button" style="min-width:64px">Play</button>
+  <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline">
+  <span class="t" id="tt">0.00 s</span>
+  <div class="chipsx" id="chips"></div>
+ </div>
+</div>
+<div id="dlg"><div class="card"><div style="display:flex;align-items:center"><h2 id="dlgh" style="font-size:22px">Export</h2><button class="btn" id="dlgx" type="button" style="margin-left:auto">Close</button></div><div id="dlgb"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="core.js"></script>
+<script>
+SK.nav("studio.html","#ffb547");
+const $=id=>document.getElementById(id),esc=SK.esc,V3=THREE.Vector3;
+/* ---------- example films (all sizes in metres, camera positions where a crew could stand) ---------- */
+const PRESETS={
+ serpent:{name:"Jörmungandr in the harbour",len:12,
+  objs:[{n:"Woman on the quay",k:"person",c:"#ff8a3d",h:1.7,p:[0,0,0]},
+        {n:"World Serpent",k:"serpent",c:"#d94a4a",h:300,p:[0,0,-900],key:[[0,-280],[4,-120],[9,0]]},
+        {n:"Fishing boat",k:"boat",c:"#ffd35c",h:6,w:5,d:14,p:[40,0,-160]},
+        {n:"Harbour crane",k:"crane",c:"#9aa3b2",h:50,p:[-70,0,-40]},
+        {n:"Warehouses",k:"block",c:"#7d8593",h:12,w:60,d:20,p:[30,0,40]},
+        {n:"Spray where it breaks the water",k:"spray",c:"#ffffff",h:40,p:[0,0,-900],from:4},
+        {n:"Sea",k:"water",c:"#46607a",p:[0,-.5,-500]}],
+  shots:[{d:2,lens:35,a:[2,1.6,6],at:[0,1.4,0],b:[2,1.6,6],bt:[0,1.4,0],what:"She looks up from her phone. Locked off, medium shot."},
+         {d:2,lens:135,a:[3,1.6,2],at:[0,40,-900],b:[3,1.6,2],bt:[0,90,-900],what:"Her point of view, long lens: the sea bulges and spray rises. Slow tilt up."},
+         {d:2.5,lens:24,a:[-60,1.7,30],at:[0,60,-700],b:[-50,1.7,30],bt:[0,120,-800],what:"Wide from the warehouse corner. The crane in frame gives scale as the head clears the water. Short dolly right."},
+         {d:1.5,lens:50,a:[40,3.2,-166],at:[0,150,-900],b:[40,3.2,-166],bt:[0,190,-900],what:"From the fishing boat deck: the neck rises past the crane height. Handheld feel, locked."},
+         {d:2,lens:18,a:[150,120,200],at:[0,120,-600],b:[100,140,150],bt:[0,160,-700],what:"Drone, 120 m up: the whole harbour, her tiny figure on the quay, the serpent towering. Push in."},
+         {d:2,lens:85,a:[1.2,1.5,-2.2],at:[0,1.55,0],b:[1.2,1.5,-2.2],bt:[0,1.55,0],what:"Close on her face as the shadow falls across it. Locked off."}]},
+ fenrir:{name:"Fenrir on the A14",len:10,
+  objs:[{n:"Wolf",k:"wolf",c:"#c9cfd8",h:40,p:[0,0,-260],key:[[0,0],[10,0]],mv:[[0,0,0,-260],[10,0,0,-60]]},
+        {n:"Lorry",k:"block",c:"#ffd35c",h:4,w:2.5,d:16,p:[3,0,-20],mv:[[0,3,0,-20],[10,3,0,20]]},
+        {n:"Car",k:"block",c:"#ffd35c",h:1.5,w:1.8,d:4.5,p:[-3,0,0],mv:[[0,-3,0,0],[10,-3,0,60]]},
+        {n:"Motorway bridge",k:"block",c:"#7d8593",h:7,w:40,d:10,p:[0,0,-120]},
+        {n:"Lamp posts",k:"posts",c:"#9aa3b2",h:12,p:[8,0,0]},
+        {n:"Dust behind the paws",k:"smoke",c:"#d8c7a8",h:20,p:[0,0,-260]}],
+  shots:[{d:2.5,lens:28,a:[-8,1.5,30],at:[0,6,-120],b:[-8,1.5,30],bt:[0,20,-200],what:"Hard shoulder, locked off: traffic, then a shape behind the bridge."},
+         {d:2,lens:100,a:[-8,1.5,30],at:[0,30,-240],b:[-8,1.5,30],bt:[0,30,-200],what:"Long lens on the wolf's head over the bridge parapet."},
+         {d:2,lens:24,a:[1,1.2,-14],at:[3,2,-20],b:[1,1.2,-10],bt:[3,2,-10],what:"Inside the car beside the lorry: driver glances in the mirror. Tracking with the car."},
+         {d:1.5,lens:16,a:[25,60,-40],at:[0,10,-150],b:[20,70,-30],bt:[0,15,-110],what:"Drone over the carriageway: wolf, bridge and lorry in one frame for scale."},
+         {d:2,lens:50,a:[-12,0.4,-60],at:[0,25,-90],b:[-12,0.4,-60],bt:[0,35,-70],what:"Ground level on the verge: a paw lands beside the lamp post. Locked off."}]},
+ blank:{name:"Blank: start from scratch",len:6,objs:[{n:"Person",k:"person",c:"#ff8a3d",h:1.7,p:[0,0,0]}],
+  shots:[{d:3,lens:35,a:[0,1.6,6],at:[0,1.5,0],b:[0,1.6,6],bt:[0,1.5,0],what:"Describe the action."},{d:3,lens:85,a:[1,1.5,2],at:[0,1.6,0],b:[1,1.5,2],bt:[0,1.6,0],what:"Close-up."}]}};
+let F=null,T=0,playing=false,dirView=false;
+function load(id){F=JSON.parse(JSON.stringify(PRESETS[id]));F.id=id;build();paint()}
+try{const h=location.hash.slice(1);if(h.startsWith("f="))F=JSON.parse(decodeURIComponent(escape(atob(h.slice(2)))));else{const s=localStorage.getItem("ygg-studio");if(s)F=JSON.parse(s)}}catch(e){F=null}
+/* ---------- three.js grey box ---------- */
+const cv=$("c"),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer:coarse)").matches?1.25:1.75));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ea4ad);scene.fog=new THREE.Fog(0x9ea4ad,1500,6000);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6b7078,.85));const dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(300,600,200);scene.add(dl);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(20000,20000),new THREE.MeshLambertMaterial({color:0x8a8f97}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+const grid=new THREE.GridHelper(4000,400,0x6d727a,0x7b8088);grid.position.y=.02;scene.add(grid);
+const shotCam=new THREE.PerspectiveCamera(40,16/9,.05,20000),freeCam=new THREE.PerspectiveCamera(50,1,.1,30000);freeCam.position.set(500,400,600);
+const world=new THREE.Group();scene.add(world);const camViz=new THREE.Group();scene.add(camViz);
+const mat=c=>new THREE.MeshLambertMaterial({color:c});
+function make(o){const g=new THREE.Group(),c=new THREE.Color(o.c),h=o.h||1;
+  if(o.k==="person"){const b=new THREE.Mesh(new THREE.CylinderGeometry(.19*h/1.7,.16*h/1.7,h*.42,10),mat(c));b.position.y=h*.65;const hd=new THREE.Mesh(new THREE.SphereGeometry(h*.065,12,10),mat(c));hd.position.y=h*.92;const lg=new THREE.Mesh(new THREE.CylinderGeometry(.13*h/1.7,.1*h/1.7,h*.45,8),mat(c.clone().multiplyScalar(.8)));lg.position.y=h*.225;g.add(b,hd,lg)}
+  else if(o.k==="serpent"){const n=14;for(let i=0;i<n;i++){const r=h*.06*(1-i/n*.35),s=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),mat(c));s.position.set(Math.sin(i*.5)*h*.06,i/n*h,-Math.cos(i*.3)*h*.03);g.add(s)}const hd=new THREE.Mesh(new THREE.BoxGeometry(h*.09,h*.06,h*.16),mat(c));hd.position.set(0,h,h*.05);g.add(hd);g.userData.hasFace=true}
+  else if(o.k==="wolf"){const L=h*1.6;const body=new THREE.Mesh(new THREE.BoxGeometry(h*.42,h*.42,L*.62),mat(c));body.position.y=h*.62;const hd=new THREE.Mesh(new THREE.BoxGeometry(h*.3,h*.3,h*.42),mat(c));hd.position.set(0,h*.86,L*.38);g.add(body,hd);for(const [x,z] of [[-1,1],[1,1],[-1,-1],[1,-1]]){const l=new THREE.Mesh(new THREE.BoxGeometry(h*.1,h*.45,h*.1),mat(c));l.position.set(x*h*.15,h*.22,z*L*.24);g.add(l)}g.userData.hasFace=true}
+  else if(o.k==="boat"){const hull=new THREE.Mesh(new THREE.BoxGeometry(o.w,h*.45,o.d),mat(c));hull.position.y=h*.22;const cab=new THREE.Mesh(new THREE.BoxGeometry(o.w*.6,h*.55,o.d*.3),mat(c.clone().multiplyScalar(.85)));cab.position.set(0,h*.72,-o.d*.15);g.add(hull,cab)}
+  else if(o.k==="crane"){const tw=new THREE.Mesh(new THREE.BoxGeometry(2.5,h,2.5),mat(c));tw.position.y=h/2;const jib=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,h*.9),mat(c));jib.position.set(0,h,h*.3);g.add(tw,jib)}
+  else if(o.k==="posts"){for(let i=0;i<12;i++){const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,h,6),mat(c));p.position.set(0,h/2,-i*40);g.add(p)}}
+  else if(o.k==="water"){const w=new THREE.Mesh(new THREE.PlaneGeometry(6000,1000),new THREE.MeshLambertMaterial({color:c}));w.rotation.x=-Math.PI/2;g.add(w)}
+  else if(o.k==="spray"||o.k==="smoke"){for(let i=0;i<18;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(h*(.12+Math.random()*.1),8,6),new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:.85}));s.position.set((Math.random()-.5)*h*.9,Math.random()*h*.6,(Math.random()-.5)*h*.5);g.add(s)}}
+  else if(o.k==="fire"){for(let i=0;i<5;i++){const d=new THREE.Mesh(new THREE.CircleGeometry(h*(.25+Math.random()*.2),20),new THREE.MeshBasicMaterial({color:0xff7a1a,side:THREE.DoubleSide}));d.position.set((Math.random()-.5)*h,h*.3+Math.random()*h*.4,(Math.random()-.5)*h*.3);d.userData.bill=1;g.add(d)}}
+  else{const b=new THREE.Mesh(new THREE.BoxGeometry(o.w||1,h,o.d||1),mat(c));b.position.y=h/2;g.add(b)}
+  g.position.set(...o.p);g.userData.o=o;return g}
+function build(){world.clear();for(const o of F.objs)world.add(make(o))}
+/* where each thing is at time t: optional height keys [t,y] and path keys [t,x,y,z]; spray and smoke appear from o.from */
+function lerpKeys(K,t,n){if(!K||!K.length)return null;if(t<=K[0][0])return K[0].slice(1);for(let i=1;i<K.length;i++)if(t<=K[i][0]){const a=K[i-1],b=K[i],u=(t-a[0])/(b[0]-a[0]||1),s=u*u*(3-2*u);return a.slice(1).map((v,j)=>v+(b[j+1]-v)*s)}return K[K.length-1].slice(1)}
+function poseWorld(t){for(const g of world.children){const o=g.userData.o;const m=lerpKeys(o.mv,t);if(m)g.position.set(...m);const y=lerpKeys(o.key,t);if(y)g.position.y=o.p[1]+y[0];if(o.from!==undefined)g.visible=t>=o.from;
+  if(o.k==="spray"||o.k==="smoke")g.children.forEach((s,i)=>{s.position.y=(s.userData.y0??(s.userData.y0=s.position.y))+((t*7+i*3)%((o.h||10)*.4))});
+  g.traverse(m=>{if(m.userData.bill)m.lookAt(curCam().position)})}}
+/* ---------- shots ---------- */
+const starts=()=>{let s=0;return F.shots.map(x=>{const a=s;s+=+x.d;return a})};
+const total=()=>F.shots.reduce((a,x)=>a+(+x.d||0),0);
+function shotAt(t){const st=starts();for(let i=F.shots.length-1;i>=0;i--)if(t>=st[i]-1e-9)return[i,(t-st[i])/(+F.shots[i].d||1)];return[0,0]}
+const vfov=mm=>2*Math.atan(10.125/mm)*180/Math.PI;
+function placeShot(t){const [i,u]=shotAt(Math.min(t,total()-1e-6)),s=F.shots[i],e=u*u*(3-2*u);const lp=(a,b)=>a.map((v,j)=>v+(b[j]-v)*e);
+  shotCam.position.set(...lp(s.a,s.b));shotCam.lookAt(new V3(...lp(s.at,s.bt)));shotCam.fov=vfov(+s.lens||35);shotCam.updateProjectionMatrix();return i}
+function moveName(s){const same=(a,b)=>a.every((v,j)=>Math.abs(v-b[j])<1e-3);if(same(s.a,s.b)&&same(s.at,s.bt))return"locked off";if(same(s.a,s.b))return"pan/tilt";const d=new V3(...s.b).sub(new V3(...s.a));return Math.abs(d.y)>Math.hypot(d.x,d.z)?"crane":"dolly/track"}
+/* ---------- director's view: every camera as a frustum, free orbit with drag, pinch and wheel ---------- */
+let orb={yaw:.8,pitch:.5,dist:1200,tgt:new V3(0,40,-300)};
+function placeFree(){freeCam.position.set(orb.tgt.x+orb.dist*Math.cos(orb.pitch)*Math.sin(orb.yaw),orb.tgt.y+orb.dist*Math.sin(orb.pitch),orb.tgt.z+orb.dist*Math.cos(orb.pitch)*Math.cos(orb.yaw));freeCam.lookAt(orb.tgt)}
+function vizCams(){camViz.clear();F.shots.forEach((s,i)=>{const c=new THREE.PerspectiveCamera(vfov(+s.lens||35),16/9,1,Math.max(20,new V3(...s.a).distanceTo(new V3(...s.at))*.25));c.position.set(...s.a);c.lookAt(new V3(...s.at));c.updateMatrixWorld();const h=new THREE.CameraHelper(c);h.material.color&&h.material.color.set(i===shotAt(T)[0]?0xffb547:0x22262e);camViz.add(c,h)})}
+const PT=new Map();let o0=null,p0=null;
+cv.addEventListener("pointerdown",e=>{if(!dirView)return;cv.setPointerCapture(e.pointerId);PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(PT.size===2){const [a,b]=[...PT.values()];p0={d:Math.hypot(a.x-b.x,a.y-b.y),dist:orb.dist}}else o0={x:e.clientX,y:e.clientY,yaw:orb.yaw,pitch:orb.pitch}});
+cv.addEventListener("pointermove",e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(PT.size===2&&p0){const [a,b]=[...PT.values()];orb.dist=Math.max(20,Math.min(8000,p0.dist*p0.d/Math.max(10,Math.hypot(a.x-b.x,a.y-b.y))));return}if(o0){orb.yaw=o0.yaw-(e.clientX-o0.x)*.005;orb.pitch=Math.max(.05,Math.min(1.5,o0.pitch+(e.clientY-o0.y)*.005))}});
+["pointerup","pointercancel"].forEach(t=>cv.addEventListener(t,e=>{PT.delete(e.pointerId);if(PT.size<2)p0=null;if(!PT.size)o0=null}));
+cv.addEventListener("wheel",e=>{if(!dirView)return;e.preventDefault();orb.dist=Math.max(20,Math.min(8000,orb.dist*(e.deltaY>0?1.12:.89)))},{passive:false});
+const curCam=()=>dirView?freeCam:shotCam;
+/* ---------- render: 16:9 frame inside the stage, burn-in on top ---------- */
+function size(){const r=$("stage").getBoundingClientRect();ren.setSize(r.width,r.height,false);freeCam.aspect=r.width/r.height;freeCam.updateProjectionMatrix();
+  let w=r.width,h=w*9/16;if(h>r.height){h=r.height;w=h*16/9}const fr=$("frame");fr.style.width=w+"px";fr.style.height=h+"px";fr.style.left=(r.width-w)/2+"px";fr.style.top=(r.height-h)/2+"px";fr.style.display=dirView?"none":"block"}
+addEventListener("resize",size);
+function draw(){const r=$("stage").getBoundingClientRect();poseWorld(T);const i=placeShot(T);
+  if(dirView){placeFree();vizCams();camViz.visible=true;ren.setViewport(0,0,r.width,r.height);ren.setScissorTest(false);ren.render(scene,freeCam)}
+  else{camViz.visible=false;const fr=$("frame"),w=fr.offsetWidth,h=fr.offsetHeight,x=fr.offsetLeft,y=r.height-fr.offsetTop-h;ren.setScissorTest(false);ren.setClearColor(0x000000);ren.clear();ren.setViewport(x,y,w,h);ren.setScissor(x,y,w,h);ren.setScissorTest(true);shotCam.aspect=16/9;shotCam.updateProjectionMatrix();ren.render(scene,shotCam);ren.setScissorTest(false)}
+  const s=F.shots[i],st=starts()[i];$("burn").textContent=`SHOT ${i+1}/${F.shots.length}  ${T.toFixed(2)}s  [${st.toFixed(2)}–${(st+ +s.d).toFixed(2)}]  ${s.lens}mm  ${moveName(s)}  cam h ${shotCam.position.y.toFixed(1)}m`;$("act").textContent=s.what||"";
+  $("tt").textContent=T.toFixed(2)+" / "+total().toFixed(2)+" s";$("scrub").value=Math.round(T/total()*1000);
+  document.querySelectorAll("#chips button").forEach((b,j)=>b.classList.toggle("on",j===i));document.querySelectorAll(".shot").forEach((b,j)=>b.classList.toggle("on",j===i));return i}
+let last=performance.now();function loop(now){const dt=(now-last)/1000;last=now;if(playing){T+=dt;if(T>=total()){T=rec?total():0;if(rec)stopRec()}}try{draw()}catch(e){console.error(e)}requestAnimationFrame(loop)}
+/* ---------- shot list editor ---------- */
+function v3in(lbl,k,i,arr){return `<div><label>${lbl}</label><input data-i="${i}" data-k="${k}" value="${arr.map(v=>+(+v).toFixed(2)).join(", ")}" inputmode="decimal" aria-label="${lbl}"></div>`}
+function paint(){$("len").value=F.len;const tot=total();$("lenmsg").innerHTML=Math.abs(tot-F.len)<.01?`Shots add up to exactly ${F.len} s.`:`<span class="warn">Shots add up to ${tot.toFixed(2)} s, not ${F.len} s.</span>`;
+  const short=F.shots.filter(s=>+s.d<1).length;if(short)$("lenmsg").innerHTML+=` <span class="warn">${short} shot${short>1?"s":""} under 1 s.</span>`;
+  const st=starts();
+  $("shots").innerHTML=F.shots.map((s,i)=>`<div class="shot" data-i="${i}"><div class="hd"><b>${i+1}</b><span>${st[i].toFixed(2)}–${(st[i]+ +s.d).toFixed(2)} s · ${moveName(s)}</span><button class="x" type="button" data-del="${i}" aria-label="Delete shot ${i+1}">✕</button></div>
+   <div class="g"><div><label>Seconds</label><input data-i="${i}" data-k="d" type="number" step=".25" min="1" value="${s.d}"></div><div><label>Lens mm</label><input data-i="${i}" data-k="lens" type="number" step="1" min="8" max="600" value="${s.lens}"></div><div style="grid-column:span 2"><label>Preset lens</label><select data-i="${i}" data-k="lens">${[14,18,24,28,35,50,85,100,135,200,400].map(m=>`<option ${+s.lens===m?"selected":""}>${m}</option>`).join("")}</select></div>
+   ${v3in("Camera start x,y,z m","a",i,s.a)}${v3in("Looks at start","at",i,s.at)}${v3in("Camera end","b",i,s.b)}${v3in("Looks at end","bt",i,s.bt)}</div>
+   <label style="margin-top:6px">What happens</label><textarea data-i="${i}" data-k="what">${esc(s.what||"")}</textarea>
+   <div class="row2"><button class="btn" type="button" data-grab="${i}">Use director's view as start</button><button class="btn" type="button" data-lock="${i}">Lock off</button></div></div>`).join("");
+  $("chips").innerHTML=F.shots.map((s,i)=>`<button type="button" data-go="${i}">${i+1} · ${(+s.d).toFixed(1)}s</button>`).join("");
+  $("key").innerHTML=F.objs.map(o=>`<div class="key"><i style="background:${o.c}"></i><span>${esc(o.n)} <span class="mut">${o.h?`${o.h} m`:""}</span></span></div>`).join("")+`<div class="key"><i style="background:#8a8f97"></i><span>Ground, 10 m grid</span></div>`;
+  $("cant").innerHTML=cantList().map(x=>"· "+esc(x)).join("<br>");
+  try{localStorage.setItem("ygg-studio",JSON.stringify(F))}catch(e){}}
+function cantList(){const out=[];for(const o of F.objs){if(o.k==="water")out.push(`${o.n}: surface, waves, reflections`);if(o.k==="spray")out.push(`${o.n}: white puffs mark where spray and foam go`);if(o.k==="smoke")out.push(`${o.n}: puffs mark the dust or smoke`);if(o.k==="fire")out.push(`${o.n}: orange discs mark the fire`)}
+  for(const o of F.objs){if(o.k==="person")out.push(`${o.n}: face, expression, clothes, hair`);if(o.k==="serpent"||o.k==="wolf")out.push(`${o.n}: skin or fur, eyes, mouth, how it moves`)}
+  out.push("Light, weather, sky and colour grade","Any shadow falling across a face");return out}
+$("shots").addEventListener("change",e=>{const el=e.target,i=+el.dataset.i,k=el.dataset.k;if(!k)return;const s=F.shots[i];
+  if(["a","at","b","bt"].includes(k)){const v=el.value.split(/[ ,]+/).map(Number).filter(n=>isFinite(n));if(v.length===3){if(k==="a"&&moveName(s)==="locked off")s.b=v.slice();if(k==="at"&&JSON.stringify(s.at)===JSON.stringify(s.bt))s.bt=v.slice();s[k]=v}}
+  else if(k==="what")s.what=el.value;else s[k]=Math.max(k==="d"?.25:8,+el.value||1);paint();T=Math.min(T,total()-1e-3)});
+$("shots").addEventListener("click",e=>{const d=e.target.closest("[data-del]"),g=e.target.closest("[data-grab]"),l=e.target.closest("[data-lock]");
+  if(d&&F.shots.length>1){F.shots.splice(+d.dataset.del,1);paint()}
+  if(g){const s=F.shots[+g.dataset.grab];placeFree();const p=freeCam.position;s.a=[+p.x.toFixed(1),+Math.max(.3,p.y).toFixed(1),+p.z.toFixed(1)];s.at=orb.tgt.toArray().map(v=>+v.toFixed(1));s.b=s.a.slice();s.bt=s.at.slice();paint();SK.toast("Camera taken from the director's view. Check the height is somewhere a crew could stand.",4000)}
+  if(l){const s=F.shots[+l.dataset.lock];s.b=s.a.slice();s.bt=s.at.slice();paint()}
+  const sh=e.target.closest(".shot");if(sh&&!d&&e.target.tagName!=="INPUT"&&e.target.tagName!=="SELECT"&&e.target.tagName!=="TEXTAREA"){T=starts()[+sh.dataset.i]+.01}});
+$("chips").onclick=e=>{const b=e.target.closest("[data-go]");if(b){T=starts()[+b.dataset.go]+.01;playing=false;$("play").textContent="Play"}};
+$("len").onchange=()=>{F.len=Math.max(2,Math.min(120,+$("len").value||10));paint()};
+$("fit").onclick=()=>{const tot=total(),k=F.len/tot;F.shots.forEach(s=>s.d=Math.max(1,Math.round(s.d*k*4)/4));let diff=F.len-total();F.shots[F.shots.length-1].d=Math.max(1,+(F.shots[F.shots.length-1].d+diff).toFixed(2));paint()};
+$("addshot").onclick=()=>{const s=JSON.parse(JSON.stringify(F.shots[shotAt(T)[0]]));s.d=2;s.what="New shot.";F.shots.splice(shotAt(T)[0]+1,0,s);paint()};
+$("preset").innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${esc(p.name)}</option>`).join("");$("preset").onchange=()=>{load($("preset").value);T=0};
+$("play").onclick=()=>{playing=!playing;if(T>=total()-.01)T=0;$("play").textContent=playing?"Pause":"Play"};
+$("scrub").oninput=()=>{T=$("scrub").value/1000*total();playing=false;$("play").textContent="Play"};
+$("bdir").onclick=()=>{dirView=!dirView;$("bdir").setAttribute("aria-pressed",dirView);$("bdir").classList.toggle("on",dirView);size()};
+addEventListener("keydown",e=>{if(/input|textarea|select/i.test(e.target.tagName))return;if(e.key===" "){e.preventDefault();$("play").click()}if(e.key==="d")$("bdir").click();if(e.key==="ArrowRight")T=Math.min(total()-.01,T+1/24);if(e.key==="ArrowLeft")T=Math.max(0,T-1/24)});
+/* ---------- outputs: contact sheet, video, shot list and prompts, share link ---------- */
+function renderStill(t,w,h){const keep=dirView;dirView=false;poseWorld(t);placeShot(t);const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(w,h,false);shotCam.aspect=w/h;shotCam.updateProjectionMatrix();r.render(scene,shotCam);const url=r.domElement.toDataURL("image/jpeg",.9);r.dispose();dirView=keep;return url}
+$("bsheet").onclick=async()=>{const st=starts(),n=F.shots.length,cols=n>4?3:2,W=480,H=270,pad=8,cvs=document.createElement("canvas");cvs.width=cols*(W+pad)+pad;cvs.height=Math.ceil(n/cols)*(H+34+pad)+pad+40;const g=cvs.getContext("2d");g.fillStyle="#111418";g.fillRect(0,0,cvs.width,cvs.height);g.fillStyle="#fff";g.font="600 20px Sora, sans-serif";g.fillText(`${F.name} · ${total().toFixed(2)} s · ${n} shots`,pad,28);
+  for(let i=0;i<n;i++){const t=st[i]+F.shots[i].d/2,img=new Image();img.src=renderStill(t,W,H);await img.decode();const x=pad+(i%cols)*(W+pad),y=40+pad+Math.floor(i/cols)*(H+34+pad);g.drawImage(img,x,y);g.fillStyle="#ffb547";g.font="500 13px 'JetBrains Mono', monospace";g.fillText(`${i+1}  ${st[i].toFixed(2)}–${(st[i]+ +F.shots[i].d).toFixed(2)}s  ${F.shots[i].lens}mm  ${moveName(F.shots[i])}`,x,y+H+16);g.fillStyle="#bbb";g.font="12px Inter, sans-serif";g.fillText((F.shots[i].what||"").slice(0,70),x,y+H+30)}
+  const url=cvs.toDataURL("image/png");dialog("Contact sheet",`<p class="mut">One frame from the middle of every shot.</p><img src="${url}" alt="Contact sheet" style="width:100%;border-radius:10px"><div class="row2"><a class="btn" href="${url}" download="contact-sheet.png" style="display:inline-grid;place-items:center;text-decoration:none">Download PNG</a></div>`)};
+let rec=null,chunks=[];
+function stopRec(){if(rec&&rec.state!=="inactive")rec.stop();playing=false;$("play").textContent="Play"}
+/* frame-exact MP4: every frame rendered at its own timestamp (k/24 s) and encoded with WebCodecs, muxed by Mediabunny (MPL-2.0).
+   Cuts land on exact frames and the length is exact. Falls back to live MediaRecorder capture where WebCodecs is missing. */
+async function exportMP4(){const MB=await import("https://cdn.jsdelivr.net/npm/mediabunny@1.66.7/dist/bundles/mediabunny.min.mjs");
+  const W=1920,H=1080,FPS=24,N=Math.round(total()*FPS);let codec="avc",fmt=new MB.Mp4OutputFormat(),type="video/mp4";if(!(await MB.canEncodeVideo("avc",{width:W,height:H}))){if(await MB.canEncodeVideo("vp9",{width:W,height:H})){codec="vp9";fmt=new MB.WebMOutputFormat();type="video/webm"}else throw new Error("no video encoder")}
+  const oc=document.createElement("canvas");oc.width=W;oc.height=H;const r=new THREE.WebGLRenderer({canvas:oc,antialias:true,preserveDrawingBuffer:true});r.setSize(W,H,false);
+  const out=new MB.Output({format:fmt,target:new MB.BufferTarget()}),src=new MB.CanvasSource(oc,{codec,bitrate:MB.QUALITY_HIGH,keyFrameInterval:1});out.addVideoTrack(src,{frameRate:FPS});await out.start();
+  const keep=dirView;dirView=false;shotCam.aspect=16/9;shotCam.updateProjectionMatrix();
+  for(let k=0;k<N;k++){const t=k/FPS;poseWorld(t);placeShot(t);r.render(scene,shotCam);await src.add(t,1/FPS);if(k%6===0){$("prog").style.width=(k/N*100).toFixed(1)+"%";$("progt").textContent=`Frame ${k+1} of ${N}`;await new Promise(q=>setTimeout(q))}}
+  await out.finalize();r.dispose();dirView=keep;return new Blob([out.target.buffer],{type})}
+$("brec").onclick=async()=>{if(window.VideoEncoder){dialog("Rendering MP4",`<p class="mut">1920 × 1080, 24 fps, ${total().toFixed(2)} s, silent, ${Math.round(total()*24)} frames. Every frame is drawn at its exact time, so cuts land on the frame.</p><div style="height:10px;border-radius:99px;background:#1c2433;overflow:hidden"><div id="prog" style="height:100%;width:0;background:var(--acc)"></div></div><p class="mut" id="progt" style="font-size:13px">Starting…</p>`);
+    try{const blob=await exportMP4(),url=URL.createObjectURL(blob),ext=blob.type.includes("mp4")?"mp4":"webm";dialog(`Your animatic (${ext.toUpperCase()})`,`<video src="${url}" controls style="width:100%;border-radius:10px;background:#000"></video><p class="mut" style="font-size:13px">${ext==="mp4"?"MP4 (H.264)":"WebM (VP9: this browser has no free H.264 encoder; Chrome on Android and desktop Chrome or Safari give MP4)"}, 1920 × 1080, 24 fps, exactly ${(Math.round(total()*24)/24).toFixed(2)} s, silent. ${(blob.size/1e6).toFixed(1)} MB.</p><div class="row2"><a class="btn" href="${url}" download="animatic.${ext}" style="display:inline-grid;place-items:center;text-decoration:none">Download ${ext.toUpperCase()}</a></div>`);return}
+    catch(e){console.warn(e);SK.toast("Frame-exact export isn't available here ("+esc(e.message)+"), so recording live instead.",4000);$("dlg").classList.remove("on")}}
+  liveRec()};
+function liveRec(){if(!cv.captureStream||!window.MediaRecorder){SK.toast("This browser can't record the canvas. Try Chrome or Edge.",4000);return}
+  const type=["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+  const keep=dirView;dirView=false;size();chunks=[];const stream=cv.captureStream(24);rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8e6});
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);rec.onstop=()=>{const blob=new Blob(chunks,{type}),url=URL.createObjectURL(blob),ext=type.includes("mp4")?"mp4":"webm";rec=null;dirView=keep;size();
+    dialog("Your animatic",`<video src="${url}" controls style="width:100%;border-radius:10px;background:#000"></video><p class="mut" style="font-size:13px">${ext.toUpperCase()}, ${total().toFixed(2)} s, silent, recorded live from the browser at up to 24 fps. It records the whole stage including the letterbox; crop to the frame if you need exact 16:9. ${ext==="webm"?"Most editors and video AI tools take WebM; if one doesn't, any free converter makes it MP4.":""}</p><div class="row2"><a class="btn" href="${url}" download="animatic.${ext}" style="display:inline-grid;place-items:center;text-decoration:none">Download ${ext.toUpperCase()}</a></div>`)};
+  T=0;playing=true;$("play").textContent="Recording…";rec.start(250);SK.toast(`Recording ${total().toFixed(1)} s… keep this tab in front.`,3000)}
+function shotTable(){const st=starts();return `| Shot | Start s | End s | Camera position and lens | What happens |\n|---|---|---|---|---|\n`+F.shots.map((s,i)=>`| ${i+1} | ${st[i].toFixed(2)} | ${(st[i]+ +s.d).toFixed(2)} | ${s.lens} mm at (${s.a.join(", ")}) m looking at (${s.at.join(", ")}); ${moveName(s)}${moveName(s)==="locked off"?"":` to (${s.b.join(", ")})`} | ${s.what} |`).join("\n")}
+function promptPack(){const sizes=F.objs.filter(o=>o.h&&!["water","spray","smoke","fire"].includes(o.k)).map(o=>`${o.n}, ${o.h} m`).join(". ");
+  return `A ${total().toFixed(0)}-second film, ${F.shots.length} shots, hard cuts.\nWho and what, real sizes: ${sizes}.\n\n${shotTable()}\n\nColour key for the grey-box reference video: ${F.objs.map(o=>`${o.n} ${o.c}`).join(", ")}, ground grey with a 10 m grid.\n\nA grey box can't show these, so describe them in words: ${cantList().join("; ")}.\n\nPhoto style for every shot: an ordinary photograph, a little underexposed, low contrast, muted colour, slightly soft, some noise in the shadows. One light source only; whatever faces away from it goes dark.`}
+$("bexp").onclick=()=>dialog("Shot list and prompt pack",`<p class="mut" style="font-size:13px">Paste this into any video model or keep it as your camera report. It follows the rules: times add up, no shot under 1 s, cameras only where a crew could stand, big things shown next to things of known size.</p><pre class="out" id="pp">${esc(promptPack())}</pre><div class="row2"><button class="btn" type="button" id="cpy">Copy</button><a class="btn" download="shot-list.md" href="data:text/markdown;charset=utf-8,${encodeURIComponent("# "+F.name+"\n\n"+promptPack())}" style="display:inline-grid;place-items:center;text-decoration:none">Download NOTES.md</a><a class="btn" download="film.json" href="data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(F,null,1))}" style="display:inline-grid;place-items:center;text-decoration:none">Download film.json</a></div>`,()=>{$("cpy").onclick=()=>navigator.clipboard.writeText(promptPack()).then(()=>SK.toast("Copied.",1500))});
+$("bshare").onclick=()=>{const u=location.href.split("#")[0]+"#f="+btoa(unescape(encodeURIComponent(JSON.stringify(F))));if(navigator.share)navigator.share({title:F.name,url:u}).catch(()=>{});else navigator.clipboard.writeText(u).then(()=>SK.toast("Link copied. Anyone opening it sees your film.",2500))};
+function dialog(h,body,after){$("dlgh").textContent=h;$("dlgb").innerHTML=body;$("dlg").classList.add("on");after&&after()}
+$("dlgx").onclick=()=>$("dlg").classList.remove("on");$("dlg").onclick=e=>{if(e.target.id==="dlg")$("dlg").classList.remove("on")};
+/* ---------- go ---------- */
+if(!F||!F.shots){load("serpent")}else{build();paint();$("preset").value=F.id||"serpent"}
+size();requestAnimationFrame(loop);
+window.STUDIO={F:()=>F,setT:t=>{T=t},shot:()=>shotAt(T)[0]};
+</script></body></html>

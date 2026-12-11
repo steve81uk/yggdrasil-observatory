@@ -5,7 +5,7 @@ const R=Math.PI/180;
 /* Nine realms of Yggdrasil, grouped so the bar stays simple: Earth (Midgard), Space (Asgard), What if (Ragnarök). */
 const GROUPS=[["Earth","Midgard",[["planet.html","Planet","the living globe, today"],["deeptime.html","Deep time","750 million years of moving continents"],["sea.html","Sea","waves and ships"],["quake.html","Pulse","earthquakes, volcanoes, analysis"],["radar.html","Sky radar","planes overhead"]]],
 ["Space","Asgard",[["aurora.html","Aurora","northern lights and the AI forecast"],["links.html","Links","Sun to Earth chain, impact watch"],["sky.html","Sky","stars, planets and myths over you"],["orbit.html","Orbit","1,000+ live satellites"],["voyage.html","Voyage","6,000+ exoplanets, two suns, lightspeed"]]],
-["What if","Ragnarök",[["ragnarok.html","Ragnarök lab","impacts, superstorms, supervolcanoes"],["outbreak.html","Outbreak","zombies, anywhere you click"],["drift.html","Drift","race the solar wind"]]]];
+["What if","Ragnarök",[["ragnarok.html","Ragnarök lab","impacts, superstorms, supervolcanoes"],["outbreak.html","Outbreak","zombies, anywhere you click"],["drift.html","Drift","race the solar wind"],["studio.html","Film Studio","plan a film, watch it as a grey box"]]]];
 const MODS=[["index.html","Hub"],["world.html","World"],["mimir.html","Ask Mímir"],["riddles.html","Riddles"]].concat(...GROUPS.map(g=>g[2]));
 const PLACES=[["Greenwich",51.4769,-0.0005],["England",51.4769,-0.0005],["Edinburgh",55.953,-3.189],["Shetland",60.39,-1.2],["Helsinki",60.17,24.94],["Reykjavík",64.146,-21.942],["Tromsø",69.649,18.956],["Tokyo",35.68,139.69],["New York",40.71,-74.0]];
 const SK=window.SK={R,PLACES,data:window.SKOLL_DATA||{},land:window.SKOLL_LAND||[]};
@@ -83,10 +83,54 @@ SK.nav=(cur,accent)=>{
   dl.addEventListener("click",e=>{if(e.target===dl)dl.classList.remove("on");const b=e.target.closest("[data-n]");if(b){const p=PLACES.find(x=>x[0]===b.dataset.n);SK.setLoc({name:p[0],lat:p[1],lon:p[2]});dl.classList.remove("on")}});
   dl.querySelector("form").onsubmit=e=>{e.preventDefault();const la=parseFloat(dl.querySelector("#sklat").value),lo=parseFloat(dl.querySelector("#sklon").value);if(Math.abs(la)<=90&&Math.abs(lo)<=180){SK.setLoc({name:"My spot",lat:la,lon:lo});dl.classList.remove("on")}};
   paintLoc();secrets();
+  {const f=dl.querySelector("form"),g=document.createElement("button");g.type="button";g.className="go";g.textContent="Use my device location";g.style.background="#0b1019";g.style.color="var(--ink)";g.style.border="1px solid var(--acc)";g.onclick=()=>SK.geo(()=>dl.classList.remove("on"));f.insertBefore(g,f.querySelector(".chips"))}
+  setTimeout(()=>SK.panels(),0);
   /* installable app: manifest + offline shell, only when served over http(s) (GitHub Pages), not from a double-clicked file */
   if(!document.querySelector('link[rel=manifest]')){const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.appendChild(l);const t=document.createElement("meta");t.name="theme-color";t.content="#05070d";document.head.appendChild(t);const i=document.createElement("link");i.rel="icon";i.href="icons/icon-192.png";document.head.appendChild(i)}
   if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
 };
+/* ---- phones and tablets: panels that tuck away, sensors, haptics ---- */
+SK.compact=()=>matchMedia("(max-width:760px), (pointer:coarse)").matches;
+SK.buzz=p=>{try{if(navigator.vibrate&&!SK.reducedMotion)navigator.vibrate(p)}catch(e){}};
+/* GPS: asks the browser, keeps the answer on this device only (localStorage), never sent anywhere */
+SK.geo=(done)=>{if(!navigator.geolocation){toast("This browser can't share its location. Pick a place instead.");return}
+  navigator.geolocation.getCurrentPosition(p=>{const l={name:"My spot",lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)};SK.setLoc(l);SK.buzz(30);toast(`Location set from your device: ${l.lat}°, ${l.lon}°. It stays on this device.`,4000);done&&done(l)},
+    e=>toast(e.code===1?"Location permission was refused. You can still pick a place by hand.":"Couldn't get a fix just now. Try again outside or pick a place.",5000),{enableHighAccuracy:false,timeout:15000,maximumAge:600000})};
+/* compass and tilt: one listener, works on Android Chrome (absolute event) and iOS Safari (permission + webkitCompassHeading) */
+const oriSubs=[];let oriOn=false;SK.ori={alpha:null,beta:null,gamma:null,heading:null,abs:false};
+SK.onOrient=f=>oriSubs.push(f);
+SK.startOrient=async()=>{if(oriOn)return true;let ok=true;
+  try{if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){const r=await DeviceOrientationEvent.requestPermission();if(r!=="granted")ok=false}}catch(e){ok=false}
+  try{if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function")await DeviceMotionEvent.requestPermission()}catch(e){}
+  let lastAbs=0;
+  const h=(e,abs)=>{if(e.alpha==null&&e.webkitCompassHeading==null)return;if(!abs&&Date.now()-lastAbs<1000)return;if(abs)lastAbs=Date.now();const o=SK.ori;o.beta=e.beta;o.gamma=e.gamma;
+    if(e.webkitCompassHeading!=null){o.heading=e.webkitCompassHeading;o.alpha=(360-e.webkitCompassHeading)%360;o.abs=true}else{o.alpha=e.alpha;o.abs=abs||!!e.absolute;o.heading=o.abs?(360-e.alpha)%360:null}
+    oriSubs.forEach(f=>f(o))};
+  addEventListener("deviceorientationabsolute",e=>h(e,true));addEventListener("deviceorientation",e=>h(e,false));
+  oriOn=true;if(!ok)setTimeout(()=>{if(SK.ori.beta==null)toast("Motion sensors look switched off or refused, so drag to look around instead.",4000)},1500);return ok};
+SK.screenAngle=()=>(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+/* shake: any module can listen; fires at most once every 2 s */
+const shakeSubs=[];let shakeOn=false,lastShake=0;SK.onShake=f=>{shakeSubs.push(f);if(shakeOn)return;shakeOn=true;let px=0,py=0,pz=0;
+  addEventListener("devicemotion",e=>{const a=e.accelerationIncludingGravity;if(!a)return;const d=Math.abs(a.x-px)+Math.abs(a.y-py)+Math.abs(a.z-pz);px=a.x;py=a.y;pz=a.z;const t=Date.now();if(d>32&&t-lastShake>2000){lastShake=t;shakeSubs.forEach(g=>g())}})};
+/* panels: every HUD block gets a tuck-away button. On phones they tuck themselves away after a few seconds,
+   and tapping the map or world tucks open ones away again. Cards that show a tap result pop open when it changes. */
+const POP=["probe","pick","sel","info"];
+SK.panels=(root=document)=>{const T=new Set();
+  root.querySelectorAll(".hud").forEach(h=>{if(h.dataset.keep!==undefined||h.classList.contains("skzoom"))return;let t=h;const kids=[...h.children];if(kids.length===1&&kids[0].classList.contains("card"))t=kids[0];
+    if(t.children.length<2||t.dataset.keep!==undefined||/^(mm|prompt|joy)$/.test(t.id))return;T.add(t)});
+  const list=[...T];
+  for(const t of list){if(getComputedStyle(t).position==="static")t.style.position="relative";const b=document.createElement("button");b.type="button";b.className="skmb";b.setAttribute("aria-label","Tuck this panel away");b.textContent="–";t.prepend(b);
+    t.style.pointerEvents="auto";
+    const set=min=>{t.classList.toggle("skmin",min);b.textContent=min?"+":"–";b.setAttribute("aria-label",min?"Open this panel":"Tuck this panel away");b.setAttribute("aria-expanded",!min);if(!min)arm(t)};
+    t._skset=set;b.onclick=e=>{e.stopPropagation();set(!t.classList.contains("skmin"))};
+    t.addEventListener("click",e=>{if(t.classList.contains("skmin")&&e.target!==b){set(false)}else arm(t)});
+    t.addEventListener("pointerdown",()=>arm(t));t.addEventListener("scroll",()=>arm(t),true);
+    const pop=t.id&&POP.includes(t.id)?t:t.querySelector(POP.map(i=>"#"+i).join(","));
+    if(pop)new MutationObserver(()=>{if(t.classList.contains("skmin")&&!t._busy){set(false)}}).observe(pop,{childList:true,subtree:true,characterData:true})}
+  function arm(t){clearTimeout(t._skt);if(!SK.compact())return;t._skt=setTimeout(()=>t._skset&&t._skset(true),15000)}
+  addEventListener("pointerdown",e=>{if(!SK.compact())return;if(e.target.closest(".skbar,.skmenu,.skdlg,.sktoast,.skzoom,button,a,input,select,textarea,label"))return;for(const t of list)if(!t.contains(e.target)&&!t.classList.contains("skmin"))t._skset(true)},true);
+  if(SK.compact())setTimeout(()=>list.forEach(t=>{if(!t.matches(":focus-within"))t._skset(true)}),6000);
+  return list};
 /* ---- hidden things. They only wake when Silly is on. Hint: the brand rune. ---- */
 function toast(html,ms=7000){const t=document.createElement("div");t.className="sktoast";t.innerHTML=html;document.body.appendChild(t);requestAnimationFrame(()=>t.classList.add("on"));setTimeout(()=>{t.classList.remove("on");setTimeout(()=>t.remove(),600)},ms)}
 SK.toast=toast;SK.dragon=()=>{if(silly)dragon()};
