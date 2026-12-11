@@ -1,0 +1,12 @@
+{
+  "appId": "io.github.steve81uk.yggdrasil",
+  "appName": "Yggdrasil",
+  "webDir": "www",
+  "server": {
+    "url": "https://steve81uk.github.io/yggdrasil-observatory/index.html",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#05070d"
+  }
+}
