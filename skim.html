@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Skimming Pond</title>
+<meta name="claude:search" content="Throw a stone across a pond and count the skips. Drag back to set angle and power. Learn why the best angle to hit the water is about 20 degrees and why spin keeps a stone steady.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a calm pond. PICTURE: side view of water, a stone arcing and skipping, ripples. Drag back and let go. */
+body{overscroll-behavior:none}
+main{max-width:760px;margin:0 auto;padding:14px max(2vw,12px) 60px;display:grid;gap:12px}
+h1{font:700 26px Sora;margin:4px 0 0}
+canvas{width:100%;height:auto;aspect-ratio:2/1;background:linear-gradient(#cfe9ff,#f6e7c8 48%,#1d6fa5 48%,#0b3d66);border-radius:14px;touch-action:none;display:block}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:#0b1019;color:var(--ink);font-size:15px}
+.row button[aria-pressed=true]{border-color:#5dffa8;color:#5dffa8}
+</style></head><body>
+<main>
+ <div><h1>Skimming Pond</h1><p class="mut" style="margin:4px 0 0">Drag back from the stone and let go. A low, flat throw skips best.</p></div>
+ <section class="card"><div class="row"><b>Skips <span id="sk">0</span></b><span class="mut">Best <span id="bs">0</span></span><button id="spin" aria-pressed="true">Spin on</button><button id="again">New stone</button></div>
+ <canvas id="cv" width="1000" height="500" aria-label="Pond"></canvas>
+ <div id="msg" style="margin-top:8px;min-height:64px;font-size:15px">Drag back and let go.</div></section>
+ <section class="card"><p class="mut" style="margin:0;font-size:13px">Researchers who filmed skipping stones found that about 20 degrees between the stone and the water gives the most skips, and that spin keeps the stone from tumbling. The record is 88 skips. The numbers here are simplified so it plays well.</p></section>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("skim.html","#6cb8ff");
+const $=i=>document.getElementById(i),cv=$("cv"),X=cv.getContext("2d");
+const WM=50,G=9.8;let dp,W,H,sc,wy;let st,rip=[],best=0,spin=true,drag=null,sink=0;
+try{best=+localStorage.getItem("ygg-skim-best")||0}catch(e){}
+function size(){dp=Math.min(devicePixelRatio||1,3);const w=cv.clientWidth;cv.width=Math.round(w*dp);cv.height=Math.round(w*dp/2);W=cv.width;H=cv.height;sc=W/WM;wy=H*.48}
+new ResizeObserver(size).observe(cv);size();
+function fresh(){st={x:2,y:1.1,vx:0,vy:0,fly:false,skips:0,done:false,t:0};rip=[];sink=0;$("sk").textContent=0;$("msg").textContent="Drag back and let go."}
+const P=(x,y)=>[x*sc,wy-y*sc*1.4];
+function pt(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*WM,(r.bottom-e.clientY)/r.width*WM/1.4+0]}
+cv.addEventListener("pointerdown",e=>{if(st.fly||st.done)return;cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,dx:0,dy:0}});
+cv.addEventListener("pointermove",e=>{if(!drag)return;const r=cv.getBoundingClientRect(),k=WM/r.width;drag.dx=(drag.x-e.clientX)*k;drag.dy=(e.clientY-drag.y)*k});
+cv.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;const m=Math.min(Math.hypot(d.dx,d.dy),12);if(m<1.5||d.dx<0.3)return;const a=Math.atan2(d.dy,d.dx);st.vx=Math.cos(a)*m*1.7;st.vy=Math.sin(a)*m*1.7;st.fly=true;st.a0=a*180/Math.PI;$("msg").textContent="Launch angle "+Math.round(a*180/Math.PI)+" degrees."});
+function skip(){const al=Math.atan2(-st.vy,st.vx)*180/Math.PI,v=Math.hypot(st.vx,st.vy);
+ const tooSteep=al>38,tooFlat=al<2.5,slow=st.vx<3.2;
+ if(tooSteep||slow){end(tooSteep?"Splash. It hit the water at "+Math.round(al)+" degrees, too steep. Aim for about 20.":"Plop. Too slow to skip.");return}
+ st.skips++;$("sk").textContent=st.skips;rip.push({x:st.x,r:0,a:1});SK.sfx&&SK.sfx("ding");
+ const loss=.07+.012*Math.abs(al-20)/2;st.vx*=1-loss;st.vy=-st.vy*(.62+Math.max(0,.1-Math.abs(al-20)/200));
+ if(!spin&&st.skips>=4){end("It tumbled after "+st.skips+". Spin keeps a stone flat and steady. Turn Spin on.");return}
+ if(st.vy<1.1||st.vx<3){end("It ran out of energy after "+st.skips+" skip"+(st.skips===1?"":"s")+". Last hit angle "+Math.round(al)+" degrees.");return}
+ $("msg").textContent="Hit at "+Math.round(al)+" degrees. Best angle is about 20."}
+function end(m){st.fly=false;st.done=true;sink=1;$("msg").innerHTML=m+" <b>"+st.skips+" skips.</b>"+(st.skips>best?" New best.":"");if(st.skips>best){best=st.skips;try{localStorage.setItem("ygg-skim-best",best)}catch(e){}}$("bs").textContent=best}
+let last=0;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.03,(now-last)/1000);last=now;
+ if(st.fly){for(let i=0;i<4;i++){const h=dt/4;st.vy-=G*h;st.x+=st.vx*h;st.y+=st.vy*h;if(st.y<=0&&st.vy<0){st.y=0;skip();if(!st.fly)break}if(st.x>WM-1){end("It reached the far bank after "+st.skips+(st.skips===1?" skip.":" skips."));break}}}
+ else if(sink&&st.done){st.y=Math.max(-1.2,st.y-dt*1.2)}
+ rip.forEach(r=>{r.r+=dt*6;r.a-=dt*.5});rip=rip.filter(r=>r.a>0);
+ draw()}
+function draw(){X.clearRect(0,0,W,H);
+ const g=X.createLinearGradient(0,0,0,wy);g.addColorStop(0,"#9fd4ff");g.addColorStop(1,"#ffe9c4");X.fillStyle=g;X.fillRect(0,0,W,wy);
+ X.fillStyle="#f3d9a0";X.fillRect(0,wy-4*dp,W*.06,H);X.fillStyle="#6b8f4a";X.fillRect(W*.97,wy-18*dp,W*.03,H);
+ const w=X.createLinearGradient(0,wy,0,H);w.addColorStop(0,"#2b8cc4");w.addColorStop(1,"#0b3d66");X.fillStyle=w;X.fillRect(W*.06,wy,W,H);
+ X.strokeStyle="#ffffff99";X.lineWidth=2*dp;for(const r of rip){const[x,y]=P(r.x,0);X.globalAlpha=Math.max(0,r.a);X.beginPath();X.ellipse(x,y+2*dp,r.r*sc,r.r*sc*.18,0,0,7);X.stroke()}X.globalAlpha=1;
+ const[sx,sy]=P(st.x,st.y);
+ if(drag&&!st.fly){const m=Math.min(Math.hypot(drag.dx,drag.dy),12),a=Math.atan2(drag.dy,drag.dx);X.fillStyle="#fff";let vx=Math.cos(a)*m*1.7,vy=Math.sin(a)*m*1.7,px=st.x,py=st.y;for(let i=0;i<60;i++){vy-=G*.04;px+=vx*.04;py+=vy*.04;if(py<0)break;if(i%4===0){const[qx,qy]=P(px,py);X.beginPath();X.arc(qx,qy,3*dp,0,7);X.fill()}}
+  X.strokeStyle="#fff";X.lineWidth=2*dp;X.beginPath();X.moveTo(sx,sy);X.lineTo(sx-drag.dx*sc,sy+drag.dy*sc*1.4*-1*-1);X.stroke()}
+ X.save();X.translate(sx,sy);X.rotate(st.fly?Math.atan2(-st.vy,st.vx)*-.35+Math.sin(st.t+=0.4)*(spin?.0:.4):0);X.fillStyle="#7a7f88";X.strokeStyle="#1b2233";X.lineWidth=2*dp;X.beginPath();X.ellipse(0,0,13*dp,5*dp,0,0,7);X.fill();X.stroke();X.restore()}
+$("spin").onclick=()=>{spin=!spin;$("spin").setAttribute("aria-pressed",spin);$("spin").textContent=spin?"Spin on":"Spin off"};
+$("again").onclick=fresh;fresh();$("bs").textContent=best;requestAnimationFrame(frame);
+</script></body></html>

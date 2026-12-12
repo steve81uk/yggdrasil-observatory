@@ -187,6 +187,9 @@ const SITE=[["index.html","Yggdrasil, the world tree","tree",0,0,"Hub"],["mimir.
 const ll2v=(la,lo)=>new V3(Math.cos(la*Math.PI/180)*Math.cos(lo*Math.PI/180),Math.sin(la*Math.PI/180),Math.cos(la*Math.PI/180)*Math.sin(lo*Math.PI/180));
 
 const SPR=1.7,spl=v=>Math.max(-70,Math.min(70,v*SPR));
+SITE.push(["satview.html","Satellite Seat","antenna",36,-34,"ride a real satellite"],["creatures.html","Creature Grove","grove",-22,-40,"12 year animals, lion, unicorn"],["unicornbus.html","Unicorn Bus Depot","bus",18,50,"drive the route"],["skim.html","Skimming Pond","pond",24,42,"skip stones"],["protect.html","Guardian Hall","dome",42,-4,"how to protect Earth"],["accretion.html","Forge of Worlds","well",-46,-10,"merge dust into a star"],["slingshot.html","Slingshot Hill","rocket",-46,28,"bend a probe round planets"],["companions.html","Friends' Cottage","hut",6,-16,"choose your companion"]);
+Object.assign(DESC,{"satview.html":"Sit on a real satellite at its true position right now. Look down at Earth, out at space, or ahead along its path.","creatures.html":"Meet the twelve Japanese year animals plus a lion and a unicorn. Find your year, then play guess who.","unicornbus.html":"Drive a unicorn bus along the route, pick up the year animals and dodge the smog.","skim.html":"Throw stones across the pond. The real best angle is about 20 degrees.","protect.html":"What is changing our world, what could harm it, and small things that help. Live graphs from today's data.","accretion.html":"Swipe to merge dust into pebbles, moons, planets and stars.","slingshot.html":"Drag and release a probe so planets bend its path to the target.","companions.html":"Six original friends made for this world. Choose yours."});
+Object.assign(KIND,{"satview.html":"Explore","creatures.html":"Learn and play","unicornbus.html":"Play","skim.html":"Play","protect.html":"Learn","accretion.html":"Play","slingshot.html":"Play","companions.html":"Friends"});
 for(const s of SITE){const up=ll2v(spl(s[3]),s[4]*SPR);SITES.push({up,h:s[0],n:s[1],type:s[2],tag:s[5]})}
 {const hub=SITES[0].up.clone();for(const s of SITES.slice(1)){const n=hub.clone().cross(s.up);if(n.length()<1e-6)continue;n.normalize();ROADS.push({a:hub.clone(),b:s.up.clone(),n})}}
 // re-shape planet now that sites are known (flatten pads)
@@ -211,6 +214,9 @@ function build(t){const g=new THREE.Group(),A=(geo,c,y=0,x=0,z=0)=>{const m=inke
   if(t==="tent"){A(new THREE.ConeGeometry(1.8,2.4,4),0xc6ff3d,1.2).rotation.y=Math.PI/4;A(new THREE.BoxGeometry(4,.1,.1),0xff4f8b,.7,0,2.2)}
   if(t==="airfield"){const rw=A(new THREE.BoxGeometry(3,.12,12),0x3b3f48,.06);const sk=A(new THREE.CylinderGeometry(.05,.05,2.6,6),0xeeeeee,1.3,-2.4,-3);const w=A(new THREE.ConeGeometry(.4,1.2,8,1,true),0xff7a3d,2.5,-2.4,-2.4);w.rotation.z=Math.PI/2.4;for(let i=0;i<6;i++)A(new THREE.BoxGeometry(.12,.04,.9),0xf5f5f5,.13,0,i*1.8-4.5)}
   if(t==="riddle"){A(new THREE.DodecahedronGeometry(1.5,0),0x7b6f9a,1.5);const e=new THREE.Mesh(new THREE.SphereGeometry(.35,12,8),new THREE.MeshBasicMaterial({color:0xffd35c}));e.position.set(0,1.8,1.25);g.add(e);g.userData.spin=e}
+  if(t==="grove"){for(let i=0;i<5;i++){const a=i/5*6.28,c=[0xffb86b,0xa58bff,0x36d9c5,0xf38ba8,0xc6f27b][i];A(new THREE.CylinderGeometry(.15,.2,1.6,6),0x7a5230,.8,Math.cos(a)*2.2,Math.sin(a)*2.2);A(new THREE.SphereGeometry(.7,12,8),c,2.1,Math.cos(a)*2.2,Math.sin(a)*2.2)}A(new THREE.ConeGeometry(.5,1.2,8),0xffffff,3.4)}
+  if(t==="bus"){A(new THREE.BoxGeometry(2.6,1.5,1.3),0xf38ba8,1.2);A(new THREE.BoxGeometry(2.2,.5,1.34),0xbfe6ff,1.5);for(const x of [-.8,.8])for(const z of [-.7,.7])A(new THREE.CylinderGeometry(.35,.35,.2,10),0x222222,.35,x,z).rotation.x=Math.PI/2;const h=A(new THREE.ConeGeometry(.2,.9,6),0xfff3a0,2.4,1);h.rotation.z=-.3}
+  if(t==="pond"){const p=new THREE.Mesh(new THREE.CylinderGeometry(3,3,.12,24),new THREE.MeshBasicMaterial({color:0x3f9fe0}));p.position.y=.08;g.add(p);for(let i=0;i<6;i++){const a=i/6*6.28;A(new THREE.SphereGeometry(.35,8,6),0x8a8f96,.25,Math.cos(a)*3.3,Math.sin(a)*3.3)}}
   if(t==="gate"){for(const x of [-1.8,1.8])A(new THREE.BoxGeometry(.4,3.4,.4),0x1a1030,1.7,x);const a=new THREE.Mesh(new THREE.TorusGeometry(1.8,.14,8,30,Math.PI),new THREE.MeshBasicMaterial({color:0xff3df2}));a.position.y=3.3;g.add(a)}
   return g}
 /* ---------- vehicles: the same machines the games use. Walk up, press E (or Board) and ride into the game ---------- */
@@ -320,6 +326,8 @@ const fallMat=new THREE.ShaderMaterial({uniforms:fallU,transparent:true,depthWri
 const rimL=new THREE.DirectionalLight(0x9fd0ff,.45);scene.add(rimL,rimL.target);
 /* ---------- movement on a sphere ---------- */
 let up=START.clone(),fwd=new V3(0,0,1);fwd.sub(up.clone().multiplyScalar(fwd.dot(up))).normalize();
+try{const sp=JSON.parse(localStorage.getItem('midgard-pos')||'null');if(sp&&sp.u&&sp.f&&sp.u.length===3&&sp.f.length===3&&sp.u.every(Number.isFinite)&&sp.f.every(Number.isFinite)){up.set(...sp.u).normalize();fwd.set(...sp.f);fwd.sub(up.clone().multiplyScalar(fwd.dot(up)));if(fwd.length()<1e-4)fwd.set(0,1,0).cross(up);fwd.normalize()}}catch(e){}
+function savePos(){try{localStorage.setItem('midgard-pos',JSON.stringify({u:up.toArray(),f:fwd.toArray()}))}catch(e){}}setInterval(savePos,3000);addEventListener('pagehide',savePos);
 let vy=0,alt=0,yawOff=0,pitch=.55,dist=9,speedNow=0;const keys={};
 addEventListener("keydown",e=>{if(/input|textarea/i.test(e.target.tagName))return;keys[e.key.toLowerCase()]=true;if(e.key===" "&&alt<=.01){vy=7;e.preventDefault();SK.sfx("jump")}if(e.key.toLowerCase()==="e")enter();if(e.key.toLowerCase()==="p")photo();if(e.key.toLowerCase()==="k")skyMode(!SKY.on);if(e.key.toLowerCase()==="h")hint();if(e.key==="Escape"&&SKY.on)skyMode(false);if(e.key.toLowerCase()==="g"&&comp){glow=!glow;SK.toast(glow?"Glow on":"Glow off",1500)}});
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
@@ -370,7 +378,7 @@ $("sens").oninput=()=>{CTL.sens=+$("sens").value;ctlSave()};["inv","lefty","nobu
 let near=null;const ray=new THREE.Raycaster();
 function visit(s){VIS.add(s.h);try{localStorage.setItem("midgard-visited",JSON.stringify([...VIS]))}catch(e){}}
 let ride=null;
-function go(s){visit(s);SK.go?SK.go(s.h):location.href=s.h}
+function go(s){visit(s);if(SK.portal)SK.portal(s.h,s.n);else location.href=s.h}
 function enter(){if(!near||ride)return;SK.buzz([20,40,20]);if(near.veh&&!SK.reducedMotion){const s=near,v=s.veh;visit(s);up.copy(s.vu);fwd.copy(new V3(0,0,1).applyQuaternion(v.quaternion));fwd.sub(up.clone().multiplyScalar(fwd.dot(up))).normalize();ride={s,v,k:s.vk,t:0};autoT=null;SK.sfx("warp");SK.toast(`<b>${esc(s.n)}</b>: ${esc(VEHN[s.vk])}…`,2200)}else go(near)}
 /* ---------- sky mode: stand still, look up, see the real sky over you ----------
    With motion sensors the view follows your phone (point it at the sky). Without, drag to look around. Pinch or scroll to zoom. */
@@ -415,7 +423,7 @@ function minimap(){const dp=Math.min(devicePixelRatio,2),w=mm.clientWidth,h=mm.c
 function photo(){document.body.classList.add("clean");requestAnimationFrame(()=>requestAnimationFrame(()=>{const u=cv.toDataURL("image/png");$("shot").src=u;$("dl").href=u;document.body.classList.remove("clean");$("photo").style.display="grid"}))}
 $("px").onclick=()=>$("photo").style.display="none";
 /* ---------- the loop ---------- */
-let last=performance.now(),walkT=0;const pupPos=START.clone(),camPos=new V3(),camLook=new V3();
+let last=performance.now(),walkT=0;const pupPos=up.clone(),camPos=new V3(),camLook=new V3();
 function tangentFrame(u){const n=Math.abs(u.y)<.95?new V3(0,1,0):new V3(1,0,0);const e=new V3().crossVectors(n,u).normalize(),nn=new V3().crossVectors(u,e);return[e,nn]}
 function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   // input
@@ -513,7 +521,7 @@ const KP=((D.space&&D.space.kp)||[]),GROVE={pillars:[],label:null,told:false};
  KK.forEach((r,i)=>{const kp=+r[1],f=r[2]==="p",u=rowU(ctr,i);if(gnd(u)-R<.5||roadD(u)<.04)return;const h=.5+kp*.6,m=new THREE.Mesh(new THREE.BoxGeometry(.8,h,.8),toon(kc(kp),f?{transparent:true,opacity:.55}:{}));m.position.y=h/2;const g=new THREE.Group();g.add(m);orient(g,u,0);scene.add(g);GROVE.pillars.push({g,u,kp,t:r[0],f});FADE.push(g);COLL.push({up:u,r:.65})}) }
 if(SHADOWS)GROVE.pillars.forEach(p=>shadowize(p.g,1));
 /* the loop never dies: one bad frame is reported once and the world keeps running */
-function frame(now){try{step(now)}catch(err){if(!frame.err){frame.err=1;console.error(err);SK.toast("Something in Midgard hiccuped ("+esc(err.message)+"). It keeps running.",6000)}}requestAnimationFrame(frame)}
+function frame(now){try{if(window.SKPORTAL){last=now}else step(now)}catch(err){if(!frame.err){frame.err=1;console.error(err);SK.toast("Something in Midgard hiccuped ("+esc(err.message)+"). It keeps running.",6000)}}requestAnimationFrame(frame)}
 /* character creator */
 const OPT={cloak:[0x2f6f8f,0x7a2f3f,0x3f6f3a,0x5a3f8f,0xc9822f,0x2a2a33,0xd8d8e0],skin:[0xf2c9a0,0xe0ac7e,0xb97a4f,0x8a5636,0x5a3a26,0xf6dccb],hat:["hood","wide","helm","leaves","crown","none"],gem:[0x5dffa8,0x6cb8ff,0xff6a3d,0xffd35c,0xff3df2],pet:["wolf","fox","raven","none"]};
 const LAB={hood:"Hood",wide:"Wide hat",helm:"Horned helm",leaves:"Leaf crown",crown:"Gold crown",none:"None",wolf:"Wolf",fox:"Fox",raven:"Raven"};

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>View from a satellite</title>
+<meta name="claude:search" content="Pick a real satellite and ride along with it. See Earth from its true current position, look down at the planet, out into space, or ahead along its path. Positions are computed live from CelesTrak orbital elements.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a friendly mission guide, plain words, real numbers.
+   PICTURE: you sit on a real satellite at its true current position. Earth below with day and night, stars all around, drag to look. */
+body{overflow:hidden}
+#stage{position:fixed;inset:53px 0 0 0;touch-action:none}
+#stage canvas{width:100%;height:100%;display:block}
+.hud{position:fixed;z-index:5}
+.tl{left:12px;top:64px;width:min(340px,calc(100% - 24px))}
+.tl h1{font:700 22px Sora;margin:0 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.row button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:#0b1019d9;color:var(--ink);font-size:14px;cursor:pointer}
+.row button[aria-pressed=true]{border-color:#6cb8ff;color:#6cb8ff}
+select,input{width:100%;min-height:44px;background:#0b1019;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:15px;margin-top:6px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px;margin-top:8px}.kv b{font-family:"JetBrains Mono",monospace;font-weight:500}
+.bl{left:12px;bottom:12px;width:min(420px,calc(100% - 24px));font-size:14px}
+@media(max-width:700px){.tl{width:calc(100% - 24px)}.bl{display:none}.tl .more{display:none}.tl.open .more{display:block}}
+</style></head><body>
+<div id="stage"></div>
+<div class="hud tl card"><h1>View from a satellite</h1>
+ <input id="q" type="search" placeholder="Search satellites, try ISS or GOES" aria-label="Search satellites"><select id="sel" aria-label="Choose a satellite"></select>
+ <div class="row" id="modes"></div>
+ <div class="more"><div class="kv" id="kv"></div></div>
+ <button type="button" class="pe" id="tg" style="margin-top:8px;min-height:36px;border-radius:18px;border:1px solid var(--line);background:transparent;color:var(--mut)">Numbers</button></div>
+<div class="hud bl card" id="fact"></div>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/textures.js"></script>
+<script src="core.js"></script><script src="sci.js"></script>
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/satellite.min.js"></script>
+<script>
+SK.nav("satview.html","#6cb8ff");
+const $=id=>document.getElementById(id),esc=SK.esc,stage=$("stage"),ER=6371;
+const GR=[["stations","Space stations"],["visual","Bright satellites"],["weather","Weather"],["gps-ops","GPS"],["starlink","Starlink"]];
+const S=SK.data.sats||{},list=[];
+for(const [g,gn] of GR)for(const o of (S[g]||[])){try{list.push({g,gn,name:o.OBJECT_NAME,id:o.NORAD_CAT_ID,rec:satellite.json2satrec(o)})}catch(e){}}
+let cur=null;
+function fill(){const q=$("q").value.trim().toLowerCase(),items=list.filter(s=>!q||s.name.toLowerCase().includes(q)).slice(0,300);
+ $("sel").innerHTML=items.map(s=>`<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.gn)})</option>`).join("")||"<option>No match</option>";
+ if(items.length){const keep=items.find(s=>cur&&s.id===cur.id)||items.find(s=>/ISS \(ZARYA\)/.test(s.name))||items[0];$("sel").value=keep.id;pick(keep)}}
+function pick(s){cur=s;facts()}
+$("q").oninput=fill;$("sel").onchange=()=>pick(list.find(s=>String(s.id)===$("sel").value));
+const MODES=[["down","Look down"],["out","Look out"],["ahead","Look ahead"],["chase","Chase view"]];let mode="down";
+$("modes").innerHTML=MODES.map(m=>`<button type="button" data-m="${m[0]}" aria-pressed="${m[0]===mode}">${m[1]}</button>`).join("");
+$("modes").onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;lk.yaw=0;lk.pitch=0;[...$("modes").children].forEach(c=>c.setAttribute("aria-pressed",c.dataset.m===mode));facts()};
+$("tg").onclick=()=>$("tg").parentNode.classList.toggle("open");
+/* scene */
+const renderer=new THREE.WebGLRenderer({antialias:true});stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.0005,900),sunU={value:new THREE.Vector3(1,0,0)},tl=new THREE.TextureLoader();
+const L=(a,b,r)=>new THREE.Vector3(...SK.ll(a,b,r));
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1,96,72),new THREE.ShaderMaterial({uniforms:{day:{value:tl.load(SKOLL_TEX.day)},night:{value:tl.load(SKOLL_TEX.night)},sun:sunU},
+ vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vN=normal;vV=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float d=dot(normalize(vN),normalize(sun));float m=smoothstep(-.12,.18,d);vec3 c=mix(texture2D(night,vUv).rgb*1.5+vec3(.01,.015,.03),texture2D(day,vUv).rgb*(.25+.95*max(d,0.)),m);c+=vec3(.25,.5,1.)*pow(1.-max(dot(vV,vec3(0,0,1)),0.),3.)*(.25+.75*m);gl_FragColor=vec4(c,1.);}`}));
+scene.add(earth);
+{const P=[];for(let i=0;i<2500;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(600);P.push(v.x,v.y,v.z)}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false})))}
+const sunDot=new THREE.Mesh(new THREE.SphereGeometry(6,16,12),new THREE.MeshBasicMaterial({color:0xfff2b0}));scene.add(sunDot);
+const mdl=new THREE.Group();{const b=new THREE.Mesh(new THREE.BoxGeometry(.004,.004,.006),new THREE.MeshBasicMaterial({color:0xd8dde6}));mdl.add(b);for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.012,.0006,.005),new THREE.MeshBasicMaterial({color:0x2a5ac8}));p.position.x=s*.0095;mdl.add(p)}mdl.visible=false;scene.add(mdl)}
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(stage);size();
+/* look controls: drag to look around, pinch or wheel to zoom */
+const lk={yaw:0,pitch:0};let drag=null,pts=new Map(),pd=0;
+stage.addEventListener("pointerdown",e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag=[e.clientX,e.clientY];if(pts.size===2){const a=[...pts.values()];pd=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+stage.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);cam.fov=Math.max(15,Math.min(110,cam.fov*pd/d));pd=d;cam.updateProjectionMatrix();return}
+ if(drag){lk.yaw-=(e.clientX-drag[0])*.005;lk.pitch=Math.max(-1.4,Math.min(1.4,lk.pitch+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]}});
+const up_=e=>{pts.delete(e.pointerId);drag=pts.size?drag:null};stage.addEventListener("pointerup",up_);stage.addEventListener("pointercancel",up_);
+stage.addEventListener("wheel",e=>{e.preventDefault();cam.fov=Math.max(15,Math.min(110,cam.fov*(1+e.deltaY*.001)));cam.updateProjectionMatrix()},{passive:false});
+function geo(s,d){const pv=satellite.propagate(s.rec,d);if(!pv||!pv.position)return null;const g=satellite.eciToGeodetic(pv.position,satellite.gstime(d));
+ return{la:satellite.degreesLat(g.latitude),lo:satellite.degreesLong(g.longitude),h:g.height,v:Math.hypot(pv.velocity.x,pv.velocity.y,pv.velocity.z)}}
+let info=null;
+function facts(){if(!cur)return;$("fact").innerHTML=({down:"Looking straight down at the Earth under the satellite.",out:"Looking away from Earth into space. The Sun is the bright dot when it is in view.",ahead:"Looking along the path the satellite is flying.",chase:"A view from just behind and above the satellite."})[mode]+" Drag to look around, pinch or scroll to zoom."}
+const up=new THREE.Vector3(),fw=new THREE.Vector3(),rt=new THREE.Vector3(),tmp=new THREE.Vector3(),q=new THREE.Quaternion();
+function frame(){requestAnimationFrame(frame);if(!cur)return;const d=new Date(),g=geo(cur,d);if(!g){$("kv").innerHTML="<span>Orbit data</span><b>not available</b>";renderer.render(scene,cam);return}
+ info=g;const r=1+g.h/ER,p=L(g.la,g.lo,r),g2=geo(cur,new Date(+d+8000)),p2=g2?L(g2.la,g2.lo,1+g2.h/ER):p.clone().add(new THREE.Vector3(0,0,.01));
+ up.copy(p).normalize();fw.copy(p2).sub(p).normalize();rt.crossVectors(fw,up).normalize();
+ const s=SK.sun(d);sunU.value.set(...SK.ll(s.lat,s.lon,1));sunDot.position.copy(L(s.lat,s.lon,500));
+ mdl.visible=mode==="chase";mdl.position.copy(p);{const m=new THREE.Matrix4().makeBasis(rt,up,fw.clone().negate());mdl.quaternion.setFromRotationMatrix(m)}
+ let eye=p.clone(),look,upv=new THREE.Vector3(0,1,0);
+ if(mode==="down"){look=new THREE.Vector3(0,0,0);upv=fw.clone()}
+ else if(mode==="out"){look=p.clone().add(up.clone().multiplyScalar(10));upv=fw.clone()}
+ else if(mode==="ahead"){look=p.clone().add(fw.clone().multiplyScalar(10));upv=up.clone()}
+ else{eye=p.clone().add(fw.clone().multiplyScalar(-.16)).add(up.clone().multiplyScalar(.08));look=p.clone();upv=up.clone()}
+ cam.position.copy(eye);cam.up.copy(upv);cam.lookAt(look);
+ cam.rotateY(lk.yaw);cam.rotateX(-lk.pitch);
+ const horizon=Math.sqrt(2*ER*g.h+g.h*g.h),seen=(1-ER/(ER+g.h))/2*100,period=2*Math.PI*Math.sqrt(Math.pow(ER+g.h,3)/398600.4418)/60;
+ $("kv").innerHTML=`<span>Latitude</span><b>${g.la.toFixed(2)}°</b><span>Longitude</span><b>${g.lo.toFixed(2)}°</b><span>Height</span><b>${Math.round(g.h).toLocaleString()} km</b><span>Speed</span><b>${g.v.toFixed(2)} km/s</b><span>Horizon</span><b>${Math.round(horizon).toLocaleString()} km</b><span>Earth in view</span><b>${seen.toFixed(1)}%</b><span>Time per orbit</span><b>${Math.round(period)} min</b>`;
+ renderer.render(scene,cam)}
+fill();requestAnimationFrame(frame);
+</script></body></html>

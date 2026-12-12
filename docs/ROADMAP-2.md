@@ -103,3 +103,9 @@ Decisions, not built on purpose:
 - accretion.html: swipe merge game, dust to blue giant, with a fact on each new body.
 - slingshot.html: five gravity levels. A brute-force check found winning shots exist on every level (0.8 to 4 percent of aimed shots), so none is impossible. Target ring widened after that check.
 - Android: workflow signs a release if the four secrets exist, otherwise debug. Untested until secrets are added. See docs/ANDROID-SIGNING.md.
+
+## 22. Family round: portal home, creatures, satellites, skimming, guardians
+
+- Midgard (world.html) is now the home screen. Landmarks open other pages in a full-screen portal with Back to world, Refresh and Fullscreen. The walker's position is saved (localStorage midgard-pos) and restored.
+- New pages: satview.html (view from any satellite, live CelesTrak elements), creatures.html (12 Japanese year animals plus lion and unicorn, original art), unicornbus.html (3-lane driving game, passengers are the year animals), skim.html (stone skipping, about 20 degrees teaches the best angle), protect.html (live graphs of Sun, quakes, temperature, waves and natural events, with a pledge ring).
+- Not built yet: build mode in the world, skimming stones in the 3D water, in-world quests tied to live data, Zelda/Bioshock/Portal style challenge zones.

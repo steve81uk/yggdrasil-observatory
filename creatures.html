@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creature Grove</title>
+<meta name="claude:search" content="The twelve Japanese year animals plus a lion and a unicorn, drawn as friendly characters. Find the animal for any birth year, read a true fact about each, learn how to help it, and play a guess-who game.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a friendly storyteller. PICTURE: a grove of round, bright animal faces, a year finder at the top, a guess-who game below. */
+main{max-width:980px;margin:0 auto;padding:16px max(2vw,12px) 70px;display:grid;gap:14px}
+h1{font:700 28px Sora;margin:6px 0 0}h2{font:700 20px Sora;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.cr{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:start}
+.cr.me{outline:3px solid #ffd35c}
+.cr b{font:700 17px Sora}.cr .jp{color:var(--mut);font-size:13px}.cr p{margin:6px 0 0;font-size:14px;line-height:1.4}
+.cr .help{color:#c6f27b}
+input,button{min-height:44px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:#0b1019;color:var(--ink);padding:0 14px}
+button{cursor:pointer}button.go{border-color:#5dffa8;color:#5dffa8}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}.opts button{display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:6px 10px}
+.opts button.ok{border-color:#5dffa8;background:rgba(93,255,168,.15)}.opts button.no{opacity:.45}
+.fam{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+</style></head><body>
+<main>
+ <div><h1>Creature Grove</h1><p class="mut" style="margin:4px 0 0">Twelve animals of the Japanese year calendar, plus a lion and a unicorn. Each year of birth has one animal.</p></div>
+ <section class="card"><h2>Which animal is your year?</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="yr" type="number" inputmode="numeric" min="1" max="2200" placeholder="Birth year, e.g. 2015" aria-label="Birth year"><button class="go" id="add">Find</button></div>
+  <div class="fam" id="fam"></div>
+  <p class="mut" style="font-size:13px;margin:8px 0 0">In Japan the animal follows the calendar year, starting on 1 January. The Chinese calendar changes animal at its own new year in January or February, so people born early in the year can differ.</p></section>
+ <section class="card"><h2>Guess who</h2><div id="gq">Press Play.</div><div class="opts" id="go"></div><div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="go" id="gp">Play</button><span class="mut" id="gs"></span></div></section>
+ <div class="grid" id="grid"></div>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script><script src="creatures.js"></script>
+<script>
+SK.nav("creatures.html","#FFB86B");
+const $=i=>document.getElementById(i),E=SK.esc,Y=window.YGG_CREATURES,fam=(()=>{try{return JSON.parse(localStorage.getItem("ygg-family-years")||"[]")}catch(e){return[]}})();
+function paint(){const mine=new Set(fam.map(f=>Y.etoFor(f).id));
+ $("grid").innerHTML=Y.list.map(c=>`<div class="card cr${mine.has(c.id)?" me":""}" id="c-${c.id}">${Y.svg(c.id,96)}<div><b>${E(c.name)}</b> <span class="jp">${E(c.kanji)} ${E(c.jp)}</span><div class="jp">${c.extra?"Not in the twelve":"Years "+yrs(c)}. ${E(c.trait)}.</div><p>${E(c.fact)}</p><p class="help">How to help: ${E(c.help)}</p></div></div>`).join("");
+ $("fam").innerHTML=fam.map(f=>{const c=Y.etoFor(f);return `<span class="card" style="padding:6px 10px;display:flex;gap:6px;align-items:center">${Y.svg(c.id,36)}<b>${f}</b> ${E(c.name)}</span>`}).join("")}
+function yrs(c){const i=Y.eto.indexOf(c),o=[];for(let y=1980;y<=2040;y++)if((((y-4)%12)+12)%12===i)o.push(y);return o.join(", ")}
+$("add").onclick=()=>{const y=+$("yr").value;if(!(y>0&&y<=2200))return;if(!fam.includes(y))fam.push(y);try{localStorage.setItem("ygg-family-years",JSON.stringify(fam.slice(-12)))}catch(e){}paint();const c=Y.etoFor(y);SK.toast(y+" is the year of the "+c.name+".");const el=$("c-"+c.id);el&&el.scrollIntoView({behavior:SK.reducedMotion?"auto":"smooth",block:"center"})};
+/* guess who: a fact appears, pick the animal */
+let sc=0,n=0,ans=null,lock=false;
+function ask(){lock=false;const c=Y.list[Math.random()*Y.list.length|0];ans=c;const o=[c];while(o.length<4){const d=Y.list[Math.random()*Y.list.length|0];if(!o.includes(d))o.push(d)}o.sort(()=>Math.random()-.5);
+ let f=c.fact.replace(new RegExp(c.name+"s?","gi"),"this animal");$("gq").innerHTML="<b>"+E(f)+"</b>";
+ $("go").innerHTML=o.map(x=>`<button data-i="${x.id}">${Y.svg(x.id,44)}<span>${E(x.name)}</span></button>`).join("")}
+$("go").onclick=e=>{const b=e.target.closest("button");if(!b||lock||!ans)return;lock=true;n++;const ok=b.dataset.i===ans.id;if(ok)sc++;b.classList.add(ok?"ok":"no");if(!ok)$("go").querySelector(`[data-i=${ans.id}]`).classList.add("ok");$("gs").textContent=sc+" right of "+n;SK.sfx&&SK.sfx(ok?"ding":"whoosh");setTimeout(ask,1600)};
+$("gp").onclick=ask;paint();
+</script></body></html>
