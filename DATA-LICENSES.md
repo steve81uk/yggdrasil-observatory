@@ -38,3 +38,5 @@ Vendored libraries in `vendor/`: three.js r128 (MIT), satellite.js 6.0.2 (MIT), 
 Not used: the OpenSky Network, whose data licence forbids public redistribution.
 
 | Natural Earth populated places (outbreak.html city populations) | Public domain | https://www.naturalearthdata.com |
+| Open-Meteo grids (wind, marine) used by hazards.html | CC BY 4.0, non-commercial | https://open-meteo.com |
+| NOAA NCEI, HYSPLIT, HMS; Copernicus CAMS and Marine; PlasticParcels (cited as method and background only, no data redistributed) | US public domain / Copernicus licence / CC BY 4.0 | see credits.html |

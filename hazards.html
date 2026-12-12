@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Worldwide effects</title>
+<meta name="claude:search" content="Four worldwide simulations on one map: a tsunami racing across the ocean at the speed of the square root of g times depth, wildfire smoke and Saharan dust carried by today's real winds, and plastic drifting on real ocean currents. Click anywhere to start one.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a friendly science teacher. Real maths, honest limits, cute colours.
+   IDEA: things that travel the whole world, moved by the same winds and currents the other pages show.
+   PICTURE: dark map, glowing particles drifting, a wave ring racing outwards, arrival times on cities.
+   COLOUR and TYPE: night palette, teal accent, Sora and Inter, JetBrains Mono numbers.
+   LAYOUT: map fills the stage, picker left, what happened right. */
+:root{--acc:#3fe0d0}
+#map{cursor:crosshair}
+.l{left:16px;top:16px;width:min(360px,calc(100% - 32px))}.l .card{max-height:calc(100vh - 100px);overflow:auto}
+.r{right:16px;top:16px;width:min(340px,calc(100% - 32px))}.r .card{max-height:calc(100vh - 100px);overflow:auto}
+.l h1{font-size:clamp(26px,3vw,36px)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.tabs button{min-height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(11,16,25,.5);cursor:pointer;font-size:14px;text-align:left;padding:6px 10px}
+.tabs button[aria-pressed=true]{border-color:var(--acc);background:rgba(63,224,208,.14)}
+.tabs small{display:block;color:var(--mut);font-size:11px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.row button,.row select{min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(11,16,25,.5);padding:0 12px;cursor:pointer;font-size:13px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;font-size:14px;margin-top:8px}.kv b{font-family:"JetBrains Mono";font-weight:500;font-size:13px;text-align:right}
+.tl{margin:8px 0 0;padding:0;list-style:none;font-size:13px}.tl li{display:grid;grid-template-columns:84px 1fr;gap:8px;padding:4px 0;border-top:1px solid rgba(255,255,255,.06)}.tl b{font-family:"JetBrains Mono";font-weight:500;color:var(--acc)}
+.skzoom{right:376px}
+@media(max-width:900px){.r{top:auto;bottom:12px;max-height:34%}.r .card{max-height:32vh;font-size:14px}.l .card{max-height:44vh}.skzoom{right:12px;bottom:36%}.l .tabs{grid-template-columns:repeat(4,1fr)}.l .tabs button{min-height:44px;padding:4px 6px;font-size:12px}.l .tabs small,.l #sub,.l .row a{display:none}.l h1{font-size:24px}}
+</style></head><body>
+<div class="stagefill"><canvas id="map" aria-label="World map for worldwide simulations"></canvas>
+  <div class="hud l"><div class="card pe">
+    <h1>Worldwide effects</h1>
+    <p class="mut" id="sub" style="margin:4px 0 0;font-size:14px">Things that travel the whole planet. Pick one, then click the map.</p>
+    <div class="tabs" id="tabs">
+      <button type="button" data-s="tsu" aria-pressed="true">Tsunami<small>a wave at jet speed</small></button>
+      <button type="button" data-s="smoke" aria-pressed="false">Wildfire smoke<small>on today's winds</small></button>
+      <button type="button" data-s="plastic" aria-pressed="false">Plastic drift<small>on real currents</small></button>
+      <button type="button" data-s="dust" aria-pressed="false">Desert dust<small>Sahara to the Amazon</small></button>
+    </div>
+    <div class="row"><button type="button" id="again">Start again</button><button type="button" id="spd" aria-label="Change speed">Speed 1×</button><a href="ragnarok.html#volcano" style="align-self:center;font-size:13px">Volcano ash is in the Ragnarök lab</a></div>
+  </div></div>
+  <div class="hud r"><div class="card pe" id="res"></div></div>
+</div>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/cities.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("hazards.html","#3fe0d0");
+const $=id=>document.getElementById(id),esc=SK.esc,D=SK.data,Rd=Math.PI/180;
+const cv=$("map"),ctx=cv.getContext("2d");let W=0,H=0,DP=1;const BOX=[-180,-62,180,82],BW=1800,BH=Math.round(BW*(BOX[3]-BOX[1])/360);const pr=SK.proj(BW,BH,BOX);
+const PZ=SK.panzoom(cv,BW,BH,()=>{},{max:40});SK.fit(cv,(w,h,d)=>{W=w;H=h;DP=d;PZ.resize(w,h)});
+/* land mask: draw the land once at half-degree size and read it back, so land tests cost one array lookup */
+const MW=720,MH=288,mk=document.createElement("canvas");mk.width=MW;mk.height=MH;let MASK=new Uint8Array(MW*MH);
+{const g=mk.getContext("2d"),p=SK.proj(MW,MH,BOX);SK.drawLand(g,p,"#fff","#fff");const d=g.getImageData(0,0,MW,MH).data;for(let i=0;i<MW*MH;i++)MASK[i]=d[i*4+3]>60?1:0}
+const land=(la,lo)=>{if(la<BOX[1]||la>BOX[3])return la<BOX[1];const x=Math.floor((lo+180)*2)%MW,y=Math.floor((BOX[3]-la)*2);return MASK[Math.max(0,Math.min(MH-1,y))*MW+((x+MW)%MW)]===1};
+function dest(la,lo,km,brg){const d=km/6371,b=brg*Rd,p1=la*Rd,l1=lo*Rd;const p2=Math.asin(Math.sin(p1)*Math.cos(d)+Math.cos(p1)*Math.sin(d)*Math.cos(b));const l2=l1+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(p1),Math.cos(d)-Math.sin(p1)*Math.sin(p2));return[p2/Rd,((l2/Rd+540)%360)-180]}
+function gc(a,b,c,d){const p=a*Rd,q=c*Rd,dl=(d-b)*Rd;return 6371*Math.acos(Math.max(-1,Math.min(1,Math.sin(p)*Math.sin(q)+Math.cos(p)*Math.cos(q)*Math.cos(dl))))}
+function brg(a,b,c,d){const p=a*Rd,q=c*Rd,dl=(d-b)*Rd;return(Math.atan2(Math.sin(dl)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(dl))/Rd+360)%360}
+/* winds and currents from the same open grids as the Sea page (Open-Meteo, CC BY 4.0) */
+const WXG=D.gweather||[],MAR=(D.gmarine||[]).filter(r=>r[5]!=null&&r[6]!=null);
+function interp(rows,la,lo,fe,lim){let w=0,u=0,v=0;for(const r of rows){const d2=(r[0]-la)**2+((r[1]-lo)*Math.cos(la*Rd))**2+.05;if(d2>lim)continue;const k=1/d2,[sp,a]=fe(r);u+=Math.sin(a*Rd)*sp*k;v+=Math.cos(a*Rd)*sp*k;w+=k}return w?[u/w,v/w]:[0,0]}
+const wind=(la,lo)=>interp(WXG,la,lo,r=>[r[3],r[4]+180],450),cur=(la,lo)=>interp(MAR,la,lo,r=>[r[5],r[6]],200);
+const CITIES=(window.SK_CITIES||[]),bigC=CITIES.slice(0,400);
+const nm=la=>Math.abs(la).toFixed(0)+"°"+(la<0?"S":"N");
+let S="tsu",src=null,P=[],T=0,SP=1,TS=null;const SPD=[1,3,8];
+const INFO={
+tsu:{h:"Tsunami",p:"Click the sea. An earthquake or landslide lifts the seabed; the wave then races out. In deep water its speed is the square root of g times the depth, so about 700 km/h at 4 km deep, as fast as a jet. Rays stop at the first coast they hit, which is a simplification: real waves bend around islands and slow in shallow water.",sub:"Click the sea to start a wave.",cr:"Physics: shallow-water wave speed √(g·d). Depth is fixed at 4 km, so arrival times are open-ocean estimates. Real forecasts use NOAA NCEI travel-time maps and bathymetry."},
+smoke:{h:"Wildfire smoke",p:"Click anywhere on land. A fire puts a plume of smoke into the air and the wind carries it. Smoke from big Canadian fires has crossed the Atlantic to Europe. Here the smoke drifts on today's real surface wind and thins out over about a week.",sub:"Click land to light a fire.",cr:"Wind: Open-Meteo global grid (CC BY 4.0). Real smoke maps: NOAA HMS (North America) and Copernicus CAMS (global). Motion here is simplified."},
+plastic:{h:"Plastic drift",p:"Click the sea. Floating litter is carried by the ocean current, plus a little push from the wind. Over months it collects in the big circling currents called gyres. At 1× speed one second is about two weeks, so a minute shows two years.",sub:"Click the sea to release litter.",cr:"Currents: Open-Meteo marine grid (CC BY 4.0). Method as in Lagrangian tools like PlasticParcels (CC BY 4.0) and OceanParcels, but much simplified."},
+dust:{h:"Desert dust",p:"Click a desert or anywhere on land. Wind lifts fine dust high into the air and carries it a long way. Dust from the Sahara regularly crosses the Atlantic to the Caribbean and the Amazon within about a week, and brings minerals that feed rainforest and ocean life.",sub:"Click land to lift some dust.",cr:"Wind: Open-Meteo global grid (CC BY 4.0). Dust forecasts: Copernicus CAMS."}};
+function setS(s){S=s;[...$("tabs").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));src=null;P=[];T=0;$("sub").textContent=INFO[s].sub;intro()}
+function intro(){const i=INFO[S];$("res").innerHTML=`<h2 style="font-size:22px">${i.h}</h2><p style="font-size:14px;margin:6px 0 0">${esc(i.p)}</p><p class="mut" style="font-size:12px;margin:10px 0 0">${esc(i.cr)}</p>`}
+/* ---------- tsunami: ray tracing over the sea ---------- */
+let RAY=[],ARR=[];const VKM=Math.sqrt(9.81*4000)*3.6;
+function startTsu(la,lo){if(land(la,lo)){$("res").innerHTML=`<h2 style="font-size:20px">That is land</h2><p style="font-size:14px">A tsunami starts under the sea. Click the water.</p>`;return}
+ src=[la,lo];T=0;RAY=[];for(let b=0;b<360;b+=1){let d=0;for(;d<20000;d+=40){const [a,c]=dest(la,lo,d+40,b);if(land(a,c))break}RAY.push(d)}
+ ARR=[];for(const c of bigC){const d=gc(la,lo,c[1],c[2]);if(d<50||d>19000)continue;const r=RAY[Math.round(brg(la,lo,c[1],c[2]))%360];if(r+150>=d&&d>=r-250)ARR.push({n:c[0],cc:c[4],d,h:d/VKM,pop:c[3]})}
+ ARR.sort((a,b)=>a.h-b.h);const f=ARR.slice(0,8);
+ $("res").innerHTML=`<h2 style="font-size:22px">Wave released</h2><div class="kv"><span>Speed in deep sea</span><b>${Math.round(VKM)} km/h</b><span>Source</span><b>${nm(la)} ${Math.abs(lo).toFixed(0)}°${lo<0?"W":"E"}</b><span>Coastal cities reached</span><b id="nr">0</b></div><p class="mut" style="font-size:13px;margin:8px 0 0">First arrivals at big coastal cities (open-sea estimate):</p><ul class="tl">${f.map(a=>`<li><b>${a.h<1?Math.round(a.h*60)+" min":a.h.toFixed(1)+" h"}</b><span>${esc(a.n)}, ${Math.round(a.d).toLocaleString()} km</span></li>`).join("")||"<li><b>none</b><span>This wave hits no big city directly (shielded by land).</span></li>"}</ul><p class="mut" style="font-size:12px;margin:8px 0 0">${esc(INFO.tsu.cr)}</p>`}
+/* ---------- particles ---------- */
+function startP(la,lo){if(S==="plastic"&&land(la,lo)){$("res").innerHTML=`<h2 style="font-size:20px">That is land</h2><p style="font-size:14px">Plastic drifts in the sea. Click the water.</p>`;return}
+ if((S==="smoke"||S==="dust")&&!land(la,lo)){$("res").innerHTML=`<h2 style="font-size:20px">That is sea</h2><p style="font-size:14px">Click land to light a fire or lift dust.</p>`;return}
+ src=[la,lo];T=0;P=[];const N=S==="plastic"?500:1500;for(let i=0;i<N;i++)P.push({la:la+(Math.random()-.5)*.8,lo:lo+(Math.random()-.5)*.8,age:-Math.random()*(S==="plastic"?20:2),h:.5+Math.random()*1.2,km:0,beach:false});SU={reach:0,city:null,beached:0}}
+let SU={};
+const DAYS={smoke:.25,dust:.25,plastic:.25}; // simulated days per real second at 1x: smoke 0.25 d/s is slowed below, see step
+function stepP(dt){const dpS=S==="plastic"?15:S==="dust"?1.5:2;const days=dt*dpS*SP;T+=days;let b=0,far=0;
+ for(const p of P){p.age+=days;if(p.age<0||p.beach)continue;let km;
+  if(S==="plastic"){const c=cur(p.la,p.lo),w=wind(p.la,p.lo),vx=c[0]+.03*w[0],vy=c[1]+.03*w[1];km=Math.hypot(vx,vy)*24*days;p.lo+=vx*24*days/(111*Math.max(.2,Math.cos(p.la*Rd)));p.la+=vy*24*days/111;p.lo+=(Math.random()-.5)*.05*days*8;p.la+=(Math.random()-.5)*.04*days*8;
+   if(land(p.la,p.lo)){p.beach=true;b++}}
+  else{const w=wind(p.la,p.lo),m=(S==="dust"?.45:.35)*p.h;km=Math.hypot(w[0],w[1])*24*days*m;p.lo+=w[0]*24*days*m/(111*Math.max(.2,Math.cos(p.la*Rd)));p.la+=w[1]*24*days*m/111;p.lo+=(Math.random()-.5)*.06*days*6;p.la+=(Math.random()-.5)*.05*days*6}
+  p.km+=km;if(p.lo>180)p.lo-=360;if(p.lo<-180)p.lo+=360;p.la=Math.max(-80,Math.min(84,p.la));
+  if(S!=="plastic"){const d=gc(src[0],src[1],p.la,p.lo);if(d>far)far=d}}
+ if(S==="plastic"){let nb=0,far2=0;for(const p of P){if(p.beach)nb++;const d=gc(src[0],src[1],p.la,p.lo);if(d>far2)far2=d}SU.beached=nb/P.length;SU.reach=far2}else SU.reach=far;
+ if(S!=="plastic"&&((TS=(TS||0)+1)%20===0)){let best=null;for(let k=0;k<P.length;k+=9){const p=P[k];if(p.age<2)continue;for(const c of CITIES){if(Math.abs(c[1]-p.la)>1.2||Math.abs(c[2]-p.lo)>2)continue;if(gc(p.la,p.lo,c[1],c[2])<120&&(!best||c[3]>best[3]))best=c}}SU.city=best||SU.city}
+}
+function showP(){const i=INFO[S];$("res").innerHTML=`<h2 style="font-size:22px">${i.h}, day ${Math.max(0,T).toFixed(1)}</h2><div class="kv"><span>Furthest reach</span><b>${Math.round(SU.reach||0).toLocaleString()} km</b>${S==="plastic"?`<span>Washed ashore</span><b>${Math.round((SU.beached||0)*100)}%</b>`:`<span>Biggest city under it</span><b>${SU.city?esc(SU.city[0]):"none yet"}</b>`}</div><p style="font-size:14px;margin:10px 0 0">${esc(i.p)}</p><p class="mut" style="font-size:12px;margin:8px 0 0">${esc(i.cr)}</p>`}
+/* ---------- input ---------- */
+cv.addEventListener("click",e=>{if(PZ.moved)return;const r=cv.getBoundingClientRect(),[bx,by]=PZ.toBase(e.clientX-r.left,e.clientY-r.top),[la,lo]=pr.inv(bx,by);if(la<BOX[1]||la>BOX[3])return;S==="tsu"?startTsu(la,lo):startP(la,lo)});
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(b)setS(b.dataset.s)};
+$("again").onclick=()=>{if(src){const s=src.slice();S==="tsu"?startTsu(s[0],s[1]):startP(s[0],s[1])}};
+$("spd").onclick=()=>{SP=SP===1?3:SP===3?8:1;$("spd").textContent="Speed "+SP+"×"};
+/* ---------- draw ---------- */
+const COL={smoke:"170,150,140",dust:"230,180,90",plastic:"63,224,208"};
+let last=0,tick=0;
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!W){requestAnimationFrame(frame);return}const k=PZ.k,u=1/k;
+ ctx.setTransform(DP,0,0,DP,0,0);ctx.fillStyle="#04060b";ctx.fillRect(0,0,W,H);ctx.setTransform(DP*k,0,0,DP*k,DP*PZ.tx,DP*PZ.ty);
+ ctx.fillStyle="#0a1a2c";ctx.fillRect(0,0,BW,BH);ctx.lineWidth=u;SK.drawLand(ctx,pr,"#1b2738","#33476a");
+ if(S==="tsu"&&src){T+=dt*SP*1.5;const km=T*VKM;const pts=[];let lx=null;ctx.beginPath();
+  for(let b=0;b<360;b++){const d=Math.min(km,RAY[b]);const [a,c]=dest(src[0],src[1],d,b),[x,y]=pr(a,c);if(lx===null||Math.abs(x-lx)>BW/2)ctx.moveTo(x,y);else ctx.lineTo(x,y);lx=x}
+  ctx.strokeStyle="#6cf0ff";ctx.lineWidth=2.2*u;ctx.shadowColor="#6cf0ff";ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;
+  for(const a of ARR.slice(0,40)){const [x,y]=pr(...(()=>{const c=CITIES.find(q=>q[0]===a.n);return[c[1],c[2]]})());const hit=T>=a.h;ctx.fillStyle=hit?"#ff8a3d":"#e8eef7";ctx.beginPath();ctx.arc(x,y,(hit?4:2.5)*u,0,7);ctx.fill();if(hit){ctx.font=`600 ${11*u}px Inter`;ctx.fillText(a.n,x+6*u,y-6*u)}}
+  const nr=$("nr");if(nr)nr.textContent=ARR.filter(a=>T>=a.h).length;
+  const [x,y]=pr(src[0],src[1]);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,4*u,0,7);ctx.fill();
+  ctx.setTransform(DP,0,0,DP,0,0);ctx.fillStyle="#e8eef7";ctx.font="600 13px Inter";ctx.fillText(`${T<1?Math.round(T*60)+" min":T.toFixed(1)+" h"} after the quake (1 s ≈ ${(1.5*SP).toFixed(1)} h)`,W/2-110,H-20)}
+ else if(src&&P.length){stepP(dt);const rgb=COL[S];for(const p of P){if(p.age<0)continue;const [x,y]=pr(p.la,p.lo),a=p.beach?.9:S==="plastic"?.8:Math.max(.05,.7-p.age/9);ctx.fillStyle=p.beach?"rgba(230,200,150,.9)":`rgba(${rgb},${a})`;ctx.fillRect(x-1.5*u,y-1.5*u,3*u,3*u)}
+  const [x,y]=pr(src[0],src[1]);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,4*u,0,7);ctx.fill();if(++tick%10===0)showP()}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);intro();
+const hs=location.hash.slice(1);if(["smoke","plastic","dust"].includes(hs))setS(hs);
+</script></body></html>

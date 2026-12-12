@@ -183,3 +183,4 @@ html:has(.stagefill){overscroll-behavior:none}
 
 @media (pointer:coarse){.skbar .brand{display:inline-flex;align-items:center;min-height:40px;padding:0 4px}.skbar button,.skbar select{min-height:36px}}
 @media (max-width:700px){button,label,select{font-size:max(12px,1em)}}
+.skfriendb{flex:none;min-width:40px;min-height:36px;margin-left:6px;border-radius:99px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);font-size:18px;cursor:pointer}
