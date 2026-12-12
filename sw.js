@@ -1,9 +1,9 @@
 /* Yggdrasil service worker: the app shell works offline; live data is fetched fresh when online. */
-const V = "ygg-v16";
+const V = "ygg-v17";
 const SHELL = ["./", "index.html", "world.html", "mimir.html", "riddles.html", "planet.html", "deeptime.html", "sea.html", "quake.html", "radar.html",
   "aurora.html", "links.html", "sky.html", "orbit.html", "voyage.html", "ragnarok.html", "outbreak.html", "drift.html", "drift86.html", "studio.html", "flight.html", "lab.html", "credits.html",
   "core.js", "core.css", "sci.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
-  "data/land.js", "data/textures.js", "data/model.js", "data/sky.js", "data/astronomy.js", "data/deep.js", "data/exo.js", "data/edda.js", "data/hardq.js", "vendor/three/three.min.js", "vendor/satellite.min.js"];
+  "data/land.js", "data/cities.js", "data/textures.js", "data/model.js", "data/sky.js", "data/astronomy.js", "data/deep.js", "data/exo.js", "data/edda.js", "data/hardq.js", "vendor/three/three.min.js", "vendor/satellite.min.js"];
 const LIVE = ["data/feeds.js", "data/today.js", "data/health.json"];
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));

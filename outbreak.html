@@ -17,39 +17,42 @@
 #log{overflow:auto;flex:1;font-size:14px;display:grid;gap:8px;align-content:start;pointer-events:auto}
 #log p{margin:0;border-left:2px solid var(--tox);padding-left:10px}
 #log span{color:var(--mut);font-size:12px;display:block}
-.cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.cnt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .cnt div{font-size:13px;color:var(--mut)}.cnt b{display:block;font-family:Sora;font-size:22px;color:var(--ink)}
 .ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @media(min-width:761px){.skzoom{right:362px}}
-@media(max-width:760px){.r{top:auto;height:30vh}.l p{display:none}}
+@media(max-width:760px){.r{top:auto;height:30vh}.l p{display:none}.skzoom{bottom:calc(30vh + 24px)!important}.cnt b{font-size:18px}.cnt{gap:4px;padding:8px}}
 </style></head><body>
 <div class="stagefill"><canvas id="cv" aria-label="Zombie outbreak simulation map"></canvas>
   <div class="hud l">
     <h1>Outbreak</h1>
-    <p class="mut" style="margin:6px 0 0">A silly agent model on real data. Patient zero starts at your location, or anywhere you click. Real flights and ships carry it on. Zombies move faster on the real night side and when the solar wind is fast.</p>
-    <div class="card cnt"><div>Humans<b id="ch">0</b></div><div>Zombies<b id="cz" style="color:var(--tox)">0</b></div><div>Day<b id="cd">0</b></div></div>
+    <details class="mut pe" style="margin:6px 0 0;font-size:13px"><summary style="cursor:pointer">How it works</summary><p style="margin:6px 0 0">A silly agent model on real data, worldwide. People are placed by city size (1,500 cities of 300,000 or more, Natural Earth), so crowded places infect faster. Infected people often head for a hospital first, which makes it spread faster there. Real flights and ships carry it on, cold and storms slow it down, and the dead move faster on the night side and when the solar wind is fast.</p></details>
+    <div class="card cnt"><div>Humans<b id="ch">0</b></div><div>Zombies<b id="cz" style="color:var(--tox)">0</b></div><div>Incubating<b id="ci" style="color:#ffb547">0</b></div><div>Day<b id="cd">0</b></div></div>
     <div class="card" style="margin-top:10px;padding:10px 12px"><svg id="curve" style="width:100%;height:70px;display:block" aria-label="Outbreak curve"></svg></div>
     <p class="mut" style="font-size:13px;margin:8px 0 0">Click anywhere on land to start the outbreak there. Scroll or pinch to zoom.</p>
     <div class="ctl pe"><button class="btn" id="rs" type="button">Restart</button><button class="btn" id="sp" type="button">Speed 1×</button><button class="btn" id="cure" type="button">Deploy cure</button></div>
   </div>
   <div class="hud r"><div class="card" style="flex:1;display:flex;flex-direction:column;min-height:0"><b style="font-family:Sora">Field log</b><span class="mut" style="font-size:11px">Real places near patient zero: © OpenStreetMap contributors (ODbL), Wikipedia (CC BY-SA), place names by BigDataCloud. The disease and every event are fiction, not a forecast. Live map lookups are limited to one a minute and cached.</span><div id="log" style="margin-top:8px"></div></div></div>
 </div>
-<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/cities.js"></script><script src="core.js"></script><script src="sci.js"></script>
 <script>
 {
 SK.nav("outbreak.html","#c6ff3d");
 const $=id=>document.getElementById(id),esc=SK.esc,cv=$("cv"),ctx=cv.getContext("2d");
-const BOX=[-12,34,35,64],BW=1600,BH=Math.round(1600*(BOX[3]-BOX[1])/(BOX[2]-BOX[0]));let W=0,H=0,DP=1,land=null,mask=null,MW=0;
+const BOX=[-180,-58,180,78],BW=2400,BH=Math.round(1600*(BOX[3]-BOX[1])/(BOX[2]-BOX[0]));let W=0,H=0,DP=1,land=null,mask=null,MW=0;
 const pr=SK.proj(BW,BH,BOX);let zero=null;
-const CITIES=[["London",51.5,-.12,9],["Paris",48.86,2.35,11],["Madrid",40.42,-3.7,6.6],["Barcelona",41.39,2.17,5.5],["Berlin",52.52,13.4,4.5],["Hamburg",53.55,10,2],["Munich",48.14,11.58,2.6],["Milan",45.46,9.19,4.3],["Rome",41.9,12.5,4.3],["Naples",40.85,14.27,3],["Amsterdam",52.37,4.9,2.5],["Brussels",50.85,4.35,2.1],["Vienna",48.21,16.37,2.9],["Prague",50.08,14.44,2.2],["Warsaw",52.23,21.01,3.1],["Budapest",47.5,19.04,3],["Copenhagen",55.68,12.57,2],["Stockholm",59.33,18.07,2.4],["Oslo",59.91,10.75,1.5],["Helsinki",60.17,24.94,1.5],["Dublin",53.35,-6.26,2],["Manchester",53.48,-2.24,2.8],["Birmingham",52.49,-1.89,2.9],["Glasgow",55.86,-4.25,1.8],["Lisbon",38.72,-9.14,2.9],["Porto",41.15,-8.61,1.7],["Lyon",45.76,4.84,2.3],["Marseille",43.3,5.37,1.9],["Zurich",47.38,8.54,1.4],["Frankfurt",50.11,8.68,2.3],["Cologne",50.94,6.96,3.6],["Riga",56.95,24.1,1],["Vilnius",54.69,25.28,.8],["Edinburgh",55.95,-3.19,1],["England",52.2,.12,.4],["Seville",37.39,-5.98,1.5],["Valencia",39.47,-.38,1.6],["Turin",45.07,7.69,1.7],["Gothenburg",57.71,11.97,1],["Kraków",50.06,19.94,1.4]];
-const PZ=SK.panzoom(cv,BW,BH,null,{max:30});
+const CITIES=(window.SK_CITIES||[]).map(c=>[c[0],c[1],c[2],c[3],c[4]]);
+const CP=CITIES.map(c=>{const [x,y]=pr(c[1],c[2]);return{x,y,n:c[0],pop:c[3],cc:c[4],hits:0,said:false}});const CG=new Map();for(const c of CP){const k=(c.x/8|0)+","+(c.y/8|0);(CG.get(k)||CG.set(k,[]).get(k)).push(c)}
+function nearC(x,y,R=3){const gx=x/8|0,gy=y/8|0;let b=null,bd=1e9;for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const g=CG.get((gx+i)+","+(gy+j));if(!g)continue;for(const c of g){const d=(c.x-x)**2+(c.y-y)**2;if(d<bd){bd=d;b=c}}}return b}
+const WXC=new Map();function wxf(la,lo){const key=((la/4)|0)+","+((lo/4)|0);let v=WXC.get(key);if(v)return v;let w=null;try{w=wx(la,lo)}catch(e){}v={mv:1,inf:1};if(w){const t=w[2],wd=w[3];v.mv=t<-5?.55:t<3?.8:t>30?1.15:1;if(wd>50)v.mv*=.85;v.fly=wd>55?.4:1}else v.fly=1;WXC.set(key,v);return v}
+const PZ=SK.panzoom(cv,BW,BH,null,{max:40});
 SK.fit(cv,(w,h,d)=>{W=w;H=h;DP=d;PZ.resize(w,h)});
 {land=document.createElement("canvas");land.width=BW;land.height=BH;const c=land.getContext("2d");c.fillStyle="#000";c.fillRect(0,0,BW,BH);SK.drawLand(c,pr,"#fff");MW=BW;mask=c.getImageData(0,0,BW,BH).data}
 const onLand=(x,y)=>{if(x<0||y<0||x>=BW||y>=BH)return false;return mask[((y|0)*MW+(x|0))*4]>100};
 cv.addEventListener("click",e=>{if(PZ.moved)return;const r=cv.getBoundingClientRect(),[bx,by]=PZ.toBase(e.clientX-r.left,e.clientY-r.top);if(!onLand(bx,by)){say("That's sea. Zombies can't swim (yet). Pick somewhere on land.");return}const [la,lo]=pr.inv(bx,by);const c=nearestCity(bx,by);zero={x:bx,y:by,name:"near "+c[0],la,lo};restart()});
 /* real-world modifiers */
 const wind=(SK.data.space&&SK.data.space.wind)||[];const V=wind.length?+wind.at(-1)[1]||400:400;const solarBoost=Math.max(.8,Math.min(1.8,V/400));
-let A=[],t=0,day=0,speed=1,curing=0,log=[],carriers=[];
+let NI=0,HOSPX=[],A=[],t=0,day=0,speed=1,curing=0,log=[],carriers=[];
 function say(msg){log.unshift({msg,day});log=log.slice(0,40);$("log").innerHTML=log.map(l=>`<p>${esc(l.msg)}<span>Day ${l.day.toFixed(1)}</span></p>`).join("")}
 function nearestCity(x,y){let b=null,bd=1e9;for(const c of CITIES){const [cx,cy]=pr(c[1],c[2]),d=(cx-x)**2+(cy-y)**2;if(d<bd){bd=d;b=c}}return b}
 
@@ -127,9 +130,9 @@ function drawMarks(ctx,k){const u=1/k;ctx.font=`600 ${12*u}px Inter`;for(const m
   for(const m of STORY.mods){if(day>m.until)continue;ctx.globalAlpha=.6;ctx.setLineDash([4*u,4*u]);ctx.strokeStyle=m.fx==="barrier"||m.fx==="cordon"?"#6cb8ff":"#ffb547";ctx.lineWidth=1.5*u;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,7);ctx.stroke();ctx.setLineDash([])}ctx.globalAlpha=1}
 
 let zeroPt=null;function restart(){A=[];t=0;day=0;curing=0;log=[];carriers=[];
-  const tot=CITIES.reduce((a,c)=>a+c[3],0),N=7000;
-  for(const c of CITIES){const n=Math.round(N*c[3]/tot)+20,[cx,cy]=pr(c[1],c[2]);for(let i=0;i<n;i++){let x,y,k=0;do{const r=Math.abs(randn())*pr.k*(.5+c[3]*.06),a=Math.random()*6.283;x=cx+Math.cos(a)*r;y=cy+Math.sin(a)*r}while(!onLand(x,y)&&++k<12);if(onLand(x,y))A.push({x,y,z:0,hx:x,hy:y})}}
-  for(let i=0;i<N*.25;i++){const x=Math.random()*BW,y=Math.random()*BH;if(onLand(x,y))A.push({x,y,z:0,hx:x,hy:y})}
+  const tot=CITIES.reduce((a,c)=>a+c[3],0),N=12000;WXC.clear();for(const c of CP){c.hits=0;c.said=false}
+  for(const c of CITIES){const n=Math.round(N*.75*c[3]/tot)+3,[cx,cy]=pr(c[1],c[2]);for(let i=0;i<n;i++){let x,y,k=0;do{const r=Math.abs(randn())*pr.k*(.12+c[3]*.012),a=Math.random()*6.283;x=cx+Math.cos(a)*r;y=cy+Math.sin(a)*r}while(!onLand(x,y)&&++k<12);if(onLand(x,y))A.push({x,y,z:0,hx:x,hy:y})}}
+  for(let i=0;i<N*.25*4;i++){const x=Math.random()*BW,y=Math.random()*BH;if(onLand(x,y))A.push({x,y,z:0,hx:x,hy:y})}
   const L=SK.loc();let px,py,where;if(zero){px=zero.x;py=zero.y;where=zero.name}else{[px,py]=pr(L.lat,L.lon);where="near "+L.name;if(!onLand(px,py)){const c=nearestCity(px,py);[px,py]=pr(c[1],c[2]);where="near "+c[0]}}
   for(let i=0;i<6;i++)A.push({x:px+Math.random()*3,y:py+Math.random()*3,z:1,hx:px,hy:py});zeroPt=[px,py];
   say(SK.silly()?`Patient zero confirmed ${where}. The council has advised residents to remain calm and avoid biting.`:`Index case placed ${where}. Simulation started.`);
@@ -137,23 +140,29 @@ let zeroPt=null;function restart(){A=[];t=0;day=0;curing=0;log=[];carriers=[];
   seedCarriers();const [zl,zo]=pr.inv(px,py);startStory(zl,zo,!!zero);if(zero&&PZ.focus){const f=()=>{if(!PZ.W)return requestAnimationFrame(f);PZ.focus(px,py,Math.max(PZ.z,4))};f()}}
 function randn(){return Math.sqrt(-2*Math.log(Math.random()+1e-9))*Math.cos(6.283*Math.random())}
 /* flights and ships as carriers: each flies its real heading for a few sim hours */
-function seedCarriers(){const F=(SK.data.flights&&SK.data.flights.ac)||[],S=SK.data.ships||[];
-  carriers=F.filter(a=>a[4]>150).map(a=>({kind:"flight",cs:a[0],la:a[1],lo:a[2],v:a[4]*1.852,tr:a[5],inf:false})).concat(S.filter(s=>(s[3]||0)>3).map(s=>({kind:"ship",cs:"MMSI "+s[0],la:s[1],lo:s[2],v:s[3]*1.852,tr:s[4],inf:false})))}
+function seedCarriers(){const GF=(SK.data.gflights&&SK.data.gflights.ac)||[],F=SK.data.flights&&SK.data.flights.ac,S=SK.data.ships||[];
+  carriers=(GF.length?GF.filter(a=>a[4]>120).map(a=>({kind:"flight",cs:a[0]||"unknown",la:a[1],lo:a[2],v:a[4]*3.6*.15,tr:a[5],inf:false})):(F||[]).filter(a=>a[4]>150).map(a=>({kind:"flight",cs:a[0],la:a[1],lo:a[2],v:a[4]*1.852*.15,tr:a[5],inf:false}))).concat(S.filter(s=>(s[3]||0)>3).map(s=>({kind:"ship",cs:"MMSI "+s[0],la:s[1],lo:s[2],v:s[3]*1.852,tr:s[4],inf:false})))}
 const GRID=14;let grid=new Map();
 function step(dt){t+=dt;day+=dt/24;const sun=SK.sun(new Date(Date.now()+t*36e5));
   grid=new Map();for(const a of A){const k=(a.x/GRID|0)+","+(a.y/GRID|0);let g=grid.get(k);if(!g)grid.set(k,g=[]);g.push(a)}
-  let nz=0;
+  let nz=0;NI=0;
   for(const a of A){const [la,lo]=pr.inv(a.x,a.y);const night=Math.sin(la*SK.R)*Math.sin(sun.lat*SK.R)+Math.cos(la*SK.R)*Math.cos(sun.lat*SK.R)*Math.cos((lo-sun.lon)*SK.R)<-.1;
     const md=STORY.mods.length?modAt(a.x,a.y):[1,1,1];
-    if(a.z){nz++;const s=(night?1.7:.8)*solarBoost*pr.k*.018*dt*md[0];let nx=a.x+randn()*s,ny=a.y+randn()*s;if(onLand(nx,ny)){a.x=nx;a.y=ny}
-      const gx=a.x/GRID|0,gy=a.y/GRID|0;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const g=grid.get((gx+i)+","+(gy+j));if(!g)continue;for(const b of g)if(!b.z&&(b.x-a.x)**2+(b.y-a.y)**2<(pr.k*.035)**2&&Math.random()<.35*dt*md[1])b.z=1}
+    const wf=wxf(la,lo);
+    if(a.z===1){nz++;const s=(night?1.7:.8)*solarBoost*pr.k*.05*dt*md[0]*wf.mv;let nx=a.x+randn()*s,ny=a.y+randn()*s;if(onLand(nx,ny)){a.x=nx;a.y=ny}
+      const gx=a.x/GRID|0,gy=a.y/GRID|0,rr=Math.max(pr.k*.035,1.1)**2;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const g=grid.get((gx+i)+","+(gy+j));if(!g)continue;for(const b of g)if(!b.z&&(b.x-a.x)**2+(b.y-a.y)**2<rr&&Math.random()<.22*dt*md[1]){b.z=2;b.inc=day+.06+Math.random()*.3;b.hosp=Math.random()<.55?nearC(b.x,b.y):null;b.arr=false}}
       if(curing&&Math.random()<.05*dt)a.z=0}
-    else{const s=pr.k*.006*dt*md[2];let nx=a.x+randn()*s+(a.hx-a.x)*.02*dt,ny=a.y+randn()*s+(a.hy-a.y)*.02*dt;if(onLand(nx,ny)){a.x=nx;a.y=ny}}}
+    else if(a.z===2){NI++;const H=a.hosp;if(H&&!a.arr){const dx=H.x-a.x,dy=H.y-a.y,d=Math.hypot(dx,dy)||1,v=Math.min(d,pr.k*.12*dt);const nx=a.x+dx/d*v,ny=a.y+dy/d*v;if(onLand(nx,ny)){a.x=nx;a.y=ny}
+        if(d<1.2){a.arr=true;H.hits++;const gx=a.x/GRID|0,gy=a.y/GRID|0;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const g=grid.get((gx+i)+","+(gy+j));if(!g)continue;for(const b of g)if(!b.z&&(b.x-a.x)**2+(b.y-a.y)**2<4&&Math.random()<.4){b.z=2;b.inc=day+.04+Math.random()*.15;b.hosp=null}}
+          HOSPX.push({x:H.x,y:H.y,at:day});if(!H.said){H.said=true;say(`An infected patient reaches a hospital in ${H.n}. Waiting rooms are the worst place to be: staff and patients are exposed, and the outbreak there runs much faster.`)}}}
+      else{const s=pr.k*.01*dt;const nx=a.x+randn()*s,ny=a.y+randn()*s;if(onLand(nx,ny)){a.x=nx;a.y=ny}}
+      if(day>=a.inc){a.z=1;a.hosp=null}if(curing&&Math.random()<.05*dt)a.z=0}
+    else{const s=pr.k*.02*dt*md[2]*(wf.mv>1?1:wf.mv);let nx=a.x+randn()*s+(a.hx-a.x)*.02*dt,ny=a.y+randn()*s+(a.hy-a.y)*.02*dt;if(onLand(nx,ny)){a.x=nx;a.y=ny}}}
   for(const c of carriers){const km=c.v*dt,br=c.tr*SK.R;c.la+=km*Math.cos(br)/111.2;c.lo+=km*Math.sin(br)/(111.2*Math.cos(c.la*SK.R));const [x,y]=pr(c.la,c.lo);c.x=x;c.y=y;
-    if(!c.inf){const g=grid.get((x/GRID|0)+","+(y/GRID|0));if(g&&g.some(b=>b.z)&&Math.random()<2*dt){c.inf=true;c.at=day;const ct=nearestCity(x,y);say(`${c.kind==="flight"?"Flight":"Ship"} ${c.cs} has left the ${ct[0]} area with something unpleasant in ${c.kind==="flight"?"row 23":"the galley"}.`)}}
-    else if(day-c.at>.12&&onLand(x,y)&&Math.random()<.5*dt){for(let i=0;i<4;i++)A.push({x:x+randn()*3,y:y+randn()*3,z:1,hx:x,hy:y});const ct=nearestCity(x,y);say(`New cluster near ${ct[0]}. ${c.kind==="flight"?"Passengers":"Crew"} from ${c.cs} described as "bitey".`);c.inf=false;c.done=true}}
+    if(!c.inf){const g=grid.get((x/GRID|0)+","+(y/GRID|0));if(g&&g.some(b=>b.z===1)&&Math.random()<2*dt*wxf(c.la,c.lo).fly){c.inf=true;c.at=day;const ct=nearestCity(x,y);say(`${c.kind==="flight"?"Flight":"Ship"} ${c.cs} has left the ${ct[0]} area with something unpleasant in ${c.kind==="flight"?"row 23":"the galley"}.`)}}
+    else if(day-c.at>.12&&onLand(x,y)&&Math.random()<.5*dt){for(let i=0;i<4;i++){const ax=x+randn()*1.5,ay=y+randn()*1.5;A.push({x:ax,y:ay,z:1,hx:ax,hy:ay})}const ct=nearestCity(x,y);say(`New cluster near ${ct[0]}. ${c.kind==="flight"?"Passengers":"Crew"} from ${c.cs} described as "bitey".`);c.inf=false;c.done=true}}
   carriers=carriers.filter(c=>!c.done&&c.x>-50&&c.x<BW+50&&c.y>-50&&c.y<BH+50);
-  storyTick(nz/A.length);
+  storyTick((nz+NI)/A.length);
   if(SK.silly()&&Math.random()<.0015*dt*60){const pct=nz/A.length;const lines0=pct<.05?["Officials describe the situation as 'contained, mostly'.","Supermarkets report a run on cricket bats."]:pct<.3?["The 6 o'clock news has been replaced by a looping video of a fireplace.","Pubs remain open. Some things are sacred."]:pct<.7?["Remaining survivors have formed a book club. Attendance is falling.","Traffic is surprisingly light."]:["The zombies have unionised and are demanding brains on Fridays.","Last human broadcast: 'please feed the cat'."];const lines=lines0.filter(l=>!log.some(x=>x.msg===l));if(lines.length)say(lines[Math.random()*lines.length|0])}
   return nz}
 const hist=[];function drawChart(nz){hist.push([day,nz/A.length]);if(hist.length>300)hist.shift();const s=$("curve"),w=s.clientWidth,h=s.clientHeight;if(!w||hist.length<2)return;const d0=hist[0][0],d1=hist.at(-1)[0]||1;const p=hist.map((r,i)=>(i?"L":"M")+((r[0]-d0)/Math.max(.01,d1-d0)*w).toFixed(1)+" "+(h-2-r[1]*(h-6)).toFixed(1)).join("");s.innerHTML=`<path d="${p}L${w} ${h}L0 ${h}Z" fill="#c6ff3d22"/><path d="${p}" fill="none" stroke="#c6ff3d" stroke-width="2"/><text x="4" y="12" fill="#8b97ab" font-size="11">Share of people turned: ${Math.round(hist.at(-1)[1]*100)}%</text>`}
@@ -169,13 +178,14 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!W||!A.len
   ctx.setTransform(DP*k,0,0,DP*k,DP*PZ.tx,DP*PZ.ty);
   ctx.lineWidth=1/k;SK.drawLand(ctx,pr,"#131b29","#2a3854");
   const sun=SK.sun(new Date(Date.now()+t*36e5));ctx.fillStyle="rgba(0,0,10,.32)";const g=10;for(let x=0;x<BW;x+=g)for(let y=0;y<BH;y+=g){const [la,lo]=pr.inv(x,y);const e=Math.sin(la*SK.R)*Math.sin(sun.lat*SK.R)+Math.cos(la*SK.R)*Math.cos(sun.lat*SK.R)*Math.cos((lo-sun.lon)*SK.R);if(e<0)ctx.fillRect(x,y,g,g)}
-  if(PZ.z>3){ctx.fillStyle="rgba(232,238,247,.75)";ctx.font=`${12/k}px Inter`;for(const c of CITIES){const [x,y]=pr(c[1],c[2]);ctx.fillText(c[0],x+4/k,y-4/k)}}
+  {const mp=12/Math.pow(PZ.z,1.2);ctx.fillStyle="rgba(232,238,247,.75)";ctx.font=`${12/k}px Inter`;let n=0;for(const c of CITIES){if(c[3]<mp||n>70)continue;n++;const [x,y]=pr(c[1],c[2]);ctx.fillText(c[0],x+4/k,y-4/k)}}
   const hs=Math.min(Math.max(1.4,2.2*u)*.9,2.6/k),zs=Math.min(Math.max(2,3*u),3.6/k);
-  for(const a of A){if(a.z){ctx.fillStyle="#c6ff3d";ctx.fillRect(a.x-zs/2,a.y-zs/2,zs,zs)}else{ctx.fillStyle="rgba(63,224,208,.6)";ctx.fillRect(a.x-hs/2,a.y-hs/2,hs,hs)}}
+  for(const a of A){if(a.z===1){ctx.fillStyle="#c6ff3d";ctx.fillRect(a.x-zs/2,a.y-zs/2,zs,zs)}else if(a.z===2){ctx.fillStyle="#ffb547";ctx.fillRect(a.x-zs/2,a.y-zs/2,zs,zs)}else{ctx.fillStyle="rgba(63,224,208,.6)";ctx.fillRect(a.x-hs/2,a.y-hs/2,hs,hs)}}
+  HOSPX=HOSPX.filter(h=>day-h.at<.6);for(const h of HOSPX){const q=(day-h.at)/.6;ctx.strokeStyle=`rgba(255,181,71,${1-q})`;ctx.lineWidth=1.5/k;ctx.beginPath();ctx.arc(h.x,h.y,(2+q*14)/k*1.2,0,7);ctx.stroke()}
   for(const c of carriers){if(c.x==null)continue;ctx.strokeStyle=c.inf?"#ff4f8b":"rgba(139,151,171,.35)";ctx.lineWidth=(c.inf?2:1)/k*1.4;const br=c.tr*SK.R,l=(c.kind==="flight"?10:5);ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x-Math.sin(br)*l,c.y+Math.cos(br)*l);ctx.stroke()}
   drawMarks(ctx,k);
   if(zeroPt){ctx.strokeStyle="#c6ff3d";ctx.lineWidth=2/k;ctx.beginPath();ctx.arc(zeroPt[0],zeroPt[1],(10+Math.sin(now/250)*3)/k*1.4,0,7);ctx.stroke()}
-  $("ch").textContent=(A.length-nz).toLocaleString();$("cz").textContent=nz.toLocaleString();$("cd").textContent=day.toFixed(1);
+  $("ch").textContent=(A.length-nz).toLocaleString();$("cz").textContent=nz.toLocaleString();$("ci").textContent=NI.toLocaleString();$("cd").textContent=day.toFixed(1);
   if(now%600<20)drawChart(nz);
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);

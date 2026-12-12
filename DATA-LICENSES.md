@@ -36,3 +36,5 @@ Static catalogues in `data/`:
 Vendored libraries in `vendor/`: three.js r128 (MIT), satellite.js 6.0.2 (MIT), d3 7.8.5 (ISC). Mediabunny (MPL-2.0) is loaded from jsDelivr only when the Mission Rehearsal renders a video.
 
 Not used: the OpenSky Network, whose data licence forbids public redistribution.
+
+| Natural Earth populated places (outbreak.html city populations) | Public domain | https://www.naturalearthdata.com |
