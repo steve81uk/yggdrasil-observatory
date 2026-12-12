@@ -143,3 +143,8 @@ Decisions, not built on purpose:
 - Done: the xylem tube is now labelled "tension" (real xylem water is under tension, pulled by leaf evaporation; roots mostly absorb). The 85 and 78 lines are labelled as game balance. Each chamber has a model note (real, simplified, not claimed).
 - Rejected from the review: "shallow quakes need stiff pillars, deep ones need springs" (same wrong claim as before; surface waves come mainly from shallow quakes and depth mostly weakens shaking). The review's list of `plasma-2-hour` style SWPC files is stale: those return 404; the live feed is `json/rtsw/rtsw_wind_1m.json`.
 - Ideas kept for later: Transpiration Tower (leaves pull, humidity slider, tension crosses into cavitation), Cavitation Snap (bubble at 85, repair only below 78), Kp Aurora Compass (probability, never yes or no).
+
+### 25c. Transpiration Tower (12 Dec 2026)
+- New chamber: humidity slider pulls tension; three pipes snap at points on a vulnerability curve (P12, P50, P88 for an illustrative thirsty tree and a drought-tough tree); refill needs near-zero evaporative tension for 3 s with water nearby; stomata brake; sun, wind and dry-soil events every 20 s; gravity adds 0.01 MPa per metre. Science check after each round. Roots strained on the tubes start the soil dry.
+- Fixed: the roots readout wrongly said USGS issued a tsunami message. The USGS tsunami property only marks large oceanic events and says nothing about whether a tsunami happened.
+- Pasted design said most tall trees cannot refill; the 2026 synthesis it cites says many species refill some conduits, species dependent. The page says "species dependent".

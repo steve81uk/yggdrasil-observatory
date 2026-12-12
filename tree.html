@@ -109,6 +109,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <button role="tab" aria-selected="true" data-tab="bridge" id="tb-bridge">Quake Bridge</button>
    <button role="tab" aria-selected="false" data-tab="skiff" id="tb-skiff">Solar Skiff</button>
    <button role="tab" aria-selected="false" data-tab="lantern" id="tb-lantern">Aurora Lanterns</button>
+   <button role="tab" aria-selected="false" data-tab="tower" id="tb-tower">Transpiration Tower</button>
    <button role="tab" aria-selected="false" data-tab="iss" id="tb-iss">Space Station</button>
    <button role="tab" aria-selected="false" data-tab="tide" id="tb-tide">Tide Gate</button>
   </div>
@@ -140,6 +141,17 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <div class="row"><b>Lit <span id="lsc">0</span></b><span class="note">Time <span id="lt">40</span> s</span><label>Turn <input type="range" id="ltilt" min="-40" max="40" value="0" aria-label="Turn the magnetic gate"></label><button class="btn go" id="lgo">Start</button></div>
    <canvas class="stage" id="lcv" width="1000" height="520" aria-label="Aurora lantern game: turn the gate to funnel particles to the poles"></canvas>
    <div class="verdict" id="lv" aria-live="polite"></div><p class="note"><b>Model note.</b> Real: the bubble edge from wind speed and density, and a southward field opening the gate. Simplified: particles follow neat paths to the poles. Kp says how far toward the equator aurora might reach, not whether you will see it: that also needs dark, clear sky, so treat it as a forecast. The shadow glow bonus is a game rule.</p>
+  </div>
+
+  <div class="panel" id="p-tower" role="tabpanel" aria-labelledby="tb-tower" hidden>
+   <h3>Transpiration Tower: pull, but do not snap the chain</h3>
+   <p class="note">Leaves lose water into dry air, and that pulls a chain of water up the trunk. The pull is a tension. Pull too hard and an air bubble snaps the chain in a pipe. Dry air grows the tree fast, so ease off before it snaps.</p>
+   <div class="row"><label>Tree <select id="towSp"><option value="thirsty">Thirsty tree</option><option value="tough">Drought-tough tree</option></select></label><b>Height <span id="towH">2</span> m</b><span class="note">Time <span id="towTime">45</span> s · Tension <span id="towTen">0.0</span> MPa</span></div>
+   <div style="max-width:420px;margin:0 auto"><canvas class="stage" id="towCv" width="420" height="560" aria-label="Tree cut-away with three water pipes and a tension gauge"></canvas></div>
+   <div class="row"><label>Air humidity <input type="range" id="towHum" min="0" max="100" value="60" aria-label="Air humidity"> <b id="towHumV">60%</b></label><button class="btn" id="towBrake">Hold: close leaf pores</button><button class="btn go" id="towGo">Grow</button></div>
+   <div class="verdict" id="towVerd" aria-live="polite"></div>
+   <p class="note" id="towRef"></p>
+   <p class="note"><b>Model note.</b> Real: water is pulled up under tension by evaporation, drier air pulls harder, taller trees carry about 0.01 MPa per metre of extra tension from gravity, and a bubble breaks the chain. Real trees have thousands of pipes, and loss grows smoothly along a curve (P12, P50, P88), not at one line. Game choices: three pipes, the humidity slider (a tree cannot change the weather, only its leaf pores), and the speed. Many trees can refill some pipes, but only near zero tension, with living cells and water nearby, and how well depends on the species. The values for the two trees are illustrative, not measured species.</p>
   </div>
 
   <div class="panel" id="p-iss" role="tabpanel" aria-labelledby="tb-iss" hidden>
@@ -218,7 +230,7 @@ function paint(){
   $("zc").textContent=c.v?Math.round(c.v)+" km/s":"no reading";
   $("zc2").textContent=[c.n!=null?"density "+c.n.toFixed(1)+"/cm³":"",c.kp!=null?"Kp "+c.kp.toFixed(1):"",c.bz!=null?"Bz "+c.bz.toFixed(1)+" nT"+(c.bz<-5?" (southward)":""):"",c.v&&c.n?"bubble edge ≈ "+magnetopause(c).toFixed(1)+" Earth radii":""].filter(Boolean).join(" · ");
   $("zr").textContent=r.big?"M"+r.big.m.toFixed(1):"no quakes";
-  $("zr2").textContent=r.big?`${r.big.place}, ${Math.round(r.big.depth)} km deep. ${r.n24} quakes M2.5+ in 24 h${r.tsunami?". USGS issued a tsunami message for one.":""}${r.windowIs==="week"?" (none in 24 h: showing this week)":""}`:"";
+  $("zr2").textContent=r.big?`${r.big.place}, ${Math.round(r.big.depth)} km deep. ${r.n24} quakes M2.5+ in 24 h${r.tsunami?". USGS flags one as a large oceanic event (a flag, not a tsunami warning).":""}${r.windowIs==="week"?" (none in 24 h: showing this week)":""}`:"";
   if(window.__issNow)issText();
   $("res").innerHTML=[["Stone",EFF.resources.stone,"from the biggest quake (game scale)"],["Spark",EFF.resources.spark,"from space weather (game scale)"],["Water",EFF.resources.water,"spring-tide strength today"],["Seeds",V.seeds,"earned in the chambers"],["Rings",V.rings||0,"days kept in the soil"]].map(a=>`<div><b>${a[1]}</b>${a[0]}<br><span>${a[2]}</span></div>`).join("")
    +`<div><b>${V.stone}·${V.spark}·${V.water}</b>Vault<br><span>stone·spark·water you have banked</span></div>`;
@@ -259,10 +271,10 @@ function graph(){
 /* ---------------- tabs ---------------- */
 let TAB="bridge";
 function tab(n){TAB=n;for(const b of document.querySelectorAll(".tabs button"))b.setAttribute("aria-selected",b.dataset.tab===n);for(const p of document.querySelectorAll(".panel"))p.hidden=p.id!=="p-"+n;
-  if(n!=="skiff")skiff.run=false;if(n!=="lantern")lan.run=false;drawAll()}
+  if(n!=="skiff")skiff.run=false;if(n!=="lantern")lan.run=false;if(n!=="tower")tow.run=false;drawAll()}
 document.querySelector(".tabs").addEventListener("click",e=>{if(e.target.dataset.tab)tab(e.target.dataset.tab)});
 document.querySelector(".tabs").addEventListener("keydown",e=>{const bs=[...document.querySelectorAll(".tabs button")],i=bs.indexOf(document.activeElement);if(i<0||!/Arrow(Left|Right)/.test(e.key))return;const n=bs[(i+(e.key==="ArrowRight"?1:bs.length-1))%bs.length];n.focus();tab(n.dataset.tab)});
-function drawAll(){if(!EFF)return;({bridge:bridgeDraw,skiff:skiffDraw,lantern:lanDraw,iss:issDraw,tide:tideDraw})[TAB]()}
+function drawAll(){if(!EFF)return;({bridge:bridgeDraw,skiff:skiffDraw,lantern:lanDraw,tower:towDraw,iss:issDraw,tide:tideDraw})[TAB]()}
 for(const b of document.querySelectorAll("[data-reh]"))b.onclick=()=>setMode(b.dataset.reh);
 $("live").onclick=()=>setMode("live");$("archive").onclick=()=>{if(SOIL&&SOIL.quake)setMode("archive");else SK.toast("The soil has no quake saved yet. Come back tomorrow.")};
 $("refresh").onclick=()=>{$("refresh").disabled=true;load(true).finally(()=>{$("refresh").disabled=false})};
@@ -466,10 +478,79 @@ $("tsvg").addEventListener("pointerdown",e=>{const sv=$("tsvg"),m=sv._m;if(!m||!
   const err=Math.round(Math.abs(t-m.nh.t)/6e4),g=err<=20?6:err<=60?3:err<=120?1:0;V.water+=g;WS.vault.save(V);
   $("tv").className="verdict "+(g>=3?"pass":"");$("tv").textContent=`High water is at ${fmtT(m.nh.t)}. You were ${err} minutes out${g?`, so +${g} water`:". Look for where the curve stops rising"}. Real harbours run hours later or earlier than this clock, so check a local table before you rely on any tide.`;paint()});
 
+/* ================= TRANSPIRATION TOWER ================= */
+/* Vulnerability curve: loss of conductivity (PLC) rises smoothly with tension. P12, P50, P88 are points on it.
+   PLC(T)=1/(1+exp(-a(T-P50))), a=4/(P88-P12) so that PLC(P12)=12% and PLC(P88)=88% when P50 is the midpoint. */
+const SPECIES={thirsty:{n:"Thirsty tree",p12:1.2,p50:2.5,p88:3.8},tough:{n:"Drought-tough tree",p12:2.4,p50:4.0,p88:5.6}};
+const plc=(T,sp)=>100/(1+Math.exp(-(4/(sp.p88-sp.p12))*(T-sp.p50)));
+const plcAt=(q,sp)=>sp.p50+Math.log(q/(1-q))/(4/(sp.p88-sp.p12));      // tension at which a pipe of vulnerability q snaps
+const towCv=$("towCv"),tX=towCv.getContext("2d");
+const tow={run:false,hum:60,h:2,time:45,T:0.4,pipes:[{ok:true,q:.2,rest:0,thr:0},{ok:true,q:.5,rest:0,thr:0},{ok:true,q:.8,rest:0,thr:0}],brake:false,ev:"",evT:0,evK:0,evNext:20,dry:false,seed:5,raf:0,msg:"",best:0};
+const tr=()=>{tow.seed=(tow.seed*16807)%2147483647;return tow.seed/2147483647};
+const towSp=()=>SPECIES[$("towSp").value]||SPECIES.thirsty;
+function towTension(){
+  const sp=towSp(),hum=tow.hum/100;
+  let pull=tow.brake?0.05:0.1+2.4*Math.pow(1-hum,1.3)*(1+tow.h/100);               // game rule: more leaves on a taller tree
+  if(tow.ev==="sun")pull*=1.25;if(tow.ev==="wind")pull+=0.8;
+  const soil=tow.dry?0.5:0.1,grav=0.01*tow.h;                                       // gravity: about 0.01 MPa per metre (real)
+  return {T:pull+soil+grav,evap:pull+soil};
+}
+function towDraw(){
+  const sp=towSp(),W=towCv.width,H=towCv.height,{T}=towTension();tow.T=T;
+  tX.clearRect(0,0,W,H);const g=tX.createLinearGradient(0,0,0,H);g.addColorStop(0,"#0b1a2c");g.addColorStop(1,"#0a1410");tX.fillStyle=g;tX.fillRect(0,0,W,H);
+  tX.fillStyle="#3b2a1a";tX.fillRect(0,H-90,W,90);tX.fillStyle=tow.dry?"#6b5a3a":"#2d4a63";tX.fillRect(0,H-70,W,70);          // soil, groundwater
+  tX.fillStyle="#8b97ab";tX.font="14px Inter,sans-serif";tX.fillText(tow.dry?"dry soil":"groundwater",10,H-14);
+  const tx=150,top=70,bot=H-70,ph=clamp(T/(sp.p88*1.15),0,1);
+  tX.fillStyle="#5a3d22";tX.fillRect(tx-70,top,140,bot-top);                               // trunk
+  tX.strokeStyle="#5a3d22";tX.lineWidth=10;for(const k of [-1,1]){tX.beginPath();tX.moveTo(tx+k*40,bot);tX.quadraticCurveTo(tx+k*70,bot+30,tx+k*100,bot+40);tX.stroke()}
+  for(let i=0;i<3;i++){const p=tow.pipes[i],x=tx-40+i*40,jit=p.ok?Math.sin(performance.now()/60+i)*ph*3:0;
+    tX.fillStyle="#102033";tX.fillRect(x-9,top+8,18,bot-top-16);
+    if(p.ok){tX.strokeStyle=`rgba(${74+Math.round(ph*160)},${150-Math.round(ph*70)},${224-Math.round(ph*150)},1)`;tX.lineWidth=9-ph*5;tX.beginPath();tX.moveTo(x,bot-8);for(let y=bot-8;y>top+8;y-=10)tX.lineTo(x+Math.sin(y/9+performance.now()/90+i)*jit,y);tX.stroke()}
+    else{tX.strokeStyle="#4a96e0";tX.lineWidth=7;tX.beginPath();tX.moveTo(x,bot-8);tX.lineTo(x,bot-70);tX.stroke();tX.fillStyle="#e8eef7";tX.beginPath();tX.arc(x,bot-90,10,0,7);tX.fill();tX.fillStyle="#ff8a8a";tX.font="600 13px Sora,sans-serif";tX.fillText("snapped",x-22,bot-112)}}
+  const crown=30+Math.min(60,tow.h*.9),wilt=tow.pipes.every(p=>!p.ok);
+  tX.fillStyle=wilt?"#7a6a3a":"#2f8f4f";tX.beginPath();tX.ellipse(tx,top-6,70+crown*.4,crown,0,0,7);tX.fill();
+  tX.fillStyle="#8b97ab";tX.font="13px Inter,sans-serif";tX.fillText(tow.evK?({sun:"Sunbeam: more pull and growth",wind:"Wind gust: tension spike",dry:"Dry soil: pipes weaker"}[tow.ev]||""):"",10,22);
+  // tension gauge with the real reference points
+  const gx=330,gy=40,gh=H-150,max=sp.p88*1.25,Y=v=>gy+gh-(clamp(v,0,max)/max)*gh;
+  tX.strokeStyle="#31405a";tX.lineWidth=2;tX.strokeRect(gx,gy,26,gh);tX.fillStyle=T>sp.p50?"#ff5d5d":T>sp.p12?"#ffb547":"#5dffa8";tX.fillRect(gx+2,Y(T),22,gy+gh-Y(T));
+  tX.font="12px Inter,sans-serif";tX.fillStyle="#e8eef7";for(const [k,v] of [["P12",sp.p12],["P50",sp.p50],["P88",sp.p88]]){tX.strokeStyle="#8b97ab";tX.setLineDash([4,3]);tX.beginPath();tX.moveTo(gx-8,Y(v));tX.lineTo(gx+34,Y(v));tX.stroke();tX.setLineDash([]);tX.fillText(k,gx+34,Y(v)+4)}
+  tX.fillStyle="#8b97ab";tX.fillText("tension",gx-6,gy-10);tX.fillText("MPa",gx-2,gy+gh+16);
+  $("towH").textContent=tow.h.toFixed(0);$("towTime").textContent=Math.max(0,Math.ceil(tow.time));$("towTen").textContent=T.toFixed(1);
+  $("towRef").textContent=`${sp.n}: P12 ${sp.p12} MPa (first losses), P50 ${sp.p50} MPa (half the plumbing blocked), P88 ${sp.p88} MPa (severe). Now: ${plc(T,sp).toFixed(0)}% of the curve.`;
+}
+function towStep(dt){
+  if(!tow.run)return;const sp=towSp();tow.time-=dt;tow.evNext-=dt;
+  if(tow.evNext<=0){tow.evNext=20;const e=["sun","wind","dry"][Math.floor(tr()*3)];tow.ev=e;tow.evK=1;tow.evT=e==="wind"?4:8;tow.dry=e==="dry"}
+  if(tow.evK){tow.evT-=dt;if(tow.evT<=0){tow.evK=0;tow.ev="";tow.dry=false}}
+  const {T,evap}=towTension();tow.T=T;
+  for(const p of tow.pipes){
+    const thr=plcAt(p.q,sp)*(tow.dry?.9:1);
+    if(p.ok&&T>thr){p.ok=false;p.rest=0;SK.buzz&&SK.buzz(40)}
+    else if(!p.ok){if(evap<0.25&&!tow.dry)p.rest+=dt;else p.rest=Math.max(0,p.rest-dt);if(p.rest>=3){p.ok=true;p.rest=0}}   // refill: tension near zero, water nearby, a few seconds
+  }
+  const ok=tow.pipes.filter(p=>p.ok).length;
+  if(!tow.brake&&ok){tow.h+=(ok/3)*clamp(evap/2.2,0,1.4)*(tow.ev==="sun"?1.3:1)*dt*2.2}
+  if(!ok||tow.time<=0)towEnd(!ok);
+}
+function towEnd(wilted){tow.run=false;const h=Math.floor(tow.h),w=Math.round(h/6);V.water+=w;V.best.tower=Math.max(V.best.tower||0,h);WS.vault.save(V);
+  $("towVerd").className="verdict "+(wilted?"fail":"pass");
+  $("towVerd").innerHTML=`${wilted?"All three pipes snapped and the leaves wilted. ":"Time. "}Your tree reached ${h} m and you banked ${w} water.<br><b>Science check.</b> Real: cohesion and tension pull water up from the roots; drier air pulls harder; a bubble breaks the chain. Game: three pipes instead of thousands, you steer the humidity (a tree only steers its leaf pores), and refilling is quicker than in life.`;
+  paint();towDraw()}
+let towLast=0;function towLoop(now){tow.raf=0;const dt=Math.min(.05,(now-towLast)/1000||0);towLast=now;towStep(dt);towDraw();if(tow.run&&TAB==="tower")tow.raf=requestAnimationFrame(towLoop)}
+function towStart(){const dry0=EFF&&EFF.vascular.strainX;Object.assign(tow,{run:true,h:2,time:45,brake:false,ev:"",evK:0,evNext:20,dry:false,seed:5,hum:+$("towHum").value});
+  tow.pipes.forEach(p=>{p.ok=true;p.rest=0});$("towVerd").className="verdict";$("towVerd").textContent=dry0?"The roots are strained today, so the soil starts a little dry.":"Slide the air drier to pull harder. Watch the gauge against the dashed lines.";
+  if(dry0){tow.dry=true;tow.evK=1;tow.ev="dry";tow.evT=6}
+  if(!tow.raf)tow.raf=requestAnimationFrame(towLoop)}
+$("towHum").oninput=()=>{tow.hum=+$("towHum").value;$("towHumV").textContent=tow.hum+"%";if(!tow.run)towDraw()};
+$("towSp").onchange=()=>towDraw();
+$("towGo").onclick=()=>{towLast=performance.now();towStart()};
+for(const [ev,v] of [["pointerdown",true],["pointerup",false],["pointerleave",false],["pointercancel",false]])$("towBrake").addEventListener(ev,()=>{tow.brake=v});
+$("towBrake").addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){tow.brake=true}});$("towBrake").addEventListener("keyup",()=>{tow.brake=false});
+
 /* ---------------- start ---------------- */
 issInit();
 for(const k of ["bM","bD"])$(k).oninput();
 load(false).then(()=>{bridgeSrc();bridgeDraw();if(new URLSearchParams(location.search).get("tab"))tab(new URLSearchParams(location.search).get("tab"))});
 setInterval(()=>{if(document.hidden)return;window.__issNow=issNow();if(TAB==="iss")issDraw();else issText()},2000);
-window.__tree={WS,get ST(){return ST},get EFF(){return EFF},setMode,tab,bq,skiff,lan,skiffStart,skiffStep,skiffDraw,lanStart,lanStep,lanDraw,bridgeGo,issDraw,get V(){return V}};
+window.__tree={tow,towStart,towStep,towDraw,plc,plcAt,SPECIES,WS,get ST(){return ST},get EFF(){return EFF},setMode,tab,bq,skiff,lan,skiffStart,skiffStep,skiffDraw,lanStart,lanStep,lanDraw,bridgeGo,issDraw,get V(){return V}};
 </script></body></html>
