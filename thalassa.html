@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thalassa</title>
+<meta name="claude:search" content="Ocean explorer: sea temperature and surface currents, and follow a parcel of water as the model currents carry it across the sea.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: Neri, the oceanographer. PICTURE: sea colour is heat, a glowing bead of water rides the model currents and leaves a trail. */
+.hud{position:absolute;z-index:3;padding:12px 14px}
+.hud.l{left:10px;top:10px;max-width:min(380px,calc(100vw - 20px))}
+.hud.b{left:10px;bottom:10px;right:10px;max-width:640px}
+.hud h1{font:700 22px Sora;margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ctl button{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#0b1019;color:var(--ink);cursor:pointer}
+.skzoom{bottom:160px}
+@media(max-width:700px){.hud.l p{display:none}}
+</style></head><body>
+<div class="stagefill"><canvas id="cv" aria-label="Ocean map with a drifting parcel of water"></canvas>
+ <div class="hud card l"><h1>Thalassa</h1><p class="mut" style="margin:4px 0 0;font-size:14px">Tap any sea to release a parcel of water. It rides the model surface currents, with time sped up so about a week passes each second.</p>
+  <div class="ctl pe"><button type="button" id="gs">Gulf Stream</button><button type="button" id="ag">Agulhas</button><button type="button" id="kc">Kuroshio</button><button type="button" id="clr">Clear</button></div></div>
+ <div class="hud card b pe" id="info" aria-live="polite"></div></div>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("thalassa.html","#3fe0d0");
+const $=id=>document.getElementById(id),cv=$("cv"),ctx=cv.getContext("2d");
+const BOX=[-180,-66,180,80],BW=2000,BH=Math.round(1600*(BOX[3]-BOX[1])/(BOX[2]-BOX[0]));let W=0,H=0,DP=1,seaMask=null;const pr=SK.proj(BW,BH,BOX);
+const PZ=SK.panzoom(cv,BW,BH,()=>{},{max:24});SK.fit(cv,(w,h,d)=>{W=w;H=h;DP=d;PZ.resize(w,h)});
+{const c=document.createElement("canvas");c.width=BW;c.height=BH;const g=c.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,BW,BH);SK.drawLand(g,pr,"#fff");seaMask=g.getImageData(0,0,BW,BH).data}
+const isSea=(la,lo)=>{const [x,y]=pr(la,lo);if(x<0||y<0||x>=BW||y>=BH)return false;return seaMask[((y|0)*BW+(x|0))*4]<128};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ramp=(t,s)=>{t=clamp(t,0,1);const i=Math.min(s.length-2,t*(s.length-1)|0),f=t*(s.length-1)-i,a=s[i],b=s[i+1];return`rgb(${a[0]+(b[0]-a[0])*f|0},${a[1]+(b[1]-a[1])*f|0},${a[2]+(b[2]-a[2])*f|0})`};
+const COLD=[[40,70,200],[63,224,208],[217,255,176],[255,181,71],[255,79,139]];
+let M=[];function load(){M=(SK.data.gmarine||[]).filter(r=>r[5]!=null)}load();
+/* nearest model current by inverse distance, within about 16 degrees */
+function cur(la,lo){let u=0,v=0,w=0,t=0,tw=0;for(const r of M){const dl=(r[1]-lo+540)%360-180,d2=(r[0]-la)**2+(dl*Math.cos(la*SK.R))**2+.5;if(d2>260)continue;const k=1/d2,a=r[6]*SK.R;u+=Math.sin(a)*r[5]*k;v+=Math.cos(a)*r[5]*k;w+=k;if(r[4]!=null){t+=r[4]*k;tw+=k}}return w?{u:u/w,v:v/w,t:tw?t/tw:null}:null}
+let P=[],last=performance.now(),DAYS_PER_S=8;
+function drop(la,lo){if(!isSea(la,lo)){info("That is land. Parcels need sea.");return}P.push({la,lo,t:[[la,lo]],km:0,days:0,state:"drifting"});info()}
+function info(msg){const p=P.at(-1),D=SK.data,st=(D.stamps||{}).gmarine;
+ $("info").innerHTML=`<b style="font-family:Sora;font-size:17px">Follow the water</b> ${SK.cert("thought")} ${SK.src("sim")}<div style="margin:6px 0;font-size:14px">${msg?SK.esc(msg):p?`Parcel: ${Math.round(p.km).toLocaleString()} km in ${p.days.toFixed(1)} days (${p.state}). Surface speed here ${(p.sp||0).toFixed(2)} km/h.`:"Tap a sea to release a parcel."}</div>
+ <div style="font-size:13px" class="mut"><b>What we know:</b> surface water really does circulate in great gyres. <b>What we think:</b> this path, from model currents on a coarse grid. <b>What we are imagining:</b> the real parcel would also be pushed by wind, mixed in eddies and sink. Treat it as a story about direction and scale, not a forecast.</div>`+
+ SK.prov({source:"Open-Meteo marine (model)",observed:st?new Date(st*1000).toUTCString():"unknown",retrieved:D.made?new Date(D.made*1000).toUTCString():"unknown",res:"about 10 degree grid, "+M.length+" sea points",units:"km/h, °C",status:st?Math.round((Date.now()/1000-st)/60)+" minutes old":"unknown",method:"Inverse distance blend of model current vectors; the parcel stops at land or where there is no data.",conf:"Low to medium: eddies and wind drift are missing.",licence:"CC BY 4.0, non-commercial use"})}
+function step(dt){for(const p of P){if(p.state!=="drifting")continue;let left=dt*DAYS_PER_S;while(left>0&&p.state==="drifting"){const h=Math.min(left,.1),c=cur(p.la,p.lo);if(!c){p.state="left the data";break}const sp=Math.hypot(c.u,c.v);p.sp=sp;const km=sp*24*h;p.la+=c.v*24*h/111.2;p.lo+=c.u*24*h/(111.2*Math.cos(p.la*SK.R));p.lo=((p.lo+540)%360)-180;if(Math.abs(p.la)>66){p.state="reached the ice edge";break}if(!isSea(p.la,p.lo)){p.state="washed ashore";break}p.km+=km;p.days+=h;left-=h;p.t.push([p.la,p.lo]);if(p.t.length>1600)p.t.shift()}}}
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(W){step(dt);const k=PZ.k;ctx.setTransform(DP,0,0,DP,0,0);ctx.fillStyle="#08111f";ctx.fillRect(0,0,W,H);ctx.setTransform(DP*k,0,0,DP*k,DP*PZ.tx,DP*PZ.ty);
+ for(const r of (SK.data.gmarine||[])){if(r[4]==null)continue;const [x,y]=pr(r[0],r[1]),g=ctx.createRadialGradient(x,y,0,x,y,85);g.addColorStop(0,ramp((r[4]+2)/32,COLD));g.addColorStop(1,"rgba(0,0,0,0)");ctx.globalAlpha=.5;ctx.fillStyle=g;ctx.fillRect(x-85,y-85,170,170)}ctx.globalAlpha=1;
+ SK.drawLand(ctx,pr,"#16233a","#3d5580");
+ for(const p of P){ctx.strokeStyle="#DCE8F5";ctx.lineWidth=2/k;ctx.beginPath();p.t.forEach((q,i)=>{const [x,y]=pr(q[0],q[1]);const lx=i?pr(p.t[i-1][0],p.t[i-1][1])[0]:x;if(!i||Math.abs(x-lx)>BW/2)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();const [x,y]=pr(p.la,p.lo);ctx.fillStyle="#C6F27B";ctx.beginPath();ctx.arc(x,y,6/k*1.2,0,6.3);ctx.fill()}
+ if(P.length&&t%500<20)info()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+cv.addEventListener("click",e=>{if(PZ.moved)return;const rc=cv.getBoundingClientRect(),[bx,by]=PZ.toBase(e.clientX-rc.left,e.clientY-rc.top),[la,lo]=pr.inv(bx,by);drop(la,lo)});
+$("gs").onclick=()=>drop(27,-79);$("ag").onclick=()=>drop(-32,34);$("kc").onclick=()=>drop(28,134);$("clr").onclick=()=>{P=[];info()};
+info();SK.watchFeeds(load);
+</script></body></html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Discovery</title>
+<meta name="claude:search" content="One real event a day from live data, explained by a companion with what we know and don't, an experiment to try, plus Mímir's investigations and a timeline of Earth's big events.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: Mímir, Tock and friends, plain words, honest about doubt. PICTURE: one daily card, then investigation cards with a certainty chip on every claim. */
+main{max-width:980px;margin:0 auto;padding:16px max(2vw,12px) 60px;display:grid;gap:14px}
+h1{font:700 26px Sora;margin:6px 0 0}h2{font:700 19px Sora;margin:0 0 8px}
+.g{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.row{display:grid;gap:3px;font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+details.card summary{cursor:pointer;font:600 16px Sora;min-height:44px;display:flex;align-items:center;gap:8px}
+details p{margin:6px 0;font-size:14px}
+.tl{display:flex;gap:8px;flex-wrap:wrap}.tl a{padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);font-size:13px;min-width:130px;background:#0b1019}
+.tl b{display:block;color:var(--yg-solar);font-size:15px}
+.btn{min-height:44px;padding:0 16px;display:inline-flex;align-items:center;text-decoration:none}
+</style></head><body>
+<main>
+ <div><h1>Daily Discovery</h1><p class="mut" style="margin:4px 0 0">One real thing that happened on Earth or in space, why it matters, and what to try next.</p></div>
+ <section class="card" id="daily" aria-live="polite">Looking at today's data...</section>
+ <section><h2>Mímir's investigations</h2><p class="mut" style="margin:0 0 8px;font-size:14px">Big questions, split into what we know, what we think, what might be possible and what we are only imagining. Open one.</p><div class="g" id="inv" style="grid-template-columns:1fr"></div></section>
+ <section class="card"><h2>Time machine</h2><p class="mut" style="margin:0 0 8px;font-size:14px">Real events, each linked to the page that lets you explore it.</p><div class="tl" id="tl"></div></section>
+ <section class="card"><h2>Four kinds of sure</h2><p style="margin:0 0 6px;font-size:14px">Every claim here carries one of these:</p><div style="display:flex;gap:8px;flex-wrap:wrap" id="legend"></div></section>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("discover.html","#C6F27B");
+const $=id=>document.getElementById(id),E=SK.esc;
+$("legend").innerHTML=["known","thought","possible","imagined"].map(SK.cert).join("");
+/* Daily Discovery: pick the most notable real event in the data we hold */
+function pick(){const D=SK.data,now=Date.now(),kp=(D.space&&D.space.kp||[]).filter(r=>r[2]!=="p"),day=kp.filter(r=>now-Date.parse(r[0]+"Z")<864e5),kmax=day.length?Math.max(...day.map(r=>r[1])):0;
+ const Q=(D.quakes||[]).filter(q=>now-q[4]<2*864e5).sort((a,b)=>b[0]-a[0])[0];
+ if(kmax>=5)return{t:"storm",kp:kmax};if(Q)return{t:"quake",q:Q};const G=(D.gmarine||[]).filter(r=>r[2]!=null).sort((a,b)=>b[2]-a[2])[0];if(G)return{t:"wave",g:G};return null}
+function card(ev){const D=SK.data,st=(D.stamps||{});
+ if(!ev)return`<p>No fresh data to look at right now. Try again after the next hourly update.</p>`;
+ let who,emoji,what,why,know,unk,exp,link,src,stamp;
+ if(ev.t==="storm"){who="Tock the mechanic";emoji="⚙️";what=`Earth's magnetic field was disturbed in the last day, reaching Kp ${ev.kp.toFixed(1)} on a scale of 0 to 9.`;why="A gust of charged particles from the Sun pushed on Earth's magnetic shield. Strong ones paint aurora far from the poles and can disturb radio and satellites.";know="The Sun throws out particles, and Kp is measured by magnetometers around the world.";unk="Exactly how a storm will behave hours ahead is still hard. The key is the direction of the magnetic field in the arriving cloud, which satellites only see about an hour before.";exp="Open Aurora and compare the forecast oval with the Kp number. Does the oval reach your latitude?";link=["aurora.html","Open Aurora"];src="NOAA SWPC";stamp=st.space}
+ else if(ev.t==="quake"){const q=ev.q;who="Tock the mechanic";emoji="⚙️";what=`A magnitude ${q[0].toFixed(1)} earthquake, ${Math.round(q[3])} km deep, ${q[5]}.`;why="Each step of one magnitude releases about 32 times more energy. Shallow quakes shake the ground more than deep ones of the same size, because the energy has less rock to cross.";know="Rock stored strain along a fault, then slipped. Seismometers around the world pinpointed it within minutes.";unk="Nobody can say when the next one will happen. We can only estimate long-term odds for a region, not days or hours.";exp="Open Earth Alive, choose Quakes and tap this dot. Is it near the edge of a tectonic plate? Does its depth suggest a subduction zone?";link=["earth.html","Open Earth Alive"];src="USGS";stamp=st.quakes}
+ else{const g=ev.g;who="Neri the oceanographer";emoji="🌊";what=`The highest wave height in our model today is ${g[2].toFixed(1)} m, at about ${Math.abs(g[0]).toFixed(0)}°${g[0]>=0?"N":"S"}, ${Math.abs(g[1]).toFixed(0)}°${g[1]>=0?"E":"W"}.`;why="Waves are wind energy stored in the sea. Long, tall swell can cross an ocean and arrive days after the storm that made it has gone.";know="Wind blowing over a long stretch of water builds waves.";unk="Model wave heights are less certain near coasts and in the biggest storms.";exp="Open Earth Alive, choose Waves, then release a water parcel in Thalassa and see where the sea would carry it.";link=["thalassa.html","Open Thalassa"];src="Open-Meteo marine (model)";stamp=st.gmarine}
+ return`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font:700 19px Sora">Today: ${E(who)} ${emoji}</b> ${SK.src(ev.t==="wave"?"sim":"obs")}</div>
+ <div class="row"><b>What happened</b><span>${E(what)}</span></div>
+ <div class="row"><b>Why it matters</b><span>${E(why)}</span></div>
+ <div class="row"><b>What we know ${SK.cert("known")}</b><span>${E(know)}</span></div>
+ <div class="row"><b>What we do not know ${SK.cert("possible")}</b><span>${E(unk)}</span></div>
+ <div class="row"><b>Try this</b><span>${E(exp)}</span></div>
+ <a class="btn" href="${link[0]}" style="background:var(--yg-aurora);color:var(--yg-void);border-radius:10px;margin-top:6px;font-weight:600">${E(link[1])}</a>
+ <div class="mut" style="font-size:12px;margin-top:8px">Source: ${E(src)}. Observed or published ${stamp?E(SK.ago(stamp)):"at an unknown time"}.</div>`}
+function paint(){$("daily").innerHTML=card(pick())}paint();SK.watchFeeds(paint);
+const INV=[
+ {t:"Can life live without sunlight?",k:"Life at deep-sea hydrothermal vents runs on chemical energy, a process called chemosynthesis, first found near the Galápagos in 1977.",th:"Some microbes deep in rock also live on chemical energy from water reacting with rock, though many vent animals still use oxygen that sunlight made.",po:"Oceans under the ice of Europa and Enceladus might offer similar energy. Cassini found hydrogen in the plume of Enceladus, but no sign of life.",im:"Whole ecosystems on planets with no star at all.",ex:"Plate edges are where vents are. Open Earth Alive and look at where quakes line up under the ocean.",l:["earth.html","Earth Alive"]},
+ {t:"Was the asteroid belt an exploded planet?",k:"All the asteroids together hold only about 3 to 4 percent of the Moon's mass, far too little to be a planet.",th:"Jupiter's gravity kept stirring the region, so bodies smashed and ground down instead of joining into a planet. The idea of an exploded planet dates from 1802 and the evidence does not support it.",po:"Early movements of the giant planets may also have thinned the belt. Scientists still argue about the details.",im:"A lost world between Mars and Jupiter.",ex:"Planned: an N-body experiment where you change Jupiter's mass and watch whether a planet forms. Not built yet. For now, fly past the belt.",l:["flight.html","Fly the solar system"]},
+ {t:"What did Chicxulub do?",k:"About 66 million years ago a body roughly 10 km wide hit what is now Mexico, leaving a crater about 180 km across. A mass extinction followed.",th:"Dust, sulphur and heat changed the climate for years. About three quarters of species were lost. Exactly which effect killed most species is still debated.",po:"Life recovered and radiated, including mammals.",im:"The impact did not create life. It changed the conditions life had to survive.",ex:"Try the impact lab and see what a similar strike would do.",l:["ragnarok.html","Ragnarök lab"]},
+ {t:"What was before the Big Bang?",k:"The universe is about 13.8 billion years old and has been expanding ever since. The cosmic microwave background is the oldest light we can see.",th:"The first fraction of a second included a burst of rapid growth called inflation, which fits the data well but is not proven.",po:"Theories about what came before exist, but none can be tested yet.",im:"We cannot simulate before the Planck time, about 10 to the power minus 43 seconds, because the physics is not known. Any picture of it is imagination.",ex:"Watch Genesis, which stops honestly at the edge of what we know.",l:["genesis.html","Genesis"]},
+ {t:"Could a Carrington storm happen again?",k:"On 1 and 2 September 1859 a huge solar storm lit the sky with aurora far toward the equator and disrupted telegraph lines.",th:"Storms of this size happen on average every few centuries, though estimates vary a lot.",po:"A repeat today could damage parts of power grids and satellites. How much depends on the grid design and warning time, and the estimates are uncertain.",im:"A total blackout lasting years is much less likely than headlines suggest.",ex:"Compare today's Kp with the 1859 event on the Sun-to-Earth chain.",l:["links.html","Sun to Earth chain"]}];
+$("inv").innerHTML=INV.map((v,i)=>`<details class="card"${i===0?"":""}><summary>${E(v.t)}</summary><p>${SK.cert("known")} ${E(v.k)}</p><p>${SK.cert("thought")} ${E(v.th)}</p><p>${SK.cert("possible")} ${E(v.po)}</p><p>${SK.cert("imagined")} ${E(v.im)}</p><p><b>Next experiment:</b> ${E(v.ex)} <a href="${v.l[0]}">${E(v.l[1])}</a></p></details>`).join("");
+const TL=[["−252 Myr","End-Permian extinction","deeptime.html"],["−66 Myr","Chicxulub impact","ragnarok.html"],["1815","Tambora eruption","hazards.html"],["1859","Carrington storm","links.html"],["1883","Krakatoa eruption","hazards.html"],["1908","Tunguska air burst","ragnarok.html"],["1980","Mount St Helens","hazards.html"],["Now","Live Earth","earth.html"]];
+$("tl").innerHTML=TL.map(t=>`<a href="${t[2]}"><b>${E(t[0])}</b>${E(t[1])}</a>`).join("");
+</script></body></html>

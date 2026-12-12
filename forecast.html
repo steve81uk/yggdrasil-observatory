@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecast Lab</title>
+<meta name="claude:search" content="Compare three weather models side by side for your place, see how much they disagree, record a prediction, and later check which model was closer.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: Cirrus the meteorologist, careful about what is known. PICTURE: three forecast lines, a shaded spread, a score table that fills in over days. */
+main{max-width:980px;margin:0 auto;padding:16px max(2vw,12px) 60px;display:grid;gap:14px}
+h1{font:700 26px Sora;margin:6px 0 0}h2{font:700 18px Sora;margin:0 0 6px}
+canvas{width:100%;height:300px;display:block;border-radius:12px;background:#08111f}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.btn{min-height:44px;padding:0 16px}
+.key span{display:inline-block;margin-right:14px;font-size:13px}.key i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+</style></head><body>
+<main>
+ <div><h1>Forecast Lab</h1><p class="mut" style="margin:4px 0 0">Three weather models, one place. They start from the same real observations but disagree about the future, and that disagreement is information. <span id="where"></span></p></div>
+ <section class="card"><h2>Next 3 days: temperature <span id="tags"></span></h2><canvas id="cv" aria-label="Line chart comparing three weather model temperature forecasts"></canvas><div class="key" id="key"></div><p id="spread" style="margin:8px 0 0;font-size:14px"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="rec" type="button">Record these predictions for tomorrow</button><button class="btn" id="chk" type="button">Check my old predictions</button></div><p id="msg" class="mut" style="font-size:13px;margin:6px 0 0"></p><div id="prov"></div></section>
+ <section class="card"><h2>Scoreboard <span class="cert thought">◐ What we think</span></h2><div id="score" style="font-size:14px">No predictions checked yet. Record some today and come back tomorrow.</div>
+  <p class="mut" style="font-size:12px;margin:8px 0 0">Honest limits: the "observed" value is Open-Meteo's analysis for that hour, a model estimate of what really happened, not a thermometer. A few checks prove little; trust the table after a couple of weeks. A model being close once is not a reason to think it caused anything or will be right again.</p></section>
+ <section class="card"><h2>How to read this</h2><p style="margin:0;font-size:14px">When the lines sit close together, the atmosphere is easy to predict and the forecast is dependable. When they fan out, small errors at the start have grown, and the honest answer is a range. The shaded band is the gap between the highest and lowest model, and it is not a probability.</p></section>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("forecast.html","#FFB86B");
+const $=id=>document.getElementById(id),MS=[["ecmwf_ifs025","ECMWF IFS","#36D9C5"],["gfs_seamless","NOAA GFS","#FFB86B"],["icon_seamless","DWD ICON","#A58BFF"]],LOG="ygg-fclog";
+const L=SK.loc();$("where").textContent=`Showing ${L.name}. Your place goes to Open-Meteo to fetch this, and nowhere else.`;
+let DATA=null;
+const url=(extra)=>`https://api.open-meteo.com/v1/forecast?latitude=${L.lat.toFixed(2)}&longitude=${L.lon.toFixed(2)}&hourly=temperature_2m&timezone=UTC${extra}`;
+async function get(u){const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+async function load(){try{const j=await get(url("&models="+MS.map(m=>m[0]).join(",")+"&forecast_days=3"));DATA=j;draw();$("msg").textContent="Loaded "+new Date().toUTCString()+"."}catch(e){$("msg").textContent="Could not reach Open-Meteo just now ("+e.message+"). Your saved predictions are still below."}}
+function series(){const h=DATA.hourly,t=h.time;return MS.map(m=>({m,v:h["temperature_2m_"+m[0]]||[]}))}
+function draw(){const cv=$("cv"),dp=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=300;cv.width=w*dp;cv.height=h*dp;const c=cv.getContext("2d");c.setTransform(dp,0,0,dp,0,0);const S=series(),t=DATA.hourly.time,n=t.length;
+ const all=S.flatMap(s=>s.v).filter(x=>x!=null);if(!all.length)return;const lo=Math.floor(Math.min(...all))-1,hi=Math.ceil(Math.max(...all))+1,px=i=>40+i/(n-1)*(w-56),py=v=>h-26-(v-lo)/(hi-lo)*(h-44);
+ c.strokeStyle="#1c2433";c.fillStyle="#8b97ab";c.font="11px Inter";for(let v=lo;v<=hi;v+=Math.max(1,Math.round((hi-lo)/5))){c.beginPath();c.moveTo(40,py(v));c.lineTo(w-16,py(v));c.stroke();c.fillText(v+"°",8,py(v)+4)}
+ for(let i=0;i<n;i+=24){c.fillText(t[i].slice(5,10),px(i)-14,h-8);c.beginPath();c.moveTo(px(i),10);c.lineTo(px(i),h-26);c.stroke()}
+ c.beginPath();let first=true;for(let i=0;i<n;i++){const v=S.map(s=>s.v[i]).filter(x=>x!=null);if(!v.length)continue;const y=py(Math.max(...v));first?c.moveTo(px(i),y):c.lineTo(px(i),y);first=false}for(let i=n-1;i>=0;i--){const v=S.map(s=>s.v[i]).filter(x=>x!=null);if(!v.length)continue;c.lineTo(px(i),py(Math.min(...v)))}c.closePath();c.fillStyle="rgba(255,184,107,.14)";c.fill();
+ S.forEach((s,k)=>{c.strokeStyle=s.m[2];c.lineWidth=2;c.setLineDash(k===1?[6,4]:k===2?[2,3]:[]);c.beginPath();s.v.forEach((v,i)=>{if(v==null)return;i?c.lineTo(px(i),py(v)):c.moveTo(px(i),py(v))});c.stroke()});c.setLineDash([]);
+ const now=t.findIndex(x=>x>=new Date().toISOString().slice(0,13));if(now>0){c.strokeStyle="#DCE8F5";c.setLineDash([3,3]);c.beginPath();c.moveTo(px(now),10);c.lineTo(px(now),h-26);c.stroke();c.setLineDash([])}
+ $("key").innerHTML=S.map((s,k)=>`<span><i style="border-color:${s.m[2]};border-top-style:${k===1?"dashed":k===2?"dotted":"solid"}"></i>${s.m[1]}</span>`).join("")+`<span>${SK.src("fc")}</span>`;
+ const at=h=>{const i=Math.min(n-1,Math.max(0,now)+h);const v=S.map(s=>s.v[i]).filter(x=>x!=null);return v.length?Math.max(...v)-Math.min(...v):null},s24=at(24),s48=at(48),s72=at(70);
+ $("spread").innerHTML=s24==null?"":`Model disagreement: ${s24.toFixed(1)} °C at +24 h, ${s48.toFixed(1)} °C at +48 h, ${s72.toFixed(1)} °C at +72 h. ${s72>s24*1.5?"The gap grows with time, so confidence falls.":"The models stay close together."} `+SK.cert(s48<2?"thought":"possible");
+ $("prov").innerHTML=SK.prov({source:"Open-Meteo, models ECMWF IFS 0.25, NOAA GFS and DWD ICON",observed:"model runs, initialised from observations",retrieved:new Date().toUTCString(),res:"hourly, about 25 km grid cell",units:"°C at 2 m",status:"live fetch",method:"Direct model output for the grid cell nearest your place, no bias correction.",conf:"Falls with lead time; see the spread above.",licence:"CC BY 4.0, non-commercial use"})}
+const getLog=()=>{try{return JSON.parse(localStorage.getItem(LOG)||"[]")}catch(e){return[]}},setLog=a=>{try{localStorage.setItem(LOG,JSON.stringify(a.slice(-60)))}catch(e){}};
+$("rec").onclick=()=>{if(!DATA)return;const S=series(),t=DATA.hourly.time,tomorrow=new Date(Date.now()+864e5).toISOString().slice(0,13)+":00",i=t.indexOf(tomorrow);if(i<0){$("msg").textContent="Could not find tomorrow's hour in the data.";return}
+ const e={made:new Date().toISOString(),target:tomorrow,lat:+L.lat.toFixed(2),lon:+L.lon.toFixed(2),name:L.name,v:Object.fromEntries(S.map(s=>[s.m[0],s.v[i]])),obs:null};const g=getLog();g.push(e);setLog(g);$("msg").textContent=`Recorded for ${tomorrow} UTC. Check back after that hour.`;score()};
+$("chk").onclick=async()=>{const g=getLog(),due=g.filter(e=>e.obs==null&&new Date(e.target+"Z")<Date.now()-36e5);if(!due.length){$("msg").textContent="Nothing due yet. A recorded hour has to pass first.";return}
+ let done=0;for(const e of due){try{const j=await get(`https://api.open-meteo.com/v1/forecast?latitude=${e.lat}&longitude=${e.lon}&hourly=temperature_2m&timezone=UTC&past_days=7&forecast_days=1`);const i=j.hourly.time.indexOf(e.target);if(i>=0&&j.hourly.temperature_2m[i]!=null){e.obs=j.hourly.temperature_2m[i];done++}}catch(x){}}setLog(g);$("msg").textContent=done?`Checked ${done} prediction${done>1?"s":""}.`:"Could not check just now. Try again later.";score()};
+function score(){const g=getLog().filter(e=>e.obs!=null);if(!g.length)return;const rows=MS.map(m=>{const er=g.map(e=>e.v[m[0]]==null?null:Math.abs(e.v[m[0]]-e.obs)).filter(x=>x!=null);return[m[1],er.length,er.length?er.reduce((a,b)=>a+b,0)/er.length:null]}).sort((a,b)=>(a[2]??99)-(b[2]??99));
+ $("score").innerHTML=`<table><tr><th>Model</th><th>Checks</th><th>Average miss</th></tr>${rows.map(r=>`<tr><td>${SK.esc(r[0])}</td><td>${r[1]}</td><td>${r[2]==null?"n/a":r[2].toFixed(1)+" °C"}</td></tr>`).join("")}</table><div class="mut" style="font-size:13px;margin-top:6px">${g.length} prediction${g.length>1?"s":""} checked. ${g.length<14?"Too few to rank the models with confidence.":"Enough to see a pattern, though one season is still a short record."}</div>`}
+score();load();addEventListener("resize",()=>DATA&&draw());
+</script></body></html>

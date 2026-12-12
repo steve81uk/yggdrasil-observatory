@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earth Alive</title>
+<meta name="claude:search" content="A layer explorer for the living Earth: quakes, air temperature, wind, cloud, waves, sea temperature and currents, each with its source, observation time, freshness, resolution, units, method, confidence and licence.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: Cirrus and Neri, plain and curious. PICTURE: one map, one layer at a time, honest about how old and how sure each layer is.
+   COLOUR: Aurora teal for observed, solar amber for model output, shared tokens from core.css. */
+.hud{position:absolute;z-index:3;padding:12px 14px}
+.hud.l{left:10px;top:10px;max-width:min(360px,calc(100vw - 20px))}
+.hud.b{left:10px;bottom:10px;right:10px;max-width:640px}
+.hud h1{font:700 22px Sora;margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ctl button{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#0b1019;color:var(--ink);cursor:pointer}
+.ctl button.on{border-color:var(--yg-aurora);box-shadow:inset 0 0 0 1px var(--yg-aurora)}
+.skzoom{bottom:150px}
+@media(max-width:700px){.hud.l p{display:none}.hud.b{bottom:4px}}
+</style></head><body>
+<div class="stagefill"><canvas id="cv" aria-label="Map of the living Earth, one data layer at a time"></canvas>
+ <div class="hud card l"><h1>Earth Alive</h1><p class="mut" style="margin:4px 0 0;font-size:14px" id="sub"></p>
+  <div class="ctl pe" id="chips" role="group" aria-label="Data layers"></div>
+  <div class="ctl pe"><button type="button" id="explain">Explain this layer</button></div></div>
+ <div class="hud card b pe" id="info" aria-live="polite"></div></div>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("earth.html","#36D9C5");
+const $=id=>document.getElementById(id),cv=$("cv"),ctx=cv.getContext("2d");
+const BOX=[-180,-66,180,80],BW=2000,BH=Math.round(1600*(BOX[3]-BOX[1])/(BOX[2]-BOX[0]));let W=0,H=0,DP=1;const pr=SK.proj(BW,BH,BOX);
+let dirty=true;const PZ=SK.panzoom(cv,BW,BH,()=>{dirty=true},{max:24});SK.fit(cv,(w,h,d)=>{W=w;H=h;DP=d;PZ.resize(w,h);dirty=true});
+const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function ramp(t,s){t=clamp(t,0,1);const i=Math.min(s.length-2,t*(s.length-1)|0),f=t*(s.length-1)-i,a=s[i],b=s[i+1];return`rgb(${lerp(a[0],b[0],f)|0},${lerp(a[1],b[1],f)|0},${lerp(a[2],b[2],f)|0})`}
+const COLD=[[58,108,255],[63,224,208],[217,255,176],[255,181,71],[255,79,139]];
+/* Each layer says what it is, how sure we are, and where it came from. */
+const L=[
+ {id:"quakes",name:"Quakes",src:"obs",cert:"known",key:"quakes",rows:d=>d.quakes||[],unit:"magnitude",
+  res:"recent quakes from the USGS feed (about the last month), each at the point where it began",method:"Seismometer networks locate each quake; the USGS publishes the result.",conf:"High for position and magnitude, which can be revised for hours or days.",licence:"USGS, public domain",who:"Tock",
+  explain:"A quake is rock slipping along a fault. The dot is where it started, its size is the magnitude, and its colour is how deep it was. Most big ones sit on plate edges.",
+  read:r=>`Magnitude ${r[0].toFixed(1)}, ${Math.round(r[3])} km deep, ${r[5]}`,draw:(c,r,p)=>{const m=r[0];c.beginPath();c.arc(p[0],p[1],2+m*m*.35,0,6.3);c.fillStyle=ramp(r[3]/300,[[255,79,139],[255,181,71],[63,224,208]]);c.globalAlpha=.75;c.fill();c.globalAlpha=1}},
+ {id:"temp",name:"Air temperature",src:"fc",cert:"thought",key:"gweather",rows:d=>d.gweather||[],unit:"°C",
+  res:"about one point every 15 degrees; colours are smoothed between points",method:"Open-Meteo weather model output for each grid point (not a thermometer reading).",conf:"Medium. Model values for a grid square can differ from a town thermometer.",licence:"Open-Meteo, CC BY 4.0, non-commercial use",who:"Cirrus",
+  explain:"Warm air is where the Sun is strongest and the sea is warm. These are model values for each point, so treat them as a good picture and not a measurement.",
+  read:r=>`${r[2].toFixed(1)} °C, wind ${Math.round(r[3])} km/h, cloud ${Math.round(r[5])}%`,blob:r=>ramp((r[2]+30)/70,COLD)},
+ {id:"cloud",name:"Cloud",src:"fc",cert:"thought",key:"gweather",rows:d=>d.gweather||[],unit:"% cover",
+  res:"about one point every 15 degrees; smoothed",method:"Open-Meteo model cloud cover for each grid point.",conf:"Medium. Cloud is hard to model; it is right on average, less so at one place.",licence:"Open-Meteo, CC BY 4.0, non-commercial use",who:"Cirrus",
+  explain:"Cloud forms where moist air rises and cools. White means more cover. Bands near the equator and the storm tracks are real features.",
+  read:r=>`Cloud cover ${Math.round(r[5])}%, ${r[2].toFixed(1)} °C`,blob:r=>`rgba(220,232,245,${clamp(r[5]/100,.05,.9)})`},
+ {id:"wind",name:"Wind",src:"fc",cert:"thought",key:"gweather",rows:d=>d.gweather||[],unit:"km/h",
+  res:"about one arrow every 15 degrees",method:"Open-Meteo model wind at 10 m; the arrow points where the air is going.",conf:"Medium.",licence:"Open-Meteo, CC BY 4.0, non-commercial use",who:"Cirrus",
+  explain:"Wind is air moving from high pressure to low, bent by Earth's spin. Arrows point the way the air is going and longer means faster.",
+  read:r=>`Wind ${Math.round(r[3])} km/h from ${Math.round(r[4])} degrees`,arrow:r=>[(r[4]+180)*SK.R,r[3]/6]},
+ {id:"waves",name:"Waves",src:"sim",cert:"thought",key:"gmarine",rows:d=>(d.gmarine||[]).filter(r=>r[2]!=null),unit:"m",
+  res:"sea points only, roughly every 10 degrees",method:"Open-Meteo marine wave model (a simulation driven by wind).",conf:"Medium. Good for open ocean, weaker near coasts.",licence:"Open-Meteo, CC BY 4.0, non-commercial use",who:"Neri",
+  explain:"Waves are wind energy stored in the sea. Bigger and brighter means taller waves, and the storm tracks of the southern ocean always glow.",
+  read:r=>`Wave height ${r[2].toFixed(1)} m${r[4]!=null?", sea "+r[4].toFixed(1)+" °C":""}`,blob:r=>ramp(r[2]/8,[[20,40,90],[63,224,208],[217,255,176],[255,181,71]])},
+ {id:"sst",name:"Sea temperature",src:"sim",cert:"thought",key:"gmarine",rows:d=>(d.gmarine||[]).filter(r=>r[4]!=null),unit:"°C",
+  res:"sea points only, roughly every 10 degrees",method:"Open-Meteo marine model surface temperature.",conf:"Medium.",licence:"Open-Meteo, CC BY 4.0, non-commercial use",who:"Neri",
+  explain:"The sea stores about a thousand times more heat than the air. Warm water feeds hurricanes, and cold water upwells where wind pushes the surface away.",
+  read:r=>`Sea surface ${r[4].toFixed(1)} °C`,blob:r=>ramp((r[4]+2)/32,COLD)},
+ {id:"cur",name:"Currents",src:"sim",cert:"thought",key:"gmarine",rows:d=>(d.gmarine||[]).filter(r=>r[5]!=null),unit:"km/h",
+  res:"sea points only, roughly every 10 degrees",method:"Open-Meteo marine model surface current; arrows point where the water goes. Eddies are not resolved.",conf:"Low to medium. Real currents are narrower and twistier than this grid.",licence:"Open-Meteo, CC BY 4.0, non-commercial use",who:"Neri",
+  explain:"Currents carry warm water towards the poles and cold water back. The Gulf Stream is why north-west Europe is mild. Open Thalassa to follow one parcel of water.",
+  read:r=>`Current ${r[5].toFixed(2)} km/h towards ${Math.round(r[6])} degrees`,arrow:r=>[r[6]*SK.R,Math.min(30,r[5]*8)]}];
+let cur=L[0];const sel={r:null};
+function pos(l,r){return l.id==="quakes"?pr(r[1],r[2]):pr(r[0],r[1])}
+const chips=$("chips");L.forEach(l=>{const b=document.createElement("button");b.type="button";b.textContent=l.name;b.id="b-"+l.id;b.onclick=()=>{cur=l;sel.r=null;dirty=true;paint()};chips.appendChild(b)});
+function age(l){const t=(SK.data.stamps||{})[l.key];return t?(Date.now()/1000-t):null}
+function fresh(a){if(a==null)return["Unknown","warn"];const m=a/60;return m<180?[Math.round(m)+" minutes old, fresh","obs"]:m<1440?[Math.round(m/60)+" hours old, ageing","fc"]:["More than a day old, stale","warn"]}
+function paint(){chips.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.id==="b-"+cur.id));
+ const D=SK.data,rows=cur.rows(D),a=age(cur),f=fresh(a),stamp=(D.stamps||{})[cur.key];
+ $("sub").textContent=`${rows.length} points. ${cur.explain}`;
+ $("info").innerHTML=`<b style="font-family:Sora;font-size:17px">${SK.esc(cur.name)}</b> ${SK.cert(cur.cert)} ${SK.src(cur.src)}<div id="rd" style="margin:6px 0;font-size:14px">${sel.r?SK.esc(cur.read(sel.r)):"Tap the map to read a value."}</div>`+SK.prov({source:cur.licence.split(",")[0],observed:stamp?new Date(stamp*1000).toUTCString():"unknown",retrieved:D.made?new Date(D.made*1000).toUTCString():"unknown",res:cur.res,units:cur.unit,status:f[0],method:cur.method,conf:cur.conf,licence:cur.licence})}
+function draw(){if(!W)return;const k=PZ.k;ctx.setTransform(DP,0,0,DP,0,0);ctx.fillStyle="#08111f";ctx.fillRect(0,0,W,H);ctx.setTransform(DP*k,0,0,DP*k,DP*PZ.tx,DP*PZ.ty);ctx.lineWidth=1/k;
+ const rows=cur.rows(SK.data);
+ if(cur.blob){for(const r of rows){const p=pos(cur,r),g=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],70);const c=cur.blob(r);g.addColorStop(0,c);g.addColorStop(1,"rgba(0,0,0,0)");ctx.globalAlpha=.55;ctx.fillStyle=g;ctx.fillRect(p[0]-90,p[1]-90,180,180)}ctx.globalAlpha=1}
+ SK.drawLand(ctx,pr,cur.blob?"rgba(30,44,70,.55)":"#16233a","#3d5580");
+ for(const r of rows){const p=pos(cur,r);if(cur.draw)cur.draw(ctx,r,p);if(cur.arrow){const [d,len]=cur.arrow(r),s=Math.max(4,len)*1.2,dx=Math.sin(d)*s,dy=-Math.cos(d)*s;ctx.strokeStyle="#DCE8F5";ctx.lineWidth=1.4/k;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]+dx,p[1]+dy);ctx.lineTo(p[0]+dx*.7-dy*.25,p[1]+dy*.7+dx*.25);ctx.moveTo(p[0]+dx,p[1]+dy);ctx.lineTo(p[0]+dx*.7+dy*.25,p[1]+dy*.7-dx*.25);ctx.stroke()}}
+ if(sel.r){const p=pos(cur,sel.r);ctx.strokeStyle="#FFB86B";ctx.lineWidth=2/k;ctx.beginPath();ctx.arc(p[0],p[1],10/k*1.5,0,6.3);ctx.stroke()}}
+(function loop(){if(dirty){dirty=false;draw()}requestAnimationFrame(loop)})();
+cv.addEventListener("click",e=>{if(PZ.moved)return;const rc=cv.getBoundingClientRect(),[bx,by]=PZ.toBase(e.clientX-rc.left,e.clientY-rc.top);let best=null,bd=1e9;for(const r of cur.rows(SK.data)){const p=pos(cur,r),d=(p[0]-bx)**2+(p[1]-by)**2;if(d<bd){bd=d;best=r}}if(best&&bd<(90**2)){sel.r=best;paint();dirty=true}});
+$("explain").onclick=()=>SK.toast(`<b>${SK.esc(cur.who)} explains</b><br>${SK.esc(cur.explain)}<br><span class="mut" style="font-size:12px">${SK.esc(cur.method)}</span>`,10000);
+paint();SK.watchFeeds(()=>{paint();dirty=true});
+</script></body></html>

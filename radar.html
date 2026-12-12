@@ -42,7 +42,8 @@ let audio=null;$("snd").onclick=()=>{if(!audio){try{audio=new (window.AudioConte
 function beep(alt){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.type="sine";o.frequency.value=220+Math.min(45000,alt)/45000*880;g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.06,audio.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.18);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.2)}
 let F=[],T0=0;
 function load(){const f=SK.data.flights||{ac:[],t:0};T0=f.t*1000||Date.now();F=f.ac.map(a=>({cs:a[0],la:a[1],lo:a[2],alt:a[3],gs:a[4],tr:a[5],ty:a[6],reg:a[7],glow:0,hit:0}));
-  $("sub").textContent=F.length?`${F.length} real aircraft from ADS-B receivers, captured ${SK.ago(f.t)} and moved forward on their own heading and speed.`:"No aircraft data yet. Run collect.py to fetch some.";}
+  const dc=SK.data.loc,ul=SK.loc(),far=dc&&SK.dist(ul.lat,ul.lon,dc[0],dc[1])>300;
+  $("sub").textContent=(far?`Aircraft data is collected around ${dc[0].toFixed(1)}, ${dc[1].toFixed(1)}, so there may be none near ${ul.name}. Pick Greenwich to see them. `:"")+(F.length?`${F.length} real aircraft from ADS-B receivers, captured ${SK.ago(f.t)} and moved forward on their own heading and speed.`:"No aircraft data yet. Run collect.py to fetch some.");}
 load();SK.watchFeeds(load);
 const now=()=>Date.now();
 function where(a){const dt=(now()-T0)/36e5,km=a.gs*1.852*dt,br=a.tr*SK.R,L=SK.loc();const la=a.la+km*Math.cos(br)/111.2,lo=a.lo+km*Math.sin(br)/(111.2*Math.cos(a.la*SK.R));const d=SK.dist(L.lat,L.lon,la,lo),b=SK.bearing(L.lat,L.lon,la,lo);return{la,lo,d,b}}
