@@ -130,7 +130,8 @@ function compute(data,now,prev){
   const lastWind=cw.wind.length?cw.wind[cw.wind.length-1]:null;
   feeds.quakes={status:cq.quakes.length?stat(age("quakes")):"unavailable",ageH:age("quakes"),dropped:cq.dropped,source:"USGS"};
   feeds.wind={status:lastWind?stat(Math.max(age("space"),(now-lastWind.t)/36e5-0.5)):"unavailable",ageH:lastWind?(now-lastWind.t)/36e5:Infinity,dropped:cw.dropped,source:"NOAA SWPC"};
-  feeds.kp={status:kp.length?stat(age("space")):"unavailable",ageH:age("space"),source:"NOAA SWPC"};
+  const kpAge=Math.min(age("space"),age("kp"));
+  feeds.kp={status:kp.length?stat(kpAge):"unavailable",ageH:kpAge,source:"NOAA SWPC"};
   const omm=root.ORB?root.ORB.issOmm(data):null,tleAge=omm&&root.ORB?root.ORB.ageDays(omm,now):Infinity;
   feeds.iss={status:!omm?"unavailable":tleAge<=3?"ok":tleAge<=root.ORB.MAX_AGE_DAYS?"stale":"unavailable",ageH:tleAge*24,source:"CelesTrak"};
 
@@ -232,7 +233,7 @@ async function refresh(force){
   try{const k=await root.SK.live("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json",15000);
     if(Array.isArray(k)&&k.length>5){
       const rows=k.map(r=>Array.isArray(r)?[String(r[0]).replace(" ","T").slice(0,16),parseFloat(r[1]),"o"]:[String(r.time_tag).replace(" ","T").slice(0,16),parseFloat(r.Kp!=null?r.Kp:r.kp),"o"]).filter(r=>isFinite(r[1])&&/^\d{4}-/.test(r[0]));   // NOAA has served both a header-row table and an array of objects
-      if(rows.length>5){d.space=Object.assign({},d.space,{kp:(d.space&&d.space.kp||[]).filter(r=>r[0]<rows[0][0]).concat(rows)});notes.push("kp live")}else notes.push("kp snapshot")}}catch(e){notes.push("kp snapshot")}
+      if(rows.length>5){d.space=Object.assign({},d.space,{kp:(d.space&&d.space.kp||[]).filter(r=>r[0]<rows[0][0]).concat(rows)});notes.push("kp live");d.stamps=Object.assign({},d.stamps,{kp:Math.floor(Date.now()/1e3)})}else notes.push("kp snapshot")}}catch(e){notes.push("kp snapshot")}
   d.stamps=Object.assign({},d.stamps,{quakes:Math.floor(Date.now()/1e3)});
   root.SK.data=d;init(d,Date.now());state.live=notes;WS.state=state;return state;
 }

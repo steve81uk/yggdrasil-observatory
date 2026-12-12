@@ -138,3 +138,8 @@ Decisions, not built on purpose:
 - Honest models: the bridge is a qualitative resonance model (ground period grows with magnitude, depth only weakens shaking, a middle stiffness can be a resonance trap). The pasted claim that deep quakes need springs and shallow ones need pillars was wrong, so it was not used. The slip proxy is a game-balance rule, not geophysics. The tide is a semidiurnal teaching clock, not a harbour table. The magnetopause uses Chapman-Ferraro scaling. Station shadow is a cylinder (no penumbra).
 - Dead endpoints found: NOAA `products/solar-wind/plasma-2-hour.json` and `plasma-5-minute.json` return 404; the `json/rtsw/rtsw_wind_1m.json` feed that collect.py uses is alive.
 - Not yet: Tsunami Warning Chain, Day-Night Relay, Magnetic Shield, ISS Postbox, tree in the Midgard sky, friends' abilities that read the tubes.
+
+### 25b. Review follow-ups (12 Dec 2026, late)
+- Done: the xylem tube is now labelled "tension" (real xylem water is under tension, pulled by leaf evaporation; roots mostly absorb). The 85 and 78 lines are labelled as game balance. Each chamber has a model note (real, simplified, not claimed).
+- Rejected from the review: "shallow quakes need stiff pillars, deep ones need springs" (same wrong claim as before; surface waves come mainly from shallow quakes and depth mostly weakens shaking). The review's list of `plasma-2-hour` style SWPC files is stale: those return 404; the live feed is `json/rtsw/rtsw_wind_1m.json`.
+- Ideas kept for later: Transpiration Tower (leaves pull, humidity slider, tension crosses into cavitation), Cavitation Snap (bubble at 85, repair only below 78), Kp Aurora Compass (probability, never yes or no).

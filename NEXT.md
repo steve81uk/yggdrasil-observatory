@@ -32,3 +32,5 @@
 ## 12 Dec 2026, World Tree round
 - Done: tree.html, worldstate.js, orbit.js, quake filter and tsunami flag in collect.py. See docs/ROADMAP-2.md section 25.
 - Next: Tsunami Warning Chain from the tsunami flag, Day-Night Relay, Magnetic Shield, feed-driven Midgard sky, abilities that read the tubes. Needs one CI run before the tsunami flag shows in live data.
+
+- Remaining for the tree: Transpiration Tower, Cavitation Snap and Kp Aurora Compass mini-games; Tsunami Warning Chain; Day-Night Relay; Magnetic Shield; Midgard sky driven by the tubes; friend abilities that read the tubes; a real phone, pad and TV beta test; Android signing (you run docs/ANDROID-SIGNING.md).

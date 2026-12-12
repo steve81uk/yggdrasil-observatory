@@ -80,10 +80,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
   <section class="card" aria-labelledby="hTree">
    <h2 id="hTree">The tree right now</h2>
    <div class="tubes">
-    <div class="tube xy"><div class="glass" role="meter" id="mx" aria-label="Xylem pressure, from the roots" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="fx"></div><div class="tick" style="bottom:70%"><span>70</span></div><div class="tick" style="bottom:85%"><span>85</span></div></div><b>Xylem</b><div class="st" id="sx"></div></div>
+    <div class="tube xy"><div class="glass" role="meter" id="mx" aria-label="Xylem tension, from the roots" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="fx"></div><div class="tick" style="bottom:70%"><span>70</span></div><div class="tick" style="bottom:85%"><span>85</span></div></div><b>Xylem tension</b><div class="st" id="sx"></div></div>
     <div class="tube ph"><div class="glass" role="meter" id="mp" aria-label="Phloem load, from the canopy" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="fp"></div><div class="tick" style="bottom:70%"><span>70</span></div><div class="tick" style="bottom:85%"><span>85</span></div></div><b>Phloem</b><div class="st" id="sp"></div></div>
    </div>
-   <p class="note" style="margin:6px 0 0">Xylem pressure is the last 24 hours of quake energy, written as one equal magnitude (0 at M4, 50 at M6, 100 at M8). Phloem load mixes solar wind speed, Kp and a southward magnetic field. Both are game scales built from real measurements. A tube above 85 fails and recovers only below 78.</p>
+   <p class="note" style="margin:6px 0 0">Xylem tension is the last 24 hours of quake energy, written as one equal magnitude (0 at M4, 50 at M6, 100 at M8). Phloem load mixes solar wind speed, Kp and a southward magnetic field. Both are game scales built from real measurements. The 85 and 78 lines are our own game balance, not a botanical constant: real trees differ by species, soil and vessel size. Real xylem is water under tension, pulled up by evaporation from the leaves; roots mostly take water in. Linking quakes to the root tube is a game choice, not botany.</p>
   </section>
   <section class="card zones" aria-label="Roots, trunk and canopy">
    <div class="zone"><b>Canopy · solar wind</b><div class="big" id="zc">…</div><div class="note" id="zc2"></div></div>
@@ -94,7 +94,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
 
  <section class="card" aria-labelledby="hG" style="position:relative">
   <h2 id="hG">The last 24 hours</h2>
-  <svg id="graph" viewBox="0 0 640 250" role="img" aria-label="Xylem pressure and phloem load over the last 24 hours" style="width:100%;height:auto;touch-action:none"></svg>
+  <svg id="graph" viewBox="0 0 640 250" role="img" aria-label="Xylem tension and phloem load over the last 24 hours" style="width:100%;height:auto;touch-action:none"></svg>
   <div class="tip" id="gtip" hidden></div>
   <details><summary class="note" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Show as a table</summary><div style="max-height:220px;overflow:auto"><table id="gtab"></table></div></details>
  </section>
@@ -123,7 +123,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <div class="row"><label>Pillars <input type="range" id="bs" min="0" max="100" value="50" aria-label="Stiffness: pillars to springs"> Springs</label><button class="btn go" id="bgo">Shake it</button></div>
    <div class="verdict" id="bv" aria-live="polite">Pick a setting and shake.</div>
    <canvas class="stage" id="bcurve" width="1000" height="220" aria-label="Damage for every setting from pillars to springs"></canvas>
-   <p class="note">The curve is damage for every setting, for this quake. Under the dashed line the bridge survives. Notice that the middle can be a trap: it is the setting that matches the shaking. This is a teaching model: ground period grows with magnitude, depth weakens the shaking, and the numbers are scaled for play. (Surface waves come mostly from shallow quakes, not deep ones.)</p>
+   <p class="note">The curve is damage for every setting, for this quake. Under the dashed line the bridge survives. Notice that the middle can be a trap: it is the setting that matches the shaking. This is a teaching model: ground period grows with magnitude, depth weakens the shaking, and the numbers are scaled for play. (Surface waves come mostly from shallow quakes, not deep ones.)</p><p class="note"><b>Model note.</b> Real in the game: today's magnitude and depth, and that shaking near a structure's own rhythm does the most harm. Simplified: soil, construction and the full spread of shaking frequencies. Not claimed: that any real bridge behaves like this one. A deep M6 and a shallow M6 feel very different, which is why depth is shown separately.</p>
   </div>
 
   <div class="panel" id="p-skiff" role="tabpanel" aria-labelledby="tb-skiff" hidden>
@@ -131,7 +131,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <p class="note">The wind speed you see above sets how fast the sparks fall. Tap a lane to move. Catch sparks, dodge flares. Too much pressure blows the fuse.</p>
    <div class="row"><b>Spark <span id="ksc">0</span></b><span class="note">Time <span id="kt">45</span> s</span><span class="note">Pressure <span id="kp">0</span></span><button class="btn" id="ksail">Solar sail</button><button class="btn go" id="kgo">Launch</button></div>
    <div style="max-width:420px;margin:0 auto"><canvas class="stage" id="kcv" width="420" height="560" aria-label="Skiff game: tap a lane to move"></canvas></div>
-   <div class="verdict" id="kv" aria-live="polite"></div>
+   <div class="verdict" id="kv" aria-live="polite"></div><p class="note"><b>Model note.</b> Real: wind speed, Kp and the field direction set the pace. Simplified: the plasma hits as momentum, not as weather-style air pressure, and the sail here is a toy. Game rules: the fuse at 85, the sail lock and the station relay bonus.</p>
   </div>
 
   <div class="panel" id="p-lantern" role="tabpanel" aria-labelledby="tb-lantern" hidden>
@@ -139,7 +139,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <p class="note">Solar wind particles hit Earth's magnetic bubble. Turn the bubble so its gate faces the stream and the particles slide to the poles and light the lanterns. A southward magnetic field opens the gate wider.</p>
    <div class="row"><b>Lit <span id="lsc">0</span></b><span class="note">Time <span id="lt">40</span> s</span><label>Turn <input type="range" id="ltilt" min="-40" max="40" value="0" aria-label="Turn the magnetic gate"></label><button class="btn go" id="lgo">Start</button></div>
    <canvas class="stage" id="lcv" width="1000" height="520" aria-label="Aurora lantern game: turn the gate to funnel particles to the poles"></canvas>
-   <div class="verdict" id="lv" aria-live="polite"></div>
+   <div class="verdict" id="lv" aria-live="polite"></div><p class="note"><b>Model note.</b> Real: the bubble edge from wind speed and density, and a southward field opening the gate. Simplified: particles follow neat paths to the poles. Kp says how far toward the equator aurora might reach, not whether you will see it: that also needs dark, clear sky, so treat it as a forecast. The shadow glow bonus is a game rule.</p>
   </div>
 
   <div class="panel" id="p-iss" role="tabpanel" aria-labelledby="tb-iss" hidden>
@@ -213,7 +213,7 @@ function paint(){
   for(const [k,v,st] of [["x",vs.xylem,vs.cavitation?["bad","Cavitation: the roots are over-pressured. Solar sail is locked."]:vs.strainX?["warn","Strain: pressure is high."]:["","Flowing"]],["p",vs.phloem,vs.pooling?["bad","Pooling: the canopy is overloaded. Station relay bonus is off."]:vs.strainP?["warn","Strain: load is high."]:["","Flowing"]]]){
     $("f"+k).style.height=v+"%";$("f"+k).classList.toggle("bad",st[0]==="bad");
     const s=$("s"+k);s.className="st "+st[0];s.textContent=v+" · "+st[1];
-    const m=$("m"+(k==="x"?"x":"p"));m.setAttribute("aria-valuenow",v);m.setAttribute("aria-valuetext",(k==="x"?"Xylem pressure ":"Phloem load ")+v+" of 100, "+st[1]);}
+    const m=$("m"+(k==="x"?"x":"p"));m.setAttribute("aria-valuenow",v);m.setAttribute("aria-valuetext",(k==="x"?"Xylem tension ":"Phloem load ")+v+" of 100, "+st[1]);}
   const c=EFF.canopy,r=EFF.roots,lc=SK.loc();
   $("zc").textContent=c.v?Math.round(c.v)+" km/s":"no reading";
   $("zc2").textContent=[c.n!=null?"density "+c.n.toFixed(1)+"/cm³":"",c.kp!=null?"Kp "+c.kp.toFixed(1):"",c.bz!=null?"Bz "+c.bz.toFixed(1)+" nT"+(c.bz<-5?" (southward)":""):"",c.v&&c.n?"bubble edge ≈ "+magnetopause(c).toFixed(1)+" Earth radii":""].filter(Boolean).join(" · ");
@@ -243,14 +243,14 @@ function graph(){
    +[70,85].map(v=>`<line x1="${L}" x2="${L+w}" y1="${Y(v)}" y2="${Y(v)}" stroke="#8b97ab" stroke-dasharray="4 4"/><text x="${L+w+4}" y="${Y(v)+4}" fill="#8b97ab" font-size="15">${v===70?"strain 70":"fails 85"}</text>`).join("")
    +[0,6,12,18,24].map(hh=>{const t=t1-(24-hh)*36e5;return `<text x="${X(t)}" y="${H-8}" fill="#8b97ab" font-size="15" text-anchor="middle">${hh===24?"now":fmtT(t)}</text>`}).join("")
    +`<path d="${line("x")}" fill="none" stroke="#4a96e0" stroke-width="2"/><path d="${line("p")}" fill="none" stroke="#d98a1f" stroke-width="2" stroke-dasharray="7 3"/>`
-   +`<text x="${L+w+6}" y="${Y(last.x)-(last.x>=last.p?6:-12)}" fill="#e8eef7" font-size="15"><tspan fill="#4a96e0">●</tspan> Xylem</text><text x="${L+w+6}" y="${Y(last.p)-(last.p>last.x?6:-12)}" fill="#e8eef7" font-size="15"><tspan fill="#d98a1f">●</tspan> Phloem</text>`
+   +`<text x="${L+w+6}" y="${Y(last.x)-(last.x>=last.p?6:-12)}" fill="#e8eef7" font-size="15"><tspan fill="#4a96e0">●</tspan> Xylem tension</text><text x="${L+w+6}" y="${Y(last.p)-(last.p>last.x?6:-12)}" fill="#e8eef7" font-size="15"><tspan fill="#d98a1f">●</tspan> Phloem</text>`
    +`<line id="gx" y1="${T}" y2="${T+h}" stroke="#e8eef7" stroke-opacity=".5" visibility="hidden"/>`;
-  $("gtab").innerHTML="<tr><th>Time</th><th>Xylem</th><th>Phloem</th><th>Wind km/s</th></tr>"+S.filter((s,i)=>i%6===0).map(s=>`<tr><td>${fmtT(s.t)}</td><td>${s.x}</td><td>${s.p}</td><td>${Math.round(s.v)}</td></tr>`).join("");
+  $("gtab").innerHTML="<tr><th>Time</th><th>Xylem tension</th><th>Phloem</th><th>Wind km/s</th></tr>"+S.filter((s,i)=>i%6===0).map(s=>`<tr><td>${fmtT(s.t)}</td><td>${s.x}</td><td>${s.p}</td><td>${Math.round(s.v)}</td></tr>`).join("");
   const tip=$("gtip");
   const mv=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;if(px<L||px>L+w){lv();return}
     const t=t0+(px-L)/w*(t1-t0);let b=S[0];for(const s of S)if(Math.abs(s.t-t)<Math.abs(b.t-t))b=s;
     const gx=$("gx");gx.setAttribute("x1",X(b.t));gx.setAttribute("x2",X(b.t));gx.setAttribute("visibility","visible");
-    tip.hidden=false;tip.innerHTML=`${fmtT(b.t)}<br>Xylem ${b.x} · Phloem ${b.p}<br>Wind ${Math.round(b.v)} km/s`;
+    tip.hidden=false;tip.innerHTML=`${fmtT(b.t)}<br>Tension ${b.x} · Phloem ${b.p}<br>Wind ${Math.round(b.v)} km/s`;
     const pr=svg.parentElement.getBoundingClientRect();tip.style.left=clamp(e.clientX-pr.left+10,0,pr.width-150)+"px";tip.style.top=(r.top-pr.top+8)+"px"};
   const lv=()=>{tip.hidden=true;const g=$("gx");if(g)g.setAttribute("visibility","hidden")};
   svg.onpointermove=mv;svg.onpointerdown=mv;svg.onpointerleave=lv;
