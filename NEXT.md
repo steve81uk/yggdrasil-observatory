@@ -34,3 +34,7 @@
 - Next: Tsunami Warning Chain from the tsunami flag, Day-Night Relay, Magnetic Shield, feed-driven Midgard sky, abilities that read the tubes. Needs one CI run before the tsunami flag shows in live data.
 
 - Remaining for the tree: Transpiration Tower, Cavitation Snap and Kp Aurora Compass mini-games; Tsunami Warning Chain; Day-Night Relay; Magnetic Shield; Midgard sky driven by the tubes; friend abilities that read the tubes; a real phone, pad and TV beta test; Android signing (you run docs/ANDROID-SIGNING.md).
+
+## 12 Dec 2026, night: three more chambers
+- Done: Aurora Compass, Tsunami Warning Chain, Day-Night Relay, Midgard tube tag. See docs/ROADMAP-2.md section 25d.
+- Next: feed-driven Midgard sky, abilities that read the tubes, Atlas links from the tree, real-device beta test (phone, pad, TV) and Android signing (these need you).

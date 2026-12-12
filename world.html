@@ -75,7 +75,7 @@ body.clean .hud,body.clean .lbl,body.clean .skbar{visibility:hidden}
 <script src="vendor/three/three.min.js"></script>
 <script src="vendor/three/examples/CopyShader.js"></script><script src="vendor/three/examples/LuminosityHighPassShader.js"></script><script src="vendor/three/examples/EffectComposer.js"></script><script src="vendor/three/examples/RenderPass.js"></script><script src="vendor/three/examples/ShaderPass.js"></script><script src="vendor/three/examples/UnrealBloomPass.js"></script>
 <script src="vendor/satellite.min.js"></script>
-<script src="data/feeds.js"></script><script src="data/edda.js"></script><script src="data/sky.js"></script><script src="data/astronomy.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script src="data/feeds.js"></script><script src="data/edda.js"></script><script src="data/sky.js"></script><script src="data/astronomy.js"></script><script src="core.js"></script><script src="sci.js"></script><script src="orbit.js"></script><script src="worldstate.js"></script>
 <script>
 SK.nav("world.html","#5dffa8");
 const $=id=>document.getElementById(id),esc=SK.esc,D=SK.data,ED=window.SKOLL_EDDA.lines,V3=THREE.Vector3;
@@ -198,6 +198,8 @@ SITE.push(["tree.html","The World Tree","tree",8,4,"quakes, tides, station, sun"
 Object.assign(DESC,{"tree.html":"One tree built from today's open data. Roots are quakes and tides, the trunk is the Space Station, the canopy is the solar wind. Play the quake bridge, the solar skiff and the aurora lanterns."});Object.assign(KIND,{"tree.html":"Play"});
 Object.assign(DESC,{"menagerie.html":"Turn the fourteen friends around in 3D. See each face and full body, watch them walk, hop, sleep and cheer, dress them up and take a photo."});Object.assign(KIND,{"menagerie.html":"3D animals"});
 for(const s of SITE){const up=ll2v(spl(s[3]),s[4]*SPR);SITES.push({up,h:s[0],n:s[1],type:s[2],tag:s[5]})}
+/* the World Tree landmark shows the tree's two tubes from the same open-data snapshot the tree page uses; nothing is sent anywhere */
+try{const v=WS.init(SK.data).vascular,T=SITES.find(x=>x.h==="tree.html");if(T)T.tag=`xylem ${Math.round(v.xylem)}, phloem ${Math.round(v.phloem)}${v.cavitation?", cavitation":v.pooling?", pooling":""}`}catch(e){}
 {const hub=SITES[0].up.clone();for(const s of SITES.slice(1)){const n=hub.clone().cross(s.up);if(n.length()<1e-6)continue;n.normalize();ROADS.push({a:hub.clone(),b:s.up.clone(),n})}}
 // re-shape planet now that sites are known (flatten pads)
 {const ca=pg.attributes.color;for(let i=0;i<pos.count;i++){tmp.fromBufferAttribute(pos,i).normalize();const h=hgt(tmp);tmp.multiplyScalar(h);pos.setXYZ(i,tmp.x,tmp.y,tmp.z);const e=h-R,rdv=roadD(tmp.clone().normalize());const c=rdv<.014?[.78,.66,.46]:e<.12?[.93,.86,.64]:e<1.1?[.42,.72,.36]:e<1.6?[.3,.58,.3]:[.62,.6,.58];ca.setXYZ(i,c[0],c[1],c[2])}ca.needsUpdate=true}pos.needsUpdate=true;pg.computeVertexNormals();

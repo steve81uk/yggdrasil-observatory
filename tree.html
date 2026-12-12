@@ -111,6 +111,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <button role="tab" aria-selected="false" data-tab="lantern" id="tb-lantern">Aurora Lanterns</button>
    <button role="tab" aria-selected="false" data-tab="tower" id="tb-tower">Transpiration Tower</button>
    <button role="tab" aria-selected="false" data-tab="compass" id="tb-compass">Aurora Compass</button>
+   <button role="tab" aria-selected="false" data-tab="tsunami" id="tb-tsunami">Tsunami Chain</button>
+   <button role="tab" aria-selected="false" data-tab="relay" id="tb-relay">Day-Night Relay</button>
    <button role="tab" aria-selected="false" data-tab="iss" id="tb-iss">Space Station</button>
    <button role="tab" aria-selected="false" data-tab="tide" id="tb-tide">Tide Gate</button>
   </div>
@@ -163,6 +165,27 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <div class="row"><button class="btn" id="cpReset">Clear markers</button><b>Markers <span id="cpN">0</span> of 3</b></div>
    <div class="verdict" id="cpV" aria-live="polite">Tap the map to place a marker.</div>
    <p class="note"><b>Model note.</b> Real: NOAA's forecast grid and the Sun's height at each place. Simplified: dark means the Sun is more than 12 degrees below the horizon, twilight counts for less, and cloud, the Moon and city lights are not included. Kp is a planetary index updated every three hours; it says how far toward the equator aurora might reach, not whether you will see it. Scores are chances, never yes or no.</p>
+  </div>
+
+  <div class="panel" id="p-tsunami" role="tabpanel" aria-labelledby="tb-tsunami" hidden>
+   <h3>Tsunami Warning Chain: ring the bells in time</h3>
+   <p class="note">A big undersea quake sends a wave across the ocean. Open water carries it at jet speed. Tap a town, or its button, to ring its bell. Each ring takes the relay a while, and only one bell can ring at a time, so you cannot save everyone. Choose who to ring and in what order. The quake is a what-if, or today's biggest quake if there is one.</p>
+   <div class="row"><label>Quake <select id="tsuSrc"><option value="today">Today's biggest quake</option><option value="chile">What-if: M8.5 off Chile</option><option value="japan">What-if: M8.5 off Japan</option><option value="alaska">What-if: M8.5 off Alaska</option></select></label><button class="btn" id="tsuGo">Start the wave</button><b id="tsuT">Wave clock 0 h</b></div>
+   <p class="note" id="tsuFlag"></p>
+   <canvas class="stage" id="tsuCv" width="1000" height="440" aria-label="World map with an expanding tsunami wave and ten coastal towns"></canvas>
+   <div class="chips" id="tsuList" role="group" aria-label="Towns to warn"></div>
+   <div class="verdict" id="tsuVerd" aria-live="polite">Press Start the wave. One second of play is 40 minutes of wave time.</div>
+   <p class="note"><b>Model note.</b> Real: a tsunami in deep water travels at the square root of gravity times depth, about 700 km/h in 4 km of ocean, and distance is measured along the great circle. Simplified: one fixed depth, straight lines even through land (real waves bend, slow in shallow seas and are blocked by coasts), no wave height, and a flat 3 hour relay delay per town, a game rule that stands for one team confirming and alerting one coast at a time. Times are teaching numbers, never a forecast. A town closer than 3 hours gets no time for a bell here. In real life the shaking itself is the warning: go uphill at once. A USGS tsunami flag only marks a large oceanic quake and is not a warning. Real warnings come from national warning centres.</p>
+  </div>
+
+  <div class="panel" id="p-relay" role="tabpanel" aria-labelledby="tb-relay" hidden>
+   <h3>Day-Night Relay: save sunlight for the dark</h3>
+   <p class="note">The Space Station circles the Earth about every 92 minutes and spends up to roughly 35 minutes of each lap in the Earth's shadow, less when the orbit is tilted toward the Sun. Its batteries charge in sunlight and carry it through the dark. Slide the science load: more experiments earn more, but run the battery flat in the shadow and the station drops into safe mode.</p>
+   <div class="chips"><span class="chip" id="rlNow"></span><span class="chip" id="rlSrc"></span></div>
+   <canvas class="stage" id="rlCv" width="1000" height="380" aria-label="One orbit: sunlit and shadow stretches above the battery level"></canvas>
+   <div class="row"><label>Science load <input type="range" id="rlLoad" min="0" max="100" value="40" aria-label="Science load"> <b id="rlLoadV">40%</b></label><button class="btn" id="rlGo">Start the orbit</button><b id="rlStat"></b></div>
+   <div class="verdict" id="rlVerd" aria-live="polite">Press Start the orbit. The orbit shown is the station's real light and shadow schedule for the next lap.</div>
+   <p class="note"><b>Model note.</b> Real: the light and shadow stretches come from the station's latest public orbit data and the Earth's shadow, treated as a simple cylinder. Simplified: the charge and drain rates are made-up percent-per-minute numbers, not the station's real power budget, and the solar array angle, the real battery management and the half-light edge of the shadow are reduced to one number. One second of play is about two and a third minutes.</p>
   </div>
 
   <div class="panel" id="p-iss" role="tabpanel" aria-labelledby="tb-iss" hidden>
@@ -282,10 +305,10 @@ function graph(){
 /* ---------------- tabs ---------------- */
 let TAB="bridge";
 function tab(n){TAB=n;for(const b of document.querySelectorAll(".tabs button"))b.setAttribute("aria-selected",b.dataset.tab===n);for(const p of document.querySelectorAll(".panel"))p.hidden=p.id!=="p-"+n;
-  if(n!=="skiff")skiff.run=false;if(n!=="lantern")lan.run=false;if(n!=="tower")tow.run=false;drawAll()}
+  if(n!=="skiff")skiff.run=false;if(n!=="lantern")lan.run=false;if(n!=="tower")tow.run=false;if(n!=="tsunami")tsu.run=false;if(n!=="relay")rl.run=false;drawAll()}
 document.querySelector(".tabs").addEventListener("click",e=>{if(e.target.dataset.tab)tab(e.target.dataset.tab)});
 document.querySelector(".tabs").addEventListener("keydown",e=>{const bs=[...document.querySelectorAll(".tabs button")],i=bs.indexOf(document.activeElement);if(i<0||!/Arrow(Left|Right)/.test(e.key))return;const n=bs[(i+(e.key==="ArrowRight"?1:bs.length-1))%bs.length];n.focus();tab(n.dataset.tab)});
-function drawAll(){if(!EFF)return;({bridge:bridgeDraw,skiff:skiffDraw,lantern:lanDraw,tower:towDraw,compass:cpDraw,iss:issDraw,tide:tideDraw})[TAB]()}
+function drawAll(){if(!EFF)return;({bridge:bridgeDraw,skiff:skiffDraw,lantern:lanDraw,tower:towDraw,compass:cpDraw,tsunami:tsuDraw,relay:rlDraw,iss:issDraw,tide:tideDraw})[TAB]()}
 for(const b of document.querySelectorAll("[data-reh]"))b.onclick=()=>setMode(b.dataset.reh);
 $("live").onclick=()=>setMode("live");$("archive").onclick=()=>{if(SOIL&&SOIL.quake)setMode("archive");else SK.toast("The soil has no quake saved yet. Come back tomorrow.")};
 $("refresh").onclick=()=>{$("refresh").disabled=true;load(true).finally(()=>{$("refresh").disabled=false})};
@@ -588,10 +611,110 @@ cpCv.addEventListener("pointerdown",e=>{
   $("cpV").style.whiteSpace="pre-line";$("cpV").textContent=msg;cpDraw()});
 $("cpReset").onclick=()=>{cp.marks=[];$("cpN").textContent=0;$("cpV").textContent="Tap the map to place a marker.";cpDraw()};
 
+/* ================= TSUNAMI CHAIN ================= */
+const TOWNS=[["Honolulu",21.31,-157.86],["Hilo",19.72,-155.08],["Tokyo",35.68,139.69],["Sydney",-33.87,151.21],["Lima",-12.05,-77.04],["Valparaiso",-33.05,-71.62],["Anchorage",61.22,-149.9],["Wellington",-41.29,174.78],["Jakarta",-6.2,106.85],["Manila",14.6,120.98]];
+const TSU_C=Math.sqrt(9.81*4000)*3.6, TSU_SCALE=40, TSU_RING=180;   // km/h in 4 km of water; wave minutes per play second; relay minutes per ring
+const tsu={run:false,t:0,src:null,towns:[],busy:0,raf:0,done:false,score:0};
+const tsuCv=$("tsuCv"),sX=tsuCv.getContext("2d");
+const gcKm=(a,b,c,d)=>{const r=Math.PI/180,p=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(p)))};
+const fmtMin=m=>m<90?Math.round(m)+" min":(m/60).toFixed(1)+" h";
+function tsuSource(){
+  const v=$("tsuSrc").value,b=EFF&&EFF.roots&&EFF.roots.big;
+  if(v==="today"&&b)return {lat:b.lat,lon:b.lon,m:b.m,flag:!!b.tsunami,label:"today's M"+b.m.toFixed(1)+", "+b.place,real:true};
+  const W={chile:[-33,-72,"off Chile"],japan:[38,143,"off Japan"],alaska:[54,-160,"off Alaska"],today:[-33,-72,"off Chile"]}[v];
+  return {lat:W[0],lon:W[1],m:8.5,flag:false,label:"what-if M8.5 "+W[2],real:false}}
+function tsuBuild(){
+  const s=tsu.src=tsuSource();
+  tsu.towns=TOWNS.map(([n,la,lo])=>{const d=gcKm(s.lat,s.lon,la,lo),eta=d/TSU_C*60;return {n,la,lo,d,eta,st:eta<TSU_RING?"short":"wait",lead:0,done:0}});
+  $("tsuFlag").textContent=s.real?(s.flag?"Source: "+s.label+". USGS flags it as a large oceanic event. That flag is not a tsunami warning, and this game never says a wave is coming.":"Source: "+s.label+". USGS does not flag it as a large oceanic event."):"Source: "+s.label+". Invented for practice. Nothing here is a real event.";
+  tsuList()}
+function tsuList(){
+  const L=$("tsuList");L.textContent="";
+  tsu.towns.slice().sort((a,b)=>a.eta-b.eta).forEach(t=>{const b=document.createElement("button");b.className="btn";b.type="button";const i=tsu.towns.indexOf(t);b.dataset.i=i;
+    b.textContent=`${t.n} ${fmtMin(t.eta)}`+(t.st==="short"?" (too close)":t.st==="warned"?" ✓":t.st==="late"?" ✗":t.st==="ringing"?" …":"");b.disabled=t.st!=="wait"||!tsu.run;b.onclick=()=>tsuRing(i);L.appendChild(b)})}
+function tsuRing(i){
+  const t=tsu.towns[i];if(!tsu.run||!t||t.st!=="wait")return false;
+  if(tsu.busy>0){SK.toast("The relay is still ringing the last bell.");return false}
+  t.st="ringing";t.done=tsu.t+TSU_RING;tsu.busy=TSU_RING;SK.sfx&&SK.sfx("chime");tsuList();return true}
+function tsuStart(){
+  tsuBuild();Object.assign(tsu,{run:true,t:0,busy:0,done:false,score:0});$("tsuVerd").className="verdict";$("tsuVerd").textContent="The wave is spreading. Ring the closest threatened town first.";tsuList();
+  if(!tsu.raf)tsu.raf=requestAnimationFrame(tsuLoop)}
+function tsuStep(dt){
+  if(!tsu.run)return;tsu.t+=dt*TSU_SCALE;tsu.busy=Math.max(0,tsu.busy-dt*TSU_SCALE);let ch=false;
+  for(const t of tsu.towns){
+    if(t.st==="ringing"&&t.done<=t.eta&&tsu.t>=t.done){t.st="warned";t.lead=(t.eta-t.done)/60;tsu.score+=10+Math.round(Math.min(10,t.lead));ch=true}
+    else if((t.st==="wait"||t.st==="ringing")&&tsu.t>=t.eta){t.st="late";ch=true}}
+  if(ch)tsuList();
+  if(tsu.towns.every(t=>t.st!=="wait"&&t.st!=="ringing")){
+    tsu.run=false;tsu.done=true;const w=tsu.towns.filter(t=>t.st==="warned").length,sh=tsu.towns.filter(t=>t.st==="short").length,lt=tsu.towns.filter(t=>t.st==="late").length;
+    const g=Math.round(tsu.score/10);V.spark+=g;V.best.tsunami=Math.max(V.best.tsunami||0,tsu.score);WS.vault.save(V);paint();tsuList();
+    $("tsuVerd").className="verdict";$("tsuVerd").textContent=`Warned ${w} of ${tsu.towns.length} towns in time. ${lt} were late${sh?`, and ${sh} sat too close for any bell: for them the shaking is the warning, so go uphill at once`:""}. Score ${tsu.score}. Banked ${g} spark.`}}
+function tsuLoop(now){tsu.raf=0;const dt=Math.min(.05,(now-(tsuLoop.l||now))/1000);tsuLoop.l=now;tsuStep(dt);tsuDraw();if(tsu.run&&TAB==="tsunami")tsu.raf=requestAnimationFrame(tsuLoop)}
+function tsuFront(pr,s,dKm){
+  const r=Math.PI/180,f=s.lat*r,l=s.lon*r,dl=dKm/6371;let px=null;sX.beginPath();
+  for(let b=0;b<=360;b+=3){const th=b*r,la=Math.asin(Math.sin(f)*Math.cos(dl)+Math.cos(f)*Math.sin(dl)*Math.cos(th));let lo=(l+Math.atan2(Math.sin(th)*Math.sin(dl)*Math.cos(f),Math.cos(dl)-Math.sin(f)*Math.sin(la)))/r;lo=((lo+540)%360)-180;
+    const [x,y]=pr(la/r,lo);if(px===null||Math.abs(x-px)>pr.k*90)sX.moveTo(x,y);else sX.lineTo(x,y);px=x}
+  sX.stroke()}
+function tsuDraw(){
+  const W=tsuCv.width,H=tsuCv.height,pr=SK.proj(W,H,[-180,-75,180,85]);if(!tsu.src)tsuBuild();const s=tsu.src;
+  sX.clearRect(0,0,W,H);sX.fillStyle="#04070d";sX.fillRect(0,0,W,H);SK.drawLand(sX,pr,"#223f63","#4a7ab0");
+  const d=TSU_C*tsu.t/60;
+  if(d>0){for(let k=0;k<3;k++){const dd=d-k*350;if(dd<=0)continue;sX.strokeStyle=`rgba(108,184,255,${.9-k*.3})`;sX.lineWidth=4-k;tsuFront(pr,s,Math.min(dd,19900))}}
+  const [ex,ey]=pr(s.lat,s.lon);sX.fillStyle="#ffb547";sX.beginPath();sX.arc(ex,ey,9,0,7);sX.fill();
+  sX.font="600 20px Sora,sans-serif";
+  for(const t of tsu.towns){const [x,y]=pr(t.la,t.lo);sX.fillStyle=t.st==="warned"?"#5dffa8":t.st==="late"||t.st==="short"?"#ff6b6b":t.st==="ringing"?"#ffb547":"#ffffff";sX.beginPath();sX.arc(x,y,8,0,7);sX.fill();
+    if(t.st==="ringing"){sX.strokeStyle="#ffb547";sX.lineWidth=2;sX.beginPath();sX.arc(x,y,14+3*Math.sin(tsu.t/6),0,7);sX.stroke()}
+    sX.fillStyle="#e8eefb";sX.fillText(t.n,x+12,y+(t.n==="Hilo"?24:-10))}
+  $("tsuT").textContent="Wave clock "+(tsu.t/60).toFixed(1)+" h"}
+tsuCv.addEventListener("pointerdown",e=>{
+  if(!tsu.run)return;const r=tsuCv.getBoundingClientRect(),W=tsuCv.width,H=tsuCv.height,pr=SK.proj(W,H,[-180,-75,180,85]);
+  const px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H;let bi=-1,bd=60*60;
+  tsu.towns.forEach((t,i)=>{const [x,y]=pr(t.la,t.lo),d=(x-px)**2+(y-py)**2;if(d<bd){bd=d;bi=i}});if(bi>=0)tsuRing(bi)});
+$("tsuGo").onclick=()=>{tsuLoop.l=performance.now();tsuStart()};
+$("tsuSrc").onchange=()=>{if(!tsu.run){tsu.t=0;tsuBuild();tsuDraw()}};
+
+/* ================= DAY-NIGHT RELAY ================= */
+const RL_MIN=93, RL_SCALE=RL_MIN/40, RL_SUN=3.2, RL_BASE=.5, RL_LOAD=3.4;   // orbit minutes; minutes per play second; % per minute
+const rl={run:false,t:0,batt:80,score:0,safe:false,sched:[],hist:[],raf:0,real:false,low:80,lowAt:0,safeMin:0,done:false,why:""};
+const rlCv=$("rlCv"),rX=rlCv.getContext("2d");
+function rlSchedule(){
+  let rec=null,why="";const omm=ORB.issOmm(SK.data);
+  if(!omm)why="no orbit data";else{const age=ORB.ageDays(omm);if(!(age<=ORB.MAX_AGE_DAYS))why="orbit data is "+(isFinite(age)?Math.round(age)+" days old":"undated");else rec=ORB.recOf(omm)}
+  if(rec){const tr=ORB.track(rec,new Date(),RL_MIN,60);if(tr.length>RL_MIN)return {real:true,why:"",sched:tr.map(p=>p[2]==="sunlit"?1:p[2]==="edge"?.5:0)}}
+  return {real:false,why:why||"orbit could not be read",sched:Array.from({length:RL_MIN+1},(_,i)=>i<56?1:0)}}   // fallback: a typical 56 sunlit, 37 dark
+const rlLit=m=>rl.sched[Math.min(rl.sched.length-1,Math.max(0,Math.floor(m)))]||0;
+function rlInit(){const r=rlSchedule();rl.sched=r.sched;rl.real=r.real;rl.why=r.why;const dark=rl.sched.filter(x=>x===0).length;
+  $("rlSrc").textContent=r.real?"Real schedule, "+dark+" of "+RL_MIN+" min in shadow":"Typical lap ("+r.why+"), "+dark+" of "+RL_MIN+" min in shadow";
+  $("rlNow").textContent=rl.sched[0]===1?"Sunlit now":rl.sched[0]===0?"In shadow now":"Shadow edge now"}
+function rlStart(){rlInit();Object.assign(rl,{run:true,t:0,batt:80,score:0,safe:false,hist:[],low:80,lowAt:0,safeMin:0,done:false,load:+$("rlLoad").value/100});$("rlVerd").className="verdict";$("rlVerd").textContent="The lap has begun. Charge up before the dark, spend in the light.";if(!rl.raf)rl.raf=requestAnimationFrame(rlLoop)}
+function rlStep(dt){
+  if(!rl.run)return;let m=dt*RL_SCALE;const L=+$("rlLoad").value/100;
+  rl.load=L;const eff=rl.safe?0:L;
+  rl.batt=clamp(rl.batt+m*(RL_SUN*rlLit(rl.t)-RL_BASE-RL_LOAD*eff),0,100);
+  if(!rl.safe&&rl.batt<=10){rl.safe=true}else if(rl.safe&&rl.batt>=25){rl.safe=false}
+  if(rl.safe)rl.safeMin+=m;else rl.score+=eff*m;
+  if(rl.batt<rl.low){rl.low=rl.batt;rl.lowAt=rl.t}
+  rl.t+=m;rl.hist.push([rl.t,rl.batt,rl.safe]);
+  if(rl.t>=RL_MIN){rl.run=false;rl.done=true;const pts=Math.round(rl.score),g=Math.round(pts/10);V.spark+=g;V.best.relay=Math.max(V.best.relay||0,pts);WS.vault.save(V);paint();
+    $("rlVerd").textContent=`Lap complete. Science ${pts}. Battery low point ${Math.round(rl.low)}% at minute ${Math.round(rl.lowAt)}. ${rl.safeMin>0?"Safe mode for "+Math.round(rl.safeMin)+" min, when no science ran.":"The station never needed safe mode."} Banked ${g} spark.`}}
+function rlLoop(now){rl.raf=0;const dt=Math.min(.05,(now-(rlLoop.l||now))/1000);rlLoop.l=now;rlStep(dt);rlDraw();if(rl.run&&TAB==="relay")rl.raf=requestAnimationFrame(rlLoop)}
+function rlDraw(){
+  if(!rl.sched.length)rlInit();const W=rlCv.width,H=rlCv.height,px=m=>40+m/RL_MIN*(W-60),by=y=>110+(100-y)/100*210;
+  rX.clearRect(0,0,W,H);rX.fillStyle="#04070d";rX.fillRect(0,0,W,H);
+  for(let m=0;m<RL_MIN;m++){const l=rl.sched[m];rX.fillStyle=l===1?"#ffb54766":l===.5?"#ffb54733":"#1a2438";rX.fillRect(px(m),30,px(m+1)-px(m)+1,56)}
+  rX.fillStyle="#e8eefb";rX.font="600 22px Sora,sans-serif";rX.fillText("Sunlit (amber) and shadow (dark)",40,22);
+  rX.strokeStyle="#ffffff22";rX.lineWidth=1;for(const y of [10,50,100]){rX.beginPath();rX.moveTo(40,by(y));rX.lineTo(W-20,by(y));rX.stroke();rX.fillStyle="#9fb0cc";rX.font="18px Sora,sans-serif";rX.fillText(y+"%",2,by(y)+6)}
+  rX.strokeStyle="#ff6b6b";rX.setLineDash([6,6]);rX.beginPath();rX.moveTo(40,by(10));rX.lineTo(W-20,by(10));rX.stroke();rX.setLineDash([]);
+  rX.lineWidth=4;let lx=null;for(const h of rl.hist){const x=px(h[0]),y=by(h[1]);rX.strokeStyle=h[2]?"#ff6b6b":"#5dffa8";if(lx){rX.beginPath();rX.moveTo(lx[0],lx[1]);rX.lineTo(x,y);rX.stroke()}lx=[x,y]}
+  const cx=px(Math.min(rl.t,RL_MIN));rX.strokeStyle="#fff";rX.lineWidth=2;rX.beginPath();rX.moveTo(cx,26);rX.lineTo(cx,by(0));rX.stroke();
+  $("rlStat").textContent=(rl.run||rl.done)?`Battery ${Math.round(rl.batt)}%${rl.safe?" SAFE MODE":""}  Science ${Math.round(rl.score)}`:"Ready"}
+$("rlLoad").oninput=()=>{$("rlLoadV").textContent=$("rlLoad").value+"%"};
+$("rlGo").onclick=()=>{rlLoop.l=performance.now();rlStart()};
+
 /* ---------------- start ---------------- */
 issInit();
 for(const k of ["bM","bD"])$(k).oninput();
 load(false).then(()=>{bridgeSrc();bridgeDraw();if(new URLSearchParams(location.search).get("tab"))tab(new URLSearchParams(location.search).get("tab"))});
 setInterval(()=>{if(document.hidden)return;window.__issNow=issNow();if(TAB==="iss")issDraw();else issText()},2000);
-window.__tree={cp,cpDraw,cpVal,cpDark,cpGrid,tow,towStart,towStep,towDraw,plc,plcAt,SPECIES,WS,get ST(){return ST},get EFF(){return EFF},setMode,tab,bq,skiff,lan,skiffStart,skiffStep,skiffDraw,lanStart,lanStep,lanDraw,bridgeGo,issDraw,get V(){return V}};
+window.__tree={rl,rlStart,rlStep,rlDraw,rlInit,tsu,tsuStart,tsuStep,tsuDraw,tsuRing,tsuBuild,TOWNS,TSU_C,gcKm,cp,cpDraw,cpVal,cpDark,cpGrid,tow,towStart,towStep,towDraw,plc,plcAt,SPECIES,WS,get ST(){return ST},get EFF(){return EFF},setMode,tab,bq,skiff,lan,skiffStart,skiffStep,skiffDraw,lanStart,lanStep,lanDraw,bridgeGo,issDraw,get V(){return V}};
 </script></body></html>
