@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmos Library</title>
+<meta name="claude:search" content="Eleven short chapters that mix old myths from Norse, Japanese, Chinese and other traditions with real science and today's open data. Read, have it read aloud, switch to the short version for children, or use easy-reading spacing.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a patient narrator under a night sky, wonder first, numbers second.
+   PICTURE: a reading desk. A chapter list, then one chapter at a time with a small box of live numbers beside the story. */
+main{max-width:760px;margin:0 auto;padding:14px max(2vw,12px) 80px;display:grid;gap:12px}
+h1{font:700 28px Sora;margin:6px 0 0}h2{font:700 24px Sora;margin:0 0 6px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar .btn,.nav .btn{min-height:44px;padding:0 14px;font-size:14px}
+.chs{display:grid;gap:8px}
+.chs button{all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
+.chs button:focus-visible{outline:2px solid var(--acc)}
+.chs b{font:700 16px Sora;display:block}.chs span.t{font-size:13px;color:var(--mut)}
+.chs .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font:600 14px "JetBrains Mono"}
+.chs .done .n{background:#5dffa8;color:#06130d;border-color:#5dffa8}
+#story{font-size:calc(17px * var(--fs,1));line-height:1.7}
+#story p{margin:0 0 1em}
+body.easy #story{font-family:Verdana,Arial,sans-serif;letter-spacing:.04em;word-spacing:.12em;line-height:2}
+.live{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:14px 0;background:rgba(93,255,168,.06);font-size:14px}
+.live b{font-family:"JetBrains Mono";font-weight:500}
+.live .row{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.kid{border-left:3px solid #ffd35c;padding-left:12px}
+</style></head><body>
+<main>
+ <div><h1>Cosmos Library</h1><p class="mut" style="margin:4px 0 0">Old stories and new science, told together. Each chapter has a box of live numbers from today's open data.</p></div>
+ <section class="card"><div class="bar">
+  <button class="btn" id="kid" aria-pressed="false">Short version</button>
+  <button class="btn" id="easy" aria-pressed="false">Easy reading</button>
+  <button class="btn" id="sm" aria-label="Smaller text">A-</button><button class="btn" id="lg" aria-label="Larger text">A+</button>
+  <span class="mut" id="prog" style="margin-left:auto;font-size:13px"></span></div></section>
+ <section id="list" class="chs" aria-label="Chapters"></section>
+ <article id="read" class="card" style="display:none" aria-live="polite"></article>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script><script src="creatures.js"></script>
+<script>
+SK.nav("reader.html","#ffd35c");
+const $=i=>document.getElementById(i),E=SK.esc,D=SK.data||{};
+const LS=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?f:v}catch(e){return f}},SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const S=Object.assign({kid:false,easy:false,fs:1},LS("ygg-reader",{}));let READ=new Set(LS("ygg-read",[]));
+/* ---------- live numbers, always from the feeds in this build ---------- */
+const f1=(v,d=1)=>Number.isFinite(+v)?(+v).toFixed(d):"n/a";
+function live(){const L={};
+ const kp=((D.space&&D.space.kp)||[]).filter(r=>r[2]!=="p");L.kp=kp.length?+kp[kp.length-1][1]:null;
+ L.kpword=L.kp==null?"not available":L.kp<4?"quiet":L.kp<5?"unsettled":"a geomagnetic storm";
+ const sn=(D.sky&&D.sky.now)||{};L.cloud=sn.cloud_cover;L.wind=sn.wind_speed_10m;
+ const Q=D.quakes||[];L.quakes=Q.length;L.qmax=Q.length?Math.max(...Q.map(q=>q[0])):null;
+ const EV=D.eonet||[];L.eonet=EV.length;L.volc=EV.filter(r=>/volcan/i.test(r[0])).length;
+ const GM=(D.gmarine||[]).filter(r=>r[2]>0);L.wave=GM.length?GM.reduce((a,r)=>a+r[2],0)/GM.length:null;
+ const sst=(D.gmarine||[]).map(r=>+r[4]).filter(Number.isFinite);L.sst=sst.length?sst.reduce((a,b)=>a+b,0)/sst.length:null;
+ const cy=D.cycle||[];L.ssn=cy.length?cy[cy.length-1][1]:null;const f=D.f107||[];L.f107=f.length?f[f.length-1][1]:null;
+ const sa=D.sats||{};L.sats=["stations","visual","gps-ops","weather","starlink"].reduce((a,k)=>a+((sa[k]||[]).length),0);
+ const now=Date.now(),N=(D.neo||[]).filter(r=>Date.parse(r[1].replace(/-/g," ")+" UTC")>=now-864e5).sort((a,b)=>Date.parse(a[1].replace(/-/g," ")+" UTC")-Date.parse(b[1].replace(/-/g," ")+" UTC"))[0];
+ L.neo=N?N[0]:null;L.neodist=N?(+N[2]*149597870.7/384400):null;L.neodate=N?N[1].slice(0,11):null;
+ const ph=(((now-Date.UTC(2000,0,6,18,14))/864e5/29.530588)%1+1)%1;L.moon=Math.round((1-Math.cos(2*Math.PI*ph))/2*100);
+ L.year=new Date().getFullYear();const c=window.YGG_CREATURES;L.animal=c?c.etoFor(L.year).name:"Horse";
+ L.calsec=5000/13.8e9*31557600;
+ return L}
+const L=live();
+const T=(s)=>s.replace(/\{\{(\w+)\}\}/g,(m,k)=>{const v=L[k];if(v==null)return "(no data)";return typeof v==="number"?(k==="sats"||k==="quakes"||k==="eonet"||k==="volc"||k==="year"||k==="moon"||k==="ssn"||k==="f107"?Math.round(v):f1(v)):v});
+/* ---------- chapters: myth first, then the measurement ---------- */
+const CH=[
+{id:"dot",t:"A Pale Blue Dot, and a Tree",sub:"Voyager, Yggdrasil and everyone we know",go:["planet.html","See the Earth today"],
+ a:["In February 1990 the spacecraft Voyager 1 turned its camera back toward home from about six billion kilometres away. Earth was a pale speck, smaller than a single pixel, caught in a stripe of scattered sunlight. Everyone who has ever lived was on that speck. Carl Sagan had asked for the picture, and he wrote about it afterwards with a mix of humility and tenderness that is hard to improve on.","The Norse pictured the whole cosmos as a tree, Yggdrasil, with nine worlds in its branches and a spring at each root. Midgard, the middle world, was ours. The poets got the scale wrong and the structure right: the Sun, the sea, the rock and the air are tied to one another by things you can measure. Here the lists of tracked satellites alone hold {{sats}} objects, a swarm of human-made lights all looking back at the dot."],
+ k:["A spaceship called Voyager 1 once looked back at Earth from very, very far away. We were smaller than one dot. The Vikings pictured the world as a giant tree. In this game you can walk all the way around the tree."],
+ data:[["Tracked satellites in the lists","{{sats}}"]]},
+{id:"calendar",t:"The Cosmic Calendar",sub:"All of time squeezed into one year",go:["deeptime.html","Walk the Fossil Cliffs"],
+ a:["Squeeze the 13.8 billion years since the Big Bang into a single calendar year. The Sun and Earth do not appear until early September. Life begins within weeks of that. The dinosaurs arrive in the last days of December and are gone by the thirtieth. Humans appear in the final quarter of an hour of the thirty-first.","Everything we call history, from the first writing to this sentence, lasts about {{calsec}} seconds on that calendar, roughly the time it takes to read this paragraph aloud. Every myth in this library, every king and every war, fits inside it. That is not a reason to feel small. It is a reason to notice how much a short moment can hold."],
+ k:["Imagine the whole story of the universe as one year. People only show up at the very end of December 31st. All of history is a few seconds. Short, but full of stories."],
+ data:[["All written history on the calendar","{{calsec}} s"]]},
+{id:"dragon",t:"The Dragon at the Top of the Sky",sub:"Thuban, serpents and the solar wind",go:["aurora.html","Visit the Aurora Observatory"],
+ a:["Look north on a clear night and find the constellation Draco, the Dragon, coiled between the two Bears. About 4,700 years ago its star Thuban was the pole star, the still point the sky turned around, while the pyramids of Egypt were going up. It is not the pole star now because Earth's axis wobbles like a slowing top, one full wobble in about 26,000 years.","The Chinese dragon rides the rain. The Norse serpent Níðhöggr gnaws at the roots of the world tree. Many peoples put a coiled serpent at the centre of the turning sky, as if they all felt that something old was holding it together. What really reaches us from above is the solar wind. Right now the planetary Kp index is {{kp}} on a scale of 0 to 9, which is {{kpword}}."],
+ k:["Find the constellation Draco, the Dragon. Long ago its star Thuban pointed the way north. Earth wobbles, so the pole star slowly changes. The sky's weather score (Kp) is {{kp}} out of 9, which is {{kpword}}."],
+ data:[["Kp index now","{{kp}}"],["That means","{{kpword}}"]],friend:"dragon"},
+{id:"hare",t:"The Hare in the Moon",sub:"Rabbits, mochi and a drifting Moon",go:["sky.html","Go stargazing"],
+ a:["Where some people see a face in the Moon, others see a hare. Japanese and Chinese tales have it pounding the elixir of life, or rice cakes, in a mortar. In Mesoamerica too there was a rabbit in the Moon. An Indian tale says a hare offered its own body to feed a hungry stranger and was drawn on the Moon as a reward.","The dark patches are the maria, ancient lava plains three to four billion years old. And the Moon is leaving us, drifting away about 3.8 centimetres a year, roughly as fast as your fingernails grow, slowing our days by a sliver as it goes. Tonight it is about {{moon}} percent lit."],
+ k:["Many people see a rabbit on the Moon, not a face. In Japan the rabbit makes mochi rice cakes. The Moon moves away from Earth about as fast as your fingernails grow. Tonight it is about {{moon}} percent lit."],
+ data:[["Moon lit tonight (about)","{{moon}}%"]],friend:"rabbit"},
+{id:"race",t:"Twelve Animals and a Race",sub:"The eto, the Jade Emperor and Jupiter",go:["creatures.html","Meet the year animals"],
+ a:["The story says the Jade Emperor invited the animals to race across a river, and the first twelve to arrive would name the years. The Rat hopped on the Ox's back and leapt ahead at the end. The Cat missed out, and people say that is why cats and rats are not friends. Japan took the twelve, the eto, from China.","There may be a second story under the first. Jupiter takes 11.86 years to go round the Sun, almost exactly twelve, and ancient Chinese astronomers watched it to keep their calendar. Twelve animals could be what a counting planet looks like once people turn it into friends. This year, {{year}}, is the year of the {{animal}}."],
+ k:["The Jade Emperor held a race. The first twelve animals each got a year. The Rat rode on the Ox and jumped ahead! Jupiter takes almost twelve years to go round the Sun, which may be where the idea began. This year, {{year}}, is the {{animal}}."],
+ data:[["This year","{{year}}"],["Animal","{{animal}}"]],friend:"rat"},
+{id:"wolf",t:"Wolves That Chase the Sun",sub:"Sköll, eclipses and sunspots",go:["links.html","Follow the Sun to the sky"],
+ a:["In Norse tales the wolf Sköll chases the Sun across the sky and his brother Hati chases the Moon. In China a dragon swallows the Sun. People beat drums to scare the beast away, and every time it worked, because eclipses end.","The truth is stranger. By a coincidence of distance the Sun is about 400 times wider than the Moon and about 400 times farther away, so they look the same size and the Moon can just cover the Sun. On 12 August 2026 a total eclipse crossed Greenland, Iceland and Spain. Meanwhile the real Sun breathes on an eleven-year cycle. Last month's sunspot number was {{ssn}}, and the 10.7 cm radio flux was {{f107}} units."],
+ k:["In Norse stories a wolf named Sköll chases the Sun. In China a dragon swallows it. An eclipse is really the Moon sliding in front. The Sun is 400 times wider than the Moon and 400 times farther away, so they look the same size. Sunspots last month: {{ssn}}."],
+ data:[["Sunspot number, last month","{{ssn}}"],["Radio flux at 10.7 cm","{{f107}}"]],friend:"lion"},
+{id:"bridge",t:"The Rainbow Bridge and the Thin Blue Line",sub:"Bifröst, rainbows and the air",go:["earth.html","Open Earth Alive"],
+ a:["Bifröst, the burning rainbow, joined Midgard to Asgard. A rainbow is sunlight bent and split inside raindrops, and the arc is a little different for every pair of eyes: you can never stand under the end of yours.","From orbit the secret is plain. The air is a thin blue thread, about a hundred kilometres thick on a planet 6,371 kilometres deep, much like the skin on an apple. All the weather, every rainbow and every aurora happens inside it. Where this observatory's weather feed points, the cloud cover is {{cloud}} percent and the wind is {{wind}} kilometres an hour."],
+ k:["Bifröst was a rainbow bridge in Norse stories. A rainbow is sunlight bent inside raindrops. From space, our air is a very thin blue line, like the skin of an apple. Clouds in the feed: {{cloud}} percent."],
+ data:[["Cloud cover","{{cloud}}%"],["Wind","{{wind}} km/h"]],friend:"horse"},
+{id:"winter",t:"Fimbulwinter",sub:"Three winters, a volcano and a shared sky",go:["hazards.html","See the hazards"],
+ a:["The Norse feared Fimbulwinter, three winters in a row with no summer between, before the end of the world. It is not only a myth. In 1815 the volcano Tambora in Indonesia threw so much ash and gas into the sky that 1816 became the Year Without a Summer, with snow in June in parts of New England and failed harvests across Europe.","The sky is shared. A mountain bursting on one side of the world can change dinner on the other. Today the feed lists {{quakes}} earthquakes of magnitude 2.5 or more, the largest at magnitude {{qmax}}, and {{volc}} open volcano events among {{eonet}} natural events that NASA is watching."],
+ k:["Fimbulwinter was three winters with no summer. Something like it really happened in 1816, after a giant volcano called Tambora erupted. Today's feed lists {{quakes}} earthquakes."],
+ data:[["Earthquakes, 2.5 or more","{{quakes}}"],["Largest","M {{qmax}}"],["Open natural events","{{eonet}}"]],friend:"boar"},
+{id:"well",t:"Mímir's Well and the Price of Knowing",sub:"Odin's eye and a buoy's wave",go:["mimir.html","Ask Mímir"],
+ a:["Odin gave an eye for a single drink from Mímir's well. The old tellers understood that knowing costs something. Our well is a pile of open data from instruments that cost billions and are kept by thousands of people who never meet: seismometers, buoys, telescopes, satellites.","Carl Sagan's great idea was that we are a way for the universe to know itself. A buoy measuring a wave is one small part of the universe measuring itself. In today's data the ocean points show waves averaging {{wave}} metres and a sea surface near {{sst}} °C."],
+ k:["Odin gave up an eye to drink from a well of wisdom. Today we get wisdom from instruments: buoys in the sea and satellites in the sky. Waves today average {{wave}} metres."],
+ data:[["Mean wave height","{{wave}} m"],["Mean sea surface","{{sst}} °C"]],friend:"snake"},
+{id:"light",t:"Starlight Arithmetic",sub:"Old light and nearby rocks",go:["voyage.html","Launch to other worlds"],
+ a:["Sunlight takes about eight minutes to reach us, so you always see the Sun as it was a little while ago. The nearest other star, Proxima Centauri, is 4.2 light-years away, about forty trillion kilometres. Voyager 1, the farthest thing we ever sent out, would need roughly seventy-five thousand years to get there.","Every star is a message from the past, and some of the senders may be gone. The night sky is the oldest library there is. Closer to home, the next asteroid on our list, {{neo}}, passes on {{neodate}} at {{neodist}} times the Moon's distance."],
+ k:["Sunlight takes 8 minutes to get here. Starlight can take years, even thousands of years. Looking at the sky is looking back in time. The next asteroid on our list is {{neo}}, on {{neodate}}."],
+ data:[["Next listed asteroid","{{neo}}"],["Passes at (Moon distances)","{{neodist}}"]],friend:"monkey"},
+{id:"stuff",t:"Made of Star Stuff",sub:"Atoms, animals and one family",go:["companions.html","Visit your friends"],
+ a:["The iron in your blood, the calcium in your bones and the carbon in everything alive were made inside stars and flung out when those stars died. The hydrogen is older still, left over from the first minutes of the universe. Sagan called us star-stuff, and it is simply true.","So when the ox, the rabbit or the dragon walks through Midgard, they are, at the level of atoms, made of the same ashes as the Sun and you. The Norse said gods and giants came from the same ice. The atoms say all of us did. Try one kind thing today, because the stuff that is being kind is a very old stuff."],
+ k:["The iron in your blood and the calcium in your bones were made inside stars long ago. You, the animals and the Sun are made of the same stuff. Do one kind thing today."],
+ data:[["Age of the hydrogen in you (about)","13.8 billion years"]],friend:"unicorn"}
+];
+/* ---------- screen ---------- */
+function save(){SV("ygg-reader",S);document.body.classList.toggle("easy",S.easy);document.documentElement.style.setProperty("--fs",S.fs);$("kid").setAttribute("aria-pressed",S.kid);$("kid").classList.toggle("on",S.kid);$("easy").setAttribute("aria-pressed",S.easy);$("easy").classList.toggle("on",S.easy)}
+function list(){$("prog").textContent=READ.size+" of "+CH.length+" read";$("list").innerHTML=CH.map((c,i)=>`<button type="button" data-i="${i}" class="${READ.has(c.id)?"done":""}"><span class="n">${READ.has(c.id)?"✓":i+1}</span><span><b>${E(c.t)}</b><span class="t">${E(c.sub)}</span></span></button>`).join("")}
+let cur=-1,speaking=false;
+function open(i){stopSay();cur=i;const c=CH[i],paras=(S.kid?c.k:c.a).map(T);
+ const rows=(c.data||[]).map(r=>`<div class="row"><span class="mut">${E(r[0])}</span><b>${E(T(r[1]))}</b></div>`).join("");
+ const fr=c.friend&&window.YGG_CREATURES?YGG_CREATURES.get(c.friend):null;
+ $("read").style.display="block";$("list").style.display="none";
+ $("read").innerHTML=`<div class="mut" style="font-size:13px">Chapter ${i+1} of ${CH.length}</div><h2>${E(c.t)}</h2><div id="story" class="${S.kid?"kid":""}">${paras.map(p=>"<p>"+E(p)+"</p>").join("")}</div>
+ <div class="live"><div class="mut" style="font-size:12px;margin-bottom:4px">Today's numbers from the open feeds</div>${rows}</div>
+ ${fr?`<p class="mut" style="font-size:14px">Look for the <b style="color:var(--ink)">${E(fr.name)}</b> in the roaming world. It carries this chapter's numbers.</p>`:""}
+ <div class="nav"><button class="btn" id="say">Listen</button><button class="btn on" id="mark">${READ.has(c.id)?"Read ✓":"Mark as read"}</button><a class="btn" href="${c.go[0]}">${E(c.go[1])}</a></div>
+ <div class="nav"><button class="btn" id="prev" ${i?"":"disabled"}>Previous</button><button class="btn" id="all">All chapters</button><button class="btn" id="next" ${i<CH.length-1?"":"disabled"}>Next</button></div>`;
+ scrollTo(0,0);history.replaceState(null,"","#"+c.id);
+ $("say").onclick=()=>speaking?stopSay():say(paras.join(" "));$("mark").onclick=()=>{READ.add(c.id);SV("ygg-read",[...READ]);$("mark").textContent="Read ✓";list();SK.toast&&SK.toast("Chapter read: "+E(c.t))};
+ $("prev").onclick=()=>open(cur-1);$("next").onclick=()=>open(cur+1);$("all").onclick=()=>{stopSay();$("read").style.display="none";$("list").style.display="grid";history.replaceState(null,"","#");list()}}
+function say(t){if(!("speechSynthesis" in window)){SK.toast&&SK.toast("This browser cannot read aloud.");return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-GB";u.rate=.92;u.onend=u.onerror=()=>{speaking=false;const b=$("say");if(b)b.textContent="Listen"};speaking=true;$("say").textContent="Stop";speechSynthesis.speak(u)}
+function stopSay(){if("speechSynthesis" in window)speechSynthesis.cancel();speaking=false;const b=$("say");if(b)b.textContent="Listen"}
+$("list").onclick=e=>{const b=e.target.closest("button");if(b)open(+b.dataset.i)};
+$("kid").onclick=()=>{S.kid=!S.kid;save();if(cur>=0)open(cur)};$("easy").onclick=()=>{S.easy=!S.easy;save()};
+$("sm").onclick=()=>{S.fs=Math.max(.85,+(S.fs-.1).toFixed(2));save()};$("lg").onclick=()=>{S.fs=Math.min(1.8,+(S.fs+.1).toFixed(2));save()};
+addEventListener("pagehide",stopSay);
+save();list();{const h=location.hash.slice(1),i=CH.findIndex(c=>c.id===h);if(i>=0)open(i)}
+window.COSMOS_CHAPTERS=CH.length;
+</script></body></html>

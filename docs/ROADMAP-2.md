@@ -109,3 +109,13 @@ Decisions, not built on purpose:
 - Midgard (world.html) is now the home screen. Landmarks open other pages in a full-screen portal with Back to world, Refresh and Fullscreen. The walker's position is saved (localStorage midgard-pos) and restored.
 - New pages: satview.html (view from any satellite, live CelesTrak elements), creatures.html (12 Japanese year animals plus lion and unicorn, original art), unicornbus.html (3-lane driving game, passengers are the year animals), skim.html (stone skipping, about 20 degrees teaches the best angle), protect.html (live graphs of Sun, quakes, temperature, waves and natural events, with a pledge ring).
 - Not built yet: build mode in the world, skimming stones in the 3D water, in-world quests tied to live data, Zelda/Bioshock/Portal style challenge zones.
+
+## 23. One world: Atlas, wandering zodiac, Cosmos Library (12 Dec, evening)
+
+- Data audit: every page now has a landmark in Midgard (43 places). 17 were added, among them the Cosmos Library, Weather Tower, Orrery Hill, Mimir's Workshop and the Drop Pool. See docs/DATA-IDEAS.md for which feeds are used where.
+- worldplus.js: the 14 zodiac animals wander the hills as friends. Each carries one live number from a feed and a short myth plus science line. Walk close to meet one, ask it to walk with you (up to three), or visit the page its number comes from. Met friends are saved in `midgard-friends`, followers in `midgard-follow`.
+- Atlas (button or M key): Places (search, warp, open), Friends (call a met friend, hint for unmet ones), Today (one line from every feed with its age), Journey (rank and three next steps).
+- Rank: Wanderer, Stargazer, Wayfarer, Navigator, Cosmographer, Keeper of Yggdrasil. Points come from runes, places, friends, chapters read and daily finds.
+- Landmark cards carry one lore line each, written in our own words.
+- reader.html (Cosmos Library): 11 chapters of myth and science with live numbers from today's feeds. Short version, easy reading, text size and read aloud controls. Progress in `ygg-read`.
+- Still not built: build mode, stone skimming on the 3D water, in-world quests tied to live data, challenge zones in the Zelda, Bioshock or Portal spirit.

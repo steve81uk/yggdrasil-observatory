@@ -20,3 +20,7 @@
 - Security: removed the home city from public files (map keys now say England, aurora default is a neutral label). SECURITY.md added. .gitignore extended for keys and env files. Git history still holds the old default city in early commits; a history rewrite needs the owner's approval.
 - Shipped slice: --yg design tokens and certainty/provenance classes in core.css, SK.cert, SK.src, SK.prov in core.js, six new companions (Mimir, Tock, Neri, Cirrus, Zyra, Sol), genesis.html 8-bit intro linked from the hub.
 - Next: Daily Discovery with companion and experiment, Earth Alive layer explorer with freshness stamps, Thalassa ocean page, Forecast Lab with verification log, Mimir investigation cards, Time Machine, aircraft Greenwich default, Android offline and release build.
+
+## 12 Dec 2026, one world round
+- Done: Atlas, wandering zodiac friends with live numbers, 17 new landmarks, Cosmos Library (reader.html), rank and next steps. See docs/ROADMAP-2.md section 23 and docs/DATA-IDEAS.md.
+- Next: feed-driven quests, weather and aurora in the world sky, build mode, stone skimming on the 3D water, challenge zones.
