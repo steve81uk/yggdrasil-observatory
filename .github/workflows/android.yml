@@ -45,12 +45,30 @@ jobs:
               [ -f "$d/$f" ] && cp ../icons/icon-192.png "$d/$f"
             done
           done
-      - name: Build the APK
+      - name: Build the APK (release if signing secrets exist, else debug)
         working-directory: android-app/android
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../../Yggdrasil.apk
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KS_ALIAS" ]; then
+            echo "Signing secrets found: building a signed release."
+            ./gradlew assembleRelease --no-daemon
+            UNSIGNED=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
+            "$BT/zipalign" -f -p 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KS_PASS --ks-key-alias "$KS_ALIAS" --key-pass env:KEY_PASS --out ../../Yggdrasil.apk "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" verify ../../Yggdrasil.apk
+            rm -f "$RUNNER_TEMP/release.jks"
+          else
+            echo "No signing secrets: building a debug APK."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../../Yggdrasil.apk
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: Yggdrasil-apk
@@ -67,4 +85,4 @@ jobs:
             Free Android app for Yggdrasil. It opens the live site at https://steve81uk.github.io/yggdrasil-observatory/ so the data is always fresh.
 
             Install: download Yggdrasil.apk on your phone, open it, and allow "Install unknown apps" for your browser when Android asks.
-            This build is signed with a test (debug) key, so to update, uninstall the old version first.
+            If this build is a debug build it uses a throwaway test key, so to update you must uninstall the old version first. A release build signed with the owner's own key installs over the top. See docs/ANDROID-SIGNING.md.

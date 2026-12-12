@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accretion</title>
+<meta name="claude:search" content="A simple swipe puzzle: merge matching bodies to grow dust into pebbles, moons, planets and stars, and learn how worlds really form.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: Nova, who was dust once. PICTURE: a four by four board of growing bodies, swipe to merge. */
+main{max-width:560px;margin:0 auto;padding:16px max(2vw,12px) 60px;display:grid;gap:12px}
+h1{font:700 26px Sora;margin:6px 0 0}
+canvas{width:100%;height:auto;background:#05080f;border-radius:14px;touch-action:none;display:block}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:#0b1019;color:var(--ink);font-size:15px}
+</style></head><body>
+<main>
+ <div><h1>Accretion</h1><p class="mut" style="margin:4px 0 0">Swipe or use the arrow keys. When two matching bodies touch they merge into a bigger one. Can you grow a star?</p></div>
+ <section class="card"><div class="row"><b>Score <span id="sc">0</span></b><span class="mut">Best <span id="bs">0</span></span><button id="nw">New game</button><span id="comp" style="margin-left:auto"></span></div>
+ <canvas id="cv" width="600" height="600" aria-label="Game board"></canvas>
+ <div id="fact" style="margin-top:8px;min-height:60px;font-size:15px"></div></section>
+ <section class="card"><p class="mut" style="margin:0;font-size:13px">The real order is simplified. Dust really does clump into pebbles and then rocks, and gravity does the rest, but planets also grow by crashing into each other in messy ways. Each fact below is the textbook picture. Merging here always makes exactly one bigger body, which real space does not.</p></section>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script><script src="companions.js"></script>
+<script>
+SK.nav("accretion.html","#A58BFF");
+const $=i=>document.getElementById(i),E=SK.esc;
+// tier name, colour, one fact
+const T=[["Dust","#8a8f9e","Tiny grains of rock and ice, left over from the cloud that formed the Sun."],["Pebble","#b0a592","Dust grains stick together gently and grow into pebbles."],["Boulder","#a98c6e","Once rocks are big enough, gravity starts helping them gather more."],["Planetesimal","#c0895b","Kilometre-wide lumps. Scientists think planets began as billions of these."],["Moon","#d9d4c6","Small, round and rocky. Our Moon is thought to have formed after a giant crash early in Earth's life."],["Rocky planet","#4aa3df","Earth, Venus, Mars and Mercury are rocky worlds built up this way."],["Gas giant","#d9b38c","Big cores pulled in huge amounts of hydrogen and helium, as Jupiter did."],["Brown dwarf","#b5523b","Too big for a planet, too small to be a star. It never quite starts fusing ordinary hydrogen."],["Star","#FFD66B","With enough mass, the middle gets hot enough to fuse hydrogen. A star is born."],["Blue giant","#7fb0ff","The heaviest stars burn fast and bright, and live only a few million years."]];
+const N=4;let G,score,best=0,won=false,last=0,anim=[];
+try{best=+localStorage.getItem("ygg-acc-best")||0}catch(e){}
+function nw(){G=Array.from({length:N},()=>Array(N).fill(-1));score=0;last=0;add();add();$("fact").innerHTML="<b>Dust</b>: "+E(T[0][2]);draw()}
+function add(){const e=[];G.forEach((r,y)=>r.forEach((v,x)=>{if(v<0)e.push([x,y])}));if(!e.length)return;const [x,y]=e[Math.random()*e.length|0];G[y][x]=Math.random()<.85?0:1}
+function slide(dir){ // dir 0 left 1 right 2 up 3 down
+ let moved=false,gain=0,top=last;
+ for(let i=0;i<N;i++){let line=[];for(let j=0;j<N;j++){const x=dir<2?j:i,y=dir<2?i:j;line.push(G[y][x])}
+  if(dir===1||dir===3)line.reverse();
+  let v=line.filter(a=>a>=0),o=[];for(let k=0;k<v.length;k++){if(v[k]===v[k+1]&&v[k]<T.length-1){o.push(v[k]+1);gain+=1<<(v[k]+1);top=Math.max(top,v[k]+1);k++}else o.push(v[k])}
+  while(o.length<N)o.push(-1);if(dir===1||dir===3)o.reverse();
+  for(let j=0;j<N;j++){const x=dir<2?j:i,y=dir<2?i:j;if(G[y][x]!==o[j]){moved=true;G[y][x]=o[j]}}}
+ if(!moved)return;score+=gain;if(score>best){best=score;try{localStorage.setItem("ygg-acc-best",best)}catch(e){}}
+ if(top>last){last=top;$("fact").innerHTML="<b>New: "+E(T[top][0])+"</b>. "+E(T[top][2])}
+ add();draw();if(!any())$("fact").innerHTML="<b>No moves left.</b> You grew a "+E(T[last][0])+". Press New game to try for the next one."}
+function any(){for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=G[y][x];if(v<0)return true;if(x<N-1&&G[y][x+1]===v)return true;if(y<N-1&&G[y+1][x]===v)return true}return false}
+function draw(){const c=$("cv"),dp=Math.min(window.devicePixelRatio||1,3),W=c.clientWidth||560;if(c.width!==Math.round(W*dp)){c.width=Math.round(W*dp);c.height=c.width}
+ const x=c.getContext("2d"),S=c.width,g=S/N;x.clearRect(0,0,S,S);
+ for(let r=0;r<N;r++)for(let q=0;q<N;q++){x.fillStyle="#0e1626";x.beginPath();x.roundRect(q*g+6*dp,r*g+6*dp,g-12*dp,g-12*dp,14*dp);x.fill();const v=G[r][q];if(v<0)continue;
+  const rad=(g/2-14*dp)*(.32+.68*v/(T.length-1)),cx=q*g+g/2,cy=r*g+g/2;x.fillStyle=T[v][1];x.beginPath();x.arc(cx,cy,rad,0,7);x.fill();
+  if(v===8||v===9){x.globalAlpha=.25;x.beginPath();x.arc(cx,cy,rad*1.25,0,7);x.fill();x.globalAlpha=1}
+  x.fillStyle="#05080f";x.font=(13*dp)+"px Inter,sans-serif";x.textAlign="center";x.fillText(T[v][0],cx,cy+5*dp)}
+ $("sc").textContent=score;$("bs").textContent=best}
+const cv=$("cv");let sx,sy;
+cv.addEventListener("pointerdown",e=>{sx=e.clientX;sy=e.clientY;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointerup",e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;slide(Math.abs(dx)>Math.abs(dy)?(dx<0?0:1):(dy<0?2:3))});
+addEventListener("keydown",e=>{const m={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3}[e.key];if(m!=null){e.preventDefault();slide(m)}});
+addEventListener("resize",draw);$("nw").onclick=nw;
+const Y=window.YGG_COMPANIONS;if(Y){const st=document.createElement("style");st.textContent=Y.css;document.head.appendChild(st);$("comp").innerHTML=Y.svg(Y.chosen()||"nova",64)}
+nw();
+</script></body></html>

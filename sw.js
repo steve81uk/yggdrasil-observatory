@@ -1,7 +1,7 @@
 /* Yggdrasil service worker: the app shell works offline; live data is fetched fresh when online. */
-const V = "ygg-v26";
+const V = "ygg-v27";
 const SHELL = ["./", "index.html", "world.html", "mimir.html", "riddles.html", "planet.html", "deeptime.html", "sea.html", "quake.html", "radar.html",
-  "aurora.html", "links.html", "sky.html", "orbit.html", "voyage.html", "ragnarok.html", "outbreak.html", "hazards.html", "drift.html", "drift86.html", "studio.html", "flight.html", "lab.html", "credits.html", "genesis.html", "earth.html", "thalassa.html", "forecast.html", "discover.html", "reality.html", "connections.html", "compare.html", "xray.html", "constellation.html", "skymachine.html", "quality.html", "data/astronomy.js",
+  "aurora.html", "links.html", "sky.html", "orbit.html", "voyage.html", "ragnarok.html", "outbreak.html", "hazards.html", "drift.html", "drift86.html", "studio.html", "flight.html", "lab.html", "credits.html", "genesis.html", "earth.html", "thalassa.html", "forecast.html", "discover.html", "reality.html", "connections.html", "compare.html", "xray.html", "constellation.html", "skymachine.html", "quality.html", "companions.html", "companions.js", "accretion.html", "slingshot.html", "data/astronomy.js",
   "core.js", "core.css", "sci.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "data/land.js", "data/cities.js", "data/textures.js", "data/model.js", "data/sky.js", "data/astronomy.js", "data/deep.js", "data/exo.js", "data/edda.js", "data/hardq.js", "vendor/three/three.min.js", "vendor/satellite.min.js"];
 const LIVE = ["data/feeds.js", "data/today.js", "data/health.json"];

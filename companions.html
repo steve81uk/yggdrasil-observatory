@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Companions</title>
+<meta name="claude:search" content="Meet Yggdrasil's own original companions: Sprig, Auri, Cairn, Tidal, Lumo and Nova. Each is drawn as sharp vector art and explains a different part of the planet. Pick one to be yours.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: each companion speaks for itself. PICTURE: a card per character, drawn as vector shapes that stay sharp at any size. */
+main{max-width:1000px;margin:0 auto;padding:16px max(2vw,12px) 60px;display:grid;gap:14px}
+h1{font:700 26px Sora;margin:6px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.cc{text-align:center}.cc svg{max-width:100%;height:auto}
+.cc button{min-height:44px;margin-top:8px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:#0b1019;color:var(--ink);font-size:15px}
+.cc[data-on=true]{outline:2px solid var(--yg-aurora)}
+</style></head><body>
+<main>
+ <div><h1>Companions</h1><p class="mut" style="margin:4px 0 0">Six friends made just for this world. They are drawn as vector shapes, so they stay sharp on any screen, even a TV. Pick one to be yours.</p></div>
+ <div class="grid" id="g"></div>
+ <section class="card"><p class="mut" style="margin:0;font-size:13px">These characters are original to Yggdrasil. They are not based on any film, game or brand. They say what they say because we wrote it, so their facts are checked against the same sources as the rest of the site.</p></section>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script><script src="companions.js"></script>
+<script>
+SK.nav("companions.html","#C6F27B");
+const Y=window.YGG_COMPANIONS,$=i=>document.getElementById(i),E=SK.esc;
+const st=document.createElement("style");st.textContent=Y.css;document.head.appendChild(st);
+function paint(){const me=Y.chosen();$("g").innerHTML=Y.list.map(c=>"<section class=\"card cc\" data-on=\""+(c.id===me)+"\">"+Y.svg(c.id,200)+"<h2 style=\"font:700 20px Sora;margin:4px 0\">"+E(c.name)+"</h2><div class=\"mut\" style=\"font-size:13px\">"+E(c.kind)+". Teaches: "+E(c.teaches)+".</div><p style=\"margin:8px 0;font-size:15px\">"+E(c.line)+"</p><button data-id=\""+c.id+"\" aria-pressed=\""+(c.id===me)+"\">"+(c.id===me?"Your companion":"Choose "+E(c.name))+"</button></section>").join("")}
+$("g").onclick=e=>{const b=e.target.closest("button");if(!b)return;try{localStorage.setItem("ygg-companion",b.dataset.id)}catch(x){}SK.toast&&SK.toast(Y.get(b.dataset.id).name+" is your companion now.",3000);paint()};
+paint();
+</script></body></html>

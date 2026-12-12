@@ -97,3 +97,9 @@ Decisions, not built on purpose:
 - NetCDF or Zarr tiles: the site is static on GitHub Pages and each feed is a small table. Tiles would only matter if we moved to high resolution grids, which would break the size limit.
 - Android release signing: needs a keystore and secrets, which the owner has ruled out. The debug build keeps working.
 - 3D companion models: parked until there is an art source with a clear licence.
+
+## 21. Companions, games, signing (12 Dec, later)
+- companions.js and companions.html: six original vector companions (sprig, auri, cairn, tidal, lumo, nova). Vectors stay sharp on any screen. Kling was not used because it spends credits.
+- accretion.html: swipe merge game, dust to blue giant, with a fact on each new body.
+- slingshot.html: five gravity levels. A brute-force check found winning shots exist on every level (0.8 to 4 percent of aimed shots), so none is impossible. Target ring widened after that check.
+- Android: workflow signs a release if the four secrets exist, otherwise debug. Untested until secrets are added. See docs/ANDROID-SIGNING.md.
