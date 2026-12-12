@@ -172,7 +172,7 @@ def ships():
     return out
 
 def sky():
-    d = get(f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}&current=cloud_cover,temperature_2m,wind_speed_10m,is_day&hourly=cloud_cover&forecast_hours=18")
+    d = get(f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}&current=cloud_cover,temperature_2m,wind_speed_10m,is_day,precipitation,weather_code,relative_humidity_2m,visibility&hourly=cloud_cover&forecast_hours=18")
     return {"now": d.get("current"), "hourly": d.get("hourly")}
 
 def previous():
