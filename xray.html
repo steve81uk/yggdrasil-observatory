@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earth X-Ray</title>
+<meta name="claude:search" content="A slice through the Earth from crust to inner core, drawn to scale, with what we know, think and only imagine about each layer, and this week's deepest earthquake marked on it.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: Mímir, honest about how little we have actually drilled. PICTURE: Earth cut in half, drawn to scale. */
+main{max-width:1000px;margin:0 auto;padding:16px max(2vw,12px) 60px;display:grid;gap:14px}
+h1{font:700 26px Sora;margin:6px 0 0}
+.g{display:grid;grid-template-columns:minmax(260px,1fr) minmax(260px,1fr);gap:14px}
+@media(max-width:700px){.g{grid-template-columns:1fr}}
+canvas{width:100%;height:auto;background:#05080f;border-radius:12px;touch-action:manipulation}
+.ly{display:block;width:100%;text-align:left;min-height:44px;margin:4px 0;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#0b1019;color:var(--ink);font-size:15px}
+.ly[aria-pressed=true]{border-color:var(--yg-aurora)}
+</style></head><body>
+<main>
+ <div><h1>Earth X-Ray</h1><p class="mut" style="margin:4px 0 0">Tap a layer. The picture is to scale: the crust really is that thin.</p></div>
+ <div class="g"><section class="card"><canvas id="cv" width="640" height="640" aria-label="Cross section of the Earth"></canvas></section>
+ <section class="card"><div id="btns"></div><div id="info" style="margin-top:8px"></div></section></div>
+ <section class="card" id="deep"></section>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("xray.html","#F38BA8");
+const R=6371,E=SK.esc,$=i=>document.getElementById(i);
+// name, from km depth, to km depth, colour, certainty for the details, state, temp, text
+const L=[
+ ["Crust",0,35,"#6b5b4b","known","Solid rock","about 15 °C at the top, hotter with depth","Between about 5 km (under oceans) and 70 km (under mountains). The deepest hole ever drilled, on Russia's Kola Peninsula, reached 12.2 km, which is not even through the crust."],
+ ["Mantle",35,2890,"#b4552d","thought","Solid rock that flows very slowly","roughly 1,000 to 3,500 °C","About 84 percent of Earth's volume. We know it is solid because earthquake waves of the shear type pass through it. It creeps by a few centimetres a year, which moves the continents."],
+ ["Outer core",2890,5150,"#e6a23c","known","Liquid metal, mostly iron and nickel","roughly 4,000 to 5,000 °C","Shear waves cannot cross it, which is how scientists found it is liquid. Its flowing metal makes Earth's magnetic field. Exact temperatures are estimates, not measurements."],
+ ["Inner core",5150,6371,"#f6e08a","thought","Solid metal ball under huge pressure","about 5,000 to 6,000 °C","About 70 percent as wide as the Moon. Held solid by pressure, even though it is as hot as the Sun's surface. The exact heat and how fast it grows are still debated."]];
+let sel=0,quakeDepth=null;
+function deepest(){const q=(SK.data.quakes||[]).filter(r=>r[4]>Date.now()-7*864e5&&r[3]!=null);if(!q.length){quakeDepth=null;return}quakeDepth=q.reduce((a,b)=>b[3]>a[3]?b:a)}
+function draw(){const c=$("cv"),x=c.getContext("2d"),cx=320,cy=320,s=290/R;x.clearRect(0,0,640,640);
+ for(let i=0;i<L.length;i++){const l=L[i];x.fillStyle=l[3];x.beginPath();x.arc(cx,cy,(R-l[1])*s,0,7);x.fill();if(i===sel){x.strokeStyle="#fff";x.lineWidth=3;x.stroke()}}
+ x.fillStyle="#2a1c00";x.font="15px Inter,sans-serif";x.textAlign="center";
+ x.fillText("Inner core",cx,cy+4);
+ if(quakeDepth){const r=(R-quakeDepth[3])*s,a=-0.9;const px=cx+r*Math.cos(a),py=cy+r*Math.sin(a);x.fillStyle="#36D9C5";x.beginPath();x.arc(px,py,8,0,7);x.fill();x.strokeStyle="#05080f";x.lineWidth=2;x.stroke();x.fillStyle="#36D9C5";x.textAlign="left";x.fillText("deepest quake this week: "+Math.round(quakeDepth[3])+" km",Math.min(px+12,380),py-12)}
+ x.fillStyle="#cfe";x.textAlign="center";x.font="13px Inter,sans-serif";x.fillText("Radius "+R.toLocaleString("en-GB")+" km. Drawn to scale.",cx,625);
+ $("btns").innerHTML=L.map((l,i)=>"<button class=\"ly\" data-i=\""+i+"\" aria-pressed=\""+(i===sel)+"\">"+E(l[0])+" <span class=\"mut\" style=\"font-size:13px\">"+l[1].toLocaleString("en-GB")+" to "+l[2].toLocaleString("en-GB")+" km down</span></button>").join("");
+ const l=L[sel];$("info").innerHTML="<b style=\"font:700 18px Sora\">"+E(l[0])+"</b> "+SK.cert(l[4])+"<p style=\"margin:6px 0\">"+E(l[5])+". Temperature: "+E(l[6])+".</p><p style=\"margin:6px 0;font-size:14px\">"+E(l[7])+"</p>";
+ document.querySelectorAll(".ly").forEach(b=>b.onclick=()=>{sel=+b.dataset.i;draw()});
+ $("deep").innerHTML=quakeDepth?"<b>This week</b><p style=\"margin:6px 0 0;font-size:14px\">The deepest of the "+(SK.data.quakes||[]).length+" quakes in our feed was a magnitude "+quakeDepth[0]+" "+E(quakeDepth[5]||"")+", about "+Math.round(quakeDepth[3])+" km down. Earthquakes are only known from the crust and mantle, never from the core. "+SK.src("obs")+"</p>":"<b>This week</b><p class=\"mut\" style=\"margin:6px 0 0\">No quake data loaded yet.</p>";
+}
+$("cv").onclick=e=>{const r=$("cv").getBoundingClientRect(),dx=(e.clientX-r.left)/r.width*640-320,dy=(e.clientY-r.top)/r.height*640-320;const depth=R-Math.hypot(dx,dy)/(290/R);if(depth<0)return;for(let i=0;i<L.length;i++)if(depth>=L[i][1]&&depth<=L[i][2]){sel=i;draw();return}};
+deepest();draw();SK.watchFeeds(()=>{deepest();draw()});
+</script></body></html>

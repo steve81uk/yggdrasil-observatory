@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare Worlds</title>
+<meta name="claude:search" content="Pick any two planets and compare size, gravity, day, year and temperature side by side, with what you would weigh there. Values from the NASA planetary fact sheet.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: Mímir, plain numbers first. PICTURE: two worlds drawn to scale with bars underneath. */
+main{max-width:1000px;margin:0 auto;padding:16px max(2vw,12px) 60px;display:grid;gap:14px}
+h1{font:700 26px Sora;margin:6px 0 0}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select,input[type=number]{min-height:44px;background:#0b1019;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px}
+canvas{width:100%;height:auto;background:#05080f;border-radius:12px}
+.row{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.bar{height:16px;border-radius:8px;background:#121a2a;position:relative;overflow:hidden;margin:2px 0}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px}
+.a i{background:var(--yg-aurora)}.b i{background:var(--yg-solar)}
+.v{font-size:13px;color:var(--mut)}
+</style></head><body>
+<main>
+ <div><h1>Compare Worlds</h1><p class="mut" style="margin:4px 0 0">Pick two planets. Bars are drawn to the same scale, so you can see how different they really are.</p></div>
+ <section class="card"><div class="pick"><label>World A <select id="a"></select></label><label>World B <select id="b"></select></label><label>Your weight (kg) <input id="kg" type="number" min="1" max="300" value="70"></label> <span id="cert"></span></div>
+ <canvas id="cv" width="900" height="260" aria-label="Two planets drawn to the same scale"></canvas></section>
+ <section class="card" id="rows"></section>
+ <section class="card" id="said"></section>
+ <section class="card"><dl style="display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:0;font-size:13px"><dt>Source</dt><dd style="margin:0">NASA Space Science Data Coordinated Archive, Planetary Fact Sheet</dd><dt>Not shown</dt><dd style="margin:0">Moon counts and ring details, because they change as new ones are found.</dd><dt>Temperature</dt><dd style="margin:0">Average at the surface. For the four giant planets it is the level where air pressure equals Earth's at sea level, because they have no solid surface.</dd><dt>Licence</dt><dd style="margin:0">NASA data is public domain.</dd></dl></section>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("compare.html","#FFB86B");
+// name, radius km, gravity m/s2, solar day hours, year days, mean temp C, colour
+const P=[["Mercury",2439.7,3.70,4222.6,87.97,167,"#a79c93"],["Venus",6051.8,8.87,2802,224.7,464,"#e3b878"],["Earth",6371,9.80,24,365.25,15,"#3f8fe0"],["Mars",3389.5,3.71,24.66,687,-65,"#c5603a"],["Jupiter",69911,24.79,9.93,4331,-110,"#d9b38c"],["Saturn",58232,10.44,10.66,10747,-140,"#e6d2a0"],["Uranus",25362,8.87,17.24,30589,-195,"#9fe0e6"],["Neptune",24622,11.15,16.11,59800,-200,"#5b7ff0"]];
+const $=i=>document.getElementById(i),E=SK.esc;
+["a","b"].forEach((id,k)=>{$(id).innerHTML=P.map((p,i)=>"<option value=\""+i+"\">"+p[0]+"</option>").join("");$(id).value=k?3:2;$(id).onchange=draw});
+$("kg").oninput=draw;$("cert").innerHTML=SK.cert("known");
+function fmtDay(h){return h>=48?(h/24).toFixed(h>2400?0:1)+" Earth days":h.toFixed(1)+" hours"}
+function fmtYear(d){return d>=730?(d/365.25).toFixed(1)+" Earth years":d.toFixed(0)+" Earth days"}
+function draw(){
+ const A=P[+$("a").value],B=P[+$("b").value],c=$("cv"),x=c.getContext("2d");
+ x.clearRect(0,0,c.width,c.height);
+ const mx=Math.max(A[1],B[1]),sc=110/mx;
+ [[A,225],[B,675]].forEach(([p,cx])=>{const r=Math.max(2,p[1]*sc);x.fillStyle=p[6];x.beginPath();x.arc(cx,130,r,0,7);x.fill();x.fillStyle="#cfe";x.font="16px Inter,sans-serif";x.textAlign="center";x.fillText(p[0]+": "+(p[1]*2).toLocaleString("en-GB",{maximumFractionDigits:0})+" km wide",cx,250)});
+ const kg=+$("kg").value||70;
+ const M=[["Radius km",p=>p[1],v=>v.toLocaleString("en-GB",{maximumFractionDigits:0})],["Gravity m/s²",p=>p[2],v=>v.toFixed(2)],["Your weight",p=>kg*p[2]/9.8,v=>v.toFixed(0)+" kg-force"],["Day length",p=>p[3],fmtDay],["Year length",p=>p[4],fmtYear],["Temperature",p=>p[5],v=>v.toFixed(0)+" °C"]];
+ $("rows").innerHTML=M.map(([n,f,fm])=>{const a=f(A),b=f(B),top=Math.max(Math.abs(a),Math.abs(b))||1;return "<div class=\"row\"><b>"+E(n)+"</b><div><div class=\"bar a\"><i style=\"width:"+Math.max(1,Math.abs(a)/top*100)+"%\"></i></div><div class=\"v\">"+E(A[0])+": "+E(fm(a))+"</div><div class=\"bar b\"><i style=\"width:"+Math.max(1,Math.abs(b)/top*100)+"%\"></i></div><div class=\"v\">"+E(B[0])+": "+E(fm(b))+"</div></div></div>"}).join("");
+ const vol=Math.pow(B[1]/A[1],3);
+ $("said").innerHTML="<b>In plain words</b><p style=\"margin:6px 0 0;font-size:15px\">"+E(B[0])+" is about "+(B[1]/A[1]).toFixed(2)+" times as wide as "+E(A[0])+", and would hold about "+(vol>=10?vol.toFixed(0):vol.toFixed(2))+" times as much space inside. A day on "+E(B[0])+" lasts "+E(fmtDay(B[3]))+". At "+E(A[0])+" you would feel "+(A[2]/9.8).toFixed(2)+" times Earth's pull, at "+E(B[0])+" "+(B[2]/9.8).toFixed(2)+" times.</p><p class=\"mut\" style=\"margin:6px 0 0;font-size:13px\">Weight here means how hard the ground pushes on you. Your mass does not change.</p>";
+}
+draw();
+</script></body></html>

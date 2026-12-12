@@ -45,3 +45,4 @@ Not used: the OpenSky Network, whose data licence forbids public redistribution.
 
 | Open-Meteo multi-model forecasts (Forecast Lab) | ECMWF IFS, NOAA GFS and DWD ICON runs via Open-Meteo, fetched in the visitor browser | CC BY 4.0, non-commercial use |
 | Reality Lab / Connections | original simulation, standard celestial mechanics | n/a |
+| Compare Worlds / Earth X-Ray | NASA Planetary Fact Sheet, USGS | public domain |

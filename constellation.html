@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge Constellation</title>
+<meta name="claude:search" content="A map of every page on Yggdrasil as stars grouped by realm, joined by shared themes, so you can see how topics connect and jump to any of them.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: Mímir, a map of the map. PICTURE: pages as stars, realms as colours, lines for shared themes. */
+main{max-width:1000px;margin:0 auto;padding:16px max(2vw,12px) 60px;display:grid;gap:14px}
+h1{font:700 26px Sora;margin:6px 0 0}
+canvas{width:100%;height:auto;background:#05080f;border-radius:12px;touch-action:manipulation}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:22px;background:#0b1019;color:var(--ink);font-size:14px}
+.chips button[aria-pressed=true]{border-color:var(--yg-aurora)}
+</style></head><body>
+<main>
+ <div><h1>Knowledge Constellation</h1><p class="mut" style="margin:4px 0 0">Every page is a star. Lines join pages that share a theme. Tap a star to read about it, tap again to go there.</p></div>
+ <section class="card"><div class="chips" id="th"></div><canvas id="cv" width="900" height="560" aria-label="Map of all pages joined by theme"></canvas><div id="info" style="margin-top:8px;min-height:48px"></div></section>
+ <section class="card"><p class="mut" style="margin:0;font-size:13px">The lines are our own editorial grouping of pages by theme, not a scientific measurement. Page positions are arranged automatically and carry no meaning of their own.</p></section>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("constellation.html","#A58BFF");
+const $=i=>document.getElementById(i),E=SK.esc;
+const COL=["#36D9C5","#A58BFF","#FFB86B","#C6F27B","#F38BA8","#7fb0ff"];
+const nodes=[];SK.groups.forEach((g,gi)=>g[2].forEach(m=>nodes.push({h:m[0],n:m[1],d:m[2],g:gi,r:g[0],x:450+Math.cos(nodes.length)*200,y:280+Math.sin(nodes.length*1.7)*140,vx:0,vy:0})));
+// themes: keyword in name or description
+const TH=[["Weather and sea",/sea|wave|weather|forecast|wind|ocean|water|storm/i],["Space",/space|sky|orbit|planet|solar|asteroid|jupiter|aurora|star/i],["Earth's body",/quake|volcano|plate|continent|deep|crust|earth|pulse/i],["Hazards",/hazard|outbreak|ragnar|effect|tsunami|ash|disaster/i],["Play",/play|drift|flight|game|studio|rehearsal|lab/i]];
+let on=-1;
+function has(n,t){return TH[t][1].test(n.n+" "+n.d)}
+const edges=[];for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)for(let t=0;t<TH.length;t++)if(has(nodes[i],t)&&has(nodes[j],t)){edges.push([i,j,t]);break}
+$("th").innerHTML="<button data-t=\"-1\" aria-pressed=\"true\">All themes</button>"+TH.map((t,i)=>"<button data-t=\""+i+"\" aria-pressed=\"false\">"+E(t[0])+"</button>").join("");
+$("th").onclick=e=>{const b=e.target.closest("button");if(!b)return;on=+b.dataset.t;[...$("th").children].forEach(c=>c.setAttribute("aria-pressed",c===b));draw()};
+for(let it=0;it<260;it++){for(const a of nodes)for(const b of nodes)if(a!==b){let dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)+.1,f=2600/(d*d);a.vx+=dx/d*f;a.vy+=dy/d*f}
+ for(const [i,j] of edges){const a=nodes[i],b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)+.1,f=(d-90)*.004;a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}
+ for(const a of nodes){a.vx+=(450-a.x)*.003;a.vy+=(280-a.y)*.003;a.x+=a.vx;a.y+=a.vy;a.vx*=.85;a.vy*=.85;a.x=Math.max(40,Math.min(860,a.x));a.y=Math.max(30,Math.min(530,a.y))}}
+let sel=null;
+function draw(){const c=$("cv"),x=c.getContext("2d");x.clearRect(0,0,900,560);
+ for(const [i,j,t] of edges){x.strokeStyle=(on<0||on===t)?"rgba(165,139,255,.35)":"rgba(165,139,255,.05)";x.lineWidth=1;x.beginPath();x.moveTo(nodes[i].x,nodes[i].y);x.lineTo(nodes[j].x,nodes[j].y);x.stroke()}
+ for(const n of nodes){const lit=on<0||has(n,on);x.globalAlpha=lit?1:.25;x.fillStyle=COL[n.g%COL.length];x.beginPath();x.arc(n.x,n.y,n===sel?11:7,0,7);x.fill();if(n===sel){x.strokeStyle="#fff";x.lineWidth=2;x.stroke()}x.fillStyle="#dfe9ff";x.font="13px Inter,sans-serif";x.textAlign="center";x.fillText(n.n,n.x,n.y-12);x.globalAlpha=1}}
+$("cv").onclick=e=>{const r=$("cv").getBoundingClientRect(),px=(e.clientX-r.left)/r.width*900,py=(e.clientY-r.top)/r.height*560;let best=null,bd=28;for(const n of nodes){const d=Math.hypot(n.x-px,n.y-py);if(d<bd){bd=d;best=n}}if(!best)return;if(best===sel){location.href=best.h;return}sel=best;draw();$("info").innerHTML="<b>"+E(best.n)+"</b> <span class=\"mut\">in the "+E(best.r)+" realm</span><br>"+E(best.d||"")+" <a href=\""+E(best.h)+"\">Open</a>"};
+draw();
+</script></body></html>

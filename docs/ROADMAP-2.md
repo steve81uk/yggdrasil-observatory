@@ -80,3 +80,7 @@ One event a day: what happened, why it matters, what we know, what is unknown, w
 Built: Reality Lab (asteroid belt, honest about timescales), Connections (cause and effect chains with live numbers), Earth Alive land contrast fix, Thalassa speed.
 Smoke test: 30 pages, no script errors, desktop and phone sizes.
 Still not built: Compare Worlds, Earth X-Ray, Sky Machine, Knowledge Constellation, time scrubbing Time Machine, ECharts/deck.gl migration, visual regression tests, 3D companion models, Android signing, NetCDF/Zarr tiles, quality dashboard, canvas unit labels.
+
+## 18. Progress log, session 4 (12 Dec 2026)
+Built: Compare Worlds, Earth X-Ray, Knowledge Constellation. Smoke test: 33 pages, no script errors.
+Still not built: Sky Machine, time scrubbing Time Machine, ECharts/deck.gl migration, visual regression tests, 3D companion models, Android signing, NetCDF/Zarr tiles, quality dashboard, canvas unit labels.
