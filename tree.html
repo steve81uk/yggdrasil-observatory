@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The World Tree</title>
+<meta name="claude:search" content="One living tree built from today's open data. Roots are earthquakes and tides, the trunk is the International Space Station, the canopy is the solar wind. Two pressure tubes show strain, and three games, a quake-proof bridge, a solar-wind skiff and aurora lanterns, play with the real numbers.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a calm gardener who happens to read seismographs. PICTURE: a night tree with two glass tubes, a graph, and a chamber to play in.
+   COLOUR: xylem blue and phloem amber are the only two data colours; green is the living tree; red is only ever "this has failed". */
+:root{--acc:#5dffa8;--xy:#4a96e0;--ph:#d98a1f}
+main{max-width:980px;margin:0 auto;padding:14px max(2vw,12px) 70px;display:grid;gap:14px}
+h1{font:700 28px Sora;margin:4px 0 0}h2{font:700 19px Sora;margin:0 0 8px}h3{font:600 15px Sora;margin:0 0 4px}
+.sub{color:var(--mut);margin:4px 0 0;max-width:62ch}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:5px 11px;border:1px solid var(--line);border-radius:99px;font-size:13px;background:#0b1019}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--mut);display:inline-block}
+.chip.ok i{background:var(--grn)}.chip.stale i{background:var(--amb)}.chip.unavailable i{background:#ff5d5d}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:#0b1019;color:var(--ink);font-size:15px;cursor:pointer}
+.btn[aria-pressed=true],.btn.on{border-color:var(--grn);color:var(--grn)}
+.btn.go{background:var(--acc);color:#041016;border:0;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.banner{padding:10px 14px;border:1px dashed var(--amb);border-radius:12px;color:var(--amb);font-size:14px}
+.banner[hidden]{display:none}
+.grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.zones{display:grid;gap:8px}
+.zone{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#070b13}
+.zone b{font:600 13px Sora;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.zone .big{font:700 20px Sora}
+.tubes{display:flex;gap:18px;justify-content:center;align-items:flex-end;padding:6px 0}
+.tube{display:grid;gap:6px;justify-items:center;width:112px;text-align:center}
+.tube .glass{position:relative;width:46px;height:190px;border:2px solid #31405a;border-radius:23px;background:#05080f;overflow:hidden}
+.tube .fill{position:absolute;left:0;right:0;bottom:0;height:0;transition:height .9s ease,background .4s}
+.tube.xy .fill{background:var(--xy)}.tube.ph .fill{background:var(--ph)}
+.tube .fill.bad{background:#ff5d5d;animation:pulse 1.1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+.reduced .tube .fill,.reduced .tube .fill.bad{transition:none;animation:none}
+.tube .tick{position:absolute;left:0;right:0;height:0;border-top:1px dashed #8b97ab}
+.tube .tick span{position:absolute;right:calc(100% + 0px);font-size:10px;color:var(--mut)}
+.tube .st{font-size:13px;min-height:2.6em}
+.tube .st.bad{color:#ff8a8a;font-weight:600}.tube .st.warn{color:var(--amb)}
+.res{display:flex;flex-wrap:wrap;gap:8px}
+.res div{flex:1 1 120px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#070b13}
+.res b{display:block;font:700 22px Sora}.res span{font-size:12px;color:var(--mut)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:#0b1019;cursor:pointer;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--acc);color:#041016;border-color:var(--acc);font-weight:600}
+.panel[hidden]{display:none}
+canvas.stage{width:100%;display:block;border-radius:14px;background:#04070d;touch-action:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.row label{display:flex;gap:8px;align-items:center;font-size:14px}.row label[hidden]{display:none}
+input[type=range]{width:min(260px,60vw);min-height:44px;accent-color:var(--acc)}
+select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#070b13;padding:0 10px}
+.note{font-size:13px;color:var(--mut)}
+.verdict{margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);min-height:3.4em}
+.verdict.pass{border-color:var(--grn)}.verdict.fail{border-color:#ff5d5d}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left}
+.tip{position:absolute;pointer-events:none;background:#0b1019f0;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;z-index:5;white-space:nowrap}
+.q li{margin:4px 0}.q li.done{color:var(--grn)}
+.pass-visible{color:var(--grn)}.pass-daylight,.pass-shadow{color:var(--mut)}
+</style></head><body>
+<main>
+ <div>
+  <h1>The World Tree</h1>
+  <p class="sub">Roots are the Earth: quakes and tides. The trunk is the Space Station. The canopy is the Sun's wind. Two glass tubes show how hard the tree is working, and every number comes from open data.</p>
+ </div>
+
+ <section class="card" aria-label="Where the numbers come from">
+  <div class="chips" id="feeds" role="list"></div>
+  <div class="row"><button class="btn" id="refresh">Refresh live</button>
+   <span class="note">Rehearse what-ifs (never saved):</span>
+   <button class="btn" data-reh="calm" aria-pressed="false">Calm</button><button class="btn" data-reh="storm" aria-pressed="false">Solar storm</button><button class="btn" data-reh="quake" aria-pressed="false">Big quake</button>
+   <button class="btn" id="archive" aria-pressed="false">Best of 30 days</button><button class="btn" id="live" aria-pressed="true">Live</button></div>
+  <div class="banner" id="banner" hidden role="status"></div>
+ </section>
+
+ <div class="grid2">
+  <section class="card" aria-labelledby="hTree">
+   <h2 id="hTree">The tree right now</h2>
+   <div class="tubes">
+    <div class="tube xy"><div class="glass" role="meter" id="mx" aria-label="Xylem pressure, from the roots" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="fx"></div><div class="tick" style="bottom:70%"><span>70</span></div><div class="tick" style="bottom:85%"><span>85</span></div></div><b>Xylem</b><div class="st" id="sx"></div></div>
+    <div class="tube ph"><div class="glass" role="meter" id="mp" aria-label="Phloem load, from the canopy" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="fp"></div><div class="tick" style="bottom:70%"><span>70</span></div><div class="tick" style="bottom:85%"><span>85</span></div></div><b>Phloem</b><div class="st" id="sp"></div></div>
+   </div>
+   <p class="note" style="margin:6px 0 0">Xylem pressure is the last 24 hours of quake energy, written as one equal magnitude (0 at M4, 50 at M6, 100 at M8). Phloem load mixes solar wind speed, Kp and a southward magnetic field. Both are game scales built from real measurements. A tube above 85 fails and recovers only below 78.</p>
+  </section>
+  <section class="card zones" aria-label="Roots, trunk and canopy">
+   <div class="zone"><b>Canopy · solar wind</b><div class="big" id="zc">…</div><div class="note" id="zc2"></div></div>
+   <div class="zone"><b>Trunk · Space Station</b><div class="big" id="zt">…</div><div class="note" id="zt2"></div></div>
+   <div class="zone"><b>Roots · earthquakes and tides</b><div class="big" id="zr">…</div><div class="note" id="zr2"></div></div>
+  </section>
+ </div>
+
+ <section class="card" aria-labelledby="hG" style="position:relative">
+  <h2 id="hG">The last 24 hours</h2>
+  <svg id="graph" viewBox="0 0 640 250" role="img" aria-label="Xylem pressure and phloem load over the last 24 hours" style="width:100%;height:auto;touch-action:none"></svg>
+  <div class="tip" id="gtip" hidden></div>
+  <details><summary class="note" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Show as a table</summary><div style="max-height:220px;overflow:auto"><table id="gtab"></table></div></details>
+ </section>
+
+ <section class="card" aria-label="What you hold">
+  <div class="res" id="res"></div>
+  <p class="note" id="qhead" style="margin:10px 0 0"></p><ol class="q" id="quest" style="margin:4px 0 0;padding-left:20px"></ol>
+ </section>
+
+ <section class="card" aria-label="Chambers">
+  <div class="tabs" role="tablist" aria-label="Chambers">
+   <button role="tab" aria-selected="true" data-tab="bridge" id="tb-bridge">Quake Bridge</button>
+   <button role="tab" aria-selected="false" data-tab="skiff" id="tb-skiff">Solar Skiff</button>
+   <button role="tab" aria-selected="false" data-tab="lantern" id="tb-lantern">Aurora Lanterns</button>
+   <button role="tab" aria-selected="false" data-tab="iss" id="tb-iss">Space Station</button>
+   <button role="tab" aria-selected="false" data-tab="tide" id="tb-tide">Tide Gate</button>
+  </div>
+
+  <div class="panel" id="p-bridge" role="tabpanel" aria-labelledby="tb-bridge">
+   <h3>Quake Bridge: pillars or springs?</h3>
+   <p class="note">Shaking has a rhythm that gets slower as the quake gets bigger. A bridge has a rhythm too. When the two match, the bridge swings wildly. Slide between stiff pillars and springy isolators, then shake it.</p>
+   <div class="row"><label>Quake <select id="bsrc"></select></label>
+    <label id="bmw" hidden>Magnitude <input type="range" id="bM" min="4" max="8" step="0.1" value="6"><b id="bMv">6.0</b></label>
+    <label id="bdw" hidden>Depth km <input type="range" id="bD" min="5" max="300" step="5" value="10"><b id="bDv">10</b></label></div>
+   <canvas class="stage" id="bcv" width="1000" height="360" aria-label="A bridge on pillars during an earthquake"></canvas>
+   <div class="row"><label>Pillars <input type="range" id="bs" min="0" max="100" value="50" aria-label="Stiffness: pillars to springs"> Springs</label><button class="btn go" id="bgo">Shake it</button></div>
+   <div class="verdict" id="bv" aria-live="polite">Pick a setting and shake.</div>
+   <canvas class="stage" id="bcurve" width="1000" height="220" aria-label="Damage for every setting from pillars to springs"></canvas>
+   <p class="note">The curve is damage for every setting, for this quake. Under the dashed line the bridge survives. Notice that the middle can be a trap: it is the setting that matches the shaking. This is a teaching model: ground period grows with magnitude, depth weakens the shaking, and the numbers are scaled for play. (Surface waves come mostly from shallow quakes, not deep ones.)</p>
+  </div>
+
+  <div class="panel" id="p-skiff" role="tabpanel" aria-labelledby="tb-skiff" hidden>
+   <h3>Solar Skiff: ride the wind</h3>
+   <p class="note">The wind speed you see above sets how fast the sparks fall. Tap a lane to move. Catch sparks, dodge flares. Too much pressure blows the fuse.</p>
+   <div class="row"><b>Spark <span id="ksc">0</span></b><span class="note">Time <span id="kt">45</span> s</span><span class="note">Pressure <span id="kp">0</span></span><button class="btn" id="ksail">Solar sail</button><button class="btn go" id="kgo">Launch</button></div>
+   <div style="max-width:420px;margin:0 auto"><canvas class="stage" id="kcv" width="420" height="560" aria-label="Skiff game: tap a lane to move"></canvas></div>
+   <div class="verdict" id="kv" aria-live="polite"></div>
+  </div>
+
+  <div class="panel" id="p-lantern" role="tabpanel" aria-labelledby="tb-lantern" hidden>
+   <h3>Aurora Lanterns: open the gate</h3>
+   <p class="note">Solar wind particles hit Earth's magnetic bubble. Turn the bubble so its gate faces the stream and the particles slide to the poles and light the lanterns. A southward magnetic field opens the gate wider.</p>
+   <div class="row"><b>Lit <span id="lsc">0</span></b><span class="note">Time <span id="lt">40</span> s</span><label>Turn <input type="range" id="ltilt" min="-40" max="40" value="0" aria-label="Turn the magnetic gate"></label><button class="btn go" id="lgo">Start</button></div>
+   <canvas class="stage" id="lcv" width="1000" height="520" aria-label="Aurora lantern game: turn the gate to funnel particles to the poles"></canvas>
+   <div class="verdict" id="lv" aria-live="polite"></div>
+  </div>
+
+  <div class="panel" id="p-iss" role="tabpanel" aria-labelledby="tb-iss" hidden>
+   <h3>Space Station: where, lit, and when you can see it</h3>
+   <canvas class="stage" id="icv" width="1000" height="420" aria-label="World map with the Space Station and its path"></canvas>
+   <div class="verdict" id="iv" aria-live="polite"></div>
+   <div id="ipass"></div>
+   <p class="note">Positions are computed in your browser from the station's orbit elements, which the collector fetches from CelesTrak. A pass is called visible only if your sky is dark (Sun more than 6 degrees below the horizon) and the station is in sunlight. Earth's shadow here is a simple cylinder, so shadow times can be off by seconds. If the orbit data is more than ten days old, passes show as unknown.</p>
+  </div>
+
+  <div class="panel" id="p-tide" role="tabpanel" aria-labelledby="tb-tide" hidden>
+   <h3>Tide Gate: guess the next high water</h3>
+   <p class="note">A tide clock, not a harbour forecast. It follows the Moon and Sun and gives two highs a day about 12 hours 25 minutes apart, bigger at new and full Moon. Real coasts add their own delay of hours and their own range, so never use it for sailing.</p>
+   <div class="chips"><span class="chip" id="tmoon"></span><span class="chip" id="tspring"></span><span class="chip" id="tplace"></span></div>
+   <svg id="tsvg" viewBox="0 0 640 220" role="img" aria-label="Tide clock for the next 26 hours; tap where you think the next high water is" style="width:100%;height:auto;touch-action:none;margin-top:8px"></svg>
+   <div class="verdict" id="tv" aria-live="polite">Tap the curve where you think the next high water peaks.</div>
+  </div>
+ </section>
+
+ <section class="card" aria-labelledby="hS">
+  <h2 id="hS">Soil: the tree's memory</h2>
+  <p class="note" id="soilnote"></p>
+  <details><summary class="note" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Show the days kept</summary><table id="soiltab"></table></details>
+  <p class="note">Each day keeps only public numbers: the biggest quake, the fastest wind, the tube readings and the orbit data's date. Nothing about you or where you are. Pinned days are never pruned. Everything lives in this browser.</p>
+ </section>
+</main>
+<script src="data/feeds.js"></script><script src="core.js"></script><script src="vendor/satellite.min.js"></script><script src="orbit.js"></script><script src="worldstate.js"></script>
+<script>
+SK.nav("tree.html","#5dffa8");
+const $=i=>document.getElementById(i),esc=SK.esc,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+if(SK.reducedMotion)document.documentElement.classList.add("reduced");
+const fmtT=ms=>new Date(ms).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+const fmtD=ms=>new Date(ms).toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"});
+let ST=null,EFF=null,MODE="live",SOIL=null,V=WS.vault.load();
+const today=()=>WS.dayOf(Date.now());
+
+/* ---------------- the state the page shows: live, a rehearsal, or the best of the soil ---------------- */
+function archiveState(base,b){
+  if(!b||!b.quake)return null;
+  const q=b.quake.quake,s=Object.assign({},base,{archive:b.quake.day});
+  s.roots=Object.assign({},base.roots,{maxMag:q.m,meq:q.m,big:{m:q.m,lat:q.lat,lon:q.lon,depth:q.depth,place:q.place,t:q.t,tsunami:!!q.tsunami},tsunami:!!q.tsunami});
+  const wv=b.wind?b.wind.wind.max:base.canopy.v;
+  s.canopy=Object.assign({},base.canopy,{v:wv,kp:b.wind?b.wind.wind.kp:base.canopy.kp});
+  s.vascular=WS.vascularStep(null,Math.round(WS.xylemOf(q.m)),WS.phloemOf(wv,s.canopy.kp,0));
+  s.resources=Object.assign({},base.resources,{stone:WS.slipProxy(q.m,q.depth).stone});
+  return s;
+}
+function pick(){
+  if(!ST)return;
+  if(MODE==="live")EFF=ST;
+  else if(MODE==="archive")EFF=archiveState(ST,SOIL)||ST;
+  else EFF=WS.rehearse(ST,MODE);
+}
+async function load(force){
+  ST=WS.state||WS.init(SK.data);pick();paint();drawAll();                       // show the snapshot straight away
+  try{await WS.soil.save(ST)}catch(e){}
+  try{SOIL=await WS.soil.best();V.rings=SOIL.days;WS.vault.save(V)}catch(e){SOIL=null}
+  bridgeSrc();paint();
+  try{const s=await WS.refresh(force);if(s){ST=s;pick();paint();drawAll();bridgeSrc();try{await WS.soil.save(ST)}catch(e){}}}catch(e){}   // then top up from live feeds, quietly
+}
+
+/* ---------------- painting ---------------- */
+function paint(){
+  if(!EFF)return;const f=EFF.feeds,vs=EFF.vascular;
+  const names={quakes:"Quakes",wind:"Solar wind",kp:"Kp",iss:"Station orbit"};
+  $("feeds").innerHTML=Object.entries(f).map(([k,v])=>`<span class="chip ${v.status}" role="listitem"><i></i>${names[k]}: ${v.status}${isFinite(v.ageH)?` (${v.ageH<1?Math.round(v.ageH*60)+" min":v.ageH<48?v.ageH.toFixed(1)+" h":Math.round(v.ageH/24)+" days"} old)`:""}</span>`).join("")
+   +(EFF.live?`<span class="chip ${EFF.live.some(x=>/snapshot/.test(x))?"stale":"ok"}"><i></i>${esc(EFF.live.join(", "))}</span>`:"");
+  const bn=$("banner"),down=EFF.allFeedsDown,qt=WS.quiet(EFF)&&MODE==="live";
+  bn.hidden=!(MODE!=="live"||down||qt);
+  bn.textContent=MODE==="archive"?`Replaying the best of the soil: ${EFF.archive||"archive"}. Not today's data.`:MODE!=="live"?`Rehearsal: "${MODE}". These are what-if numbers, not live data, and nothing here is saved.`:down?"The live feeds are not reachable, so the tree is resting. Try the best of the last 30 days.":"A quiet day: both tubes are low. Try a rehearsal, or replay the best of the last 30 days.";
+  for(const [k,v,st] of [["x",vs.xylem,vs.cavitation?["bad","Cavitation: the roots are over-pressured. Solar sail is locked."]:vs.strainX?["warn","Strain: pressure is high."]:["","Flowing"]],["p",vs.phloem,vs.pooling?["bad","Pooling: the canopy is overloaded. Station relay bonus is off."]:vs.strainP?["warn","Strain: load is high."]:["","Flowing"]]]){
+    $("f"+k).style.height=v+"%";$("f"+k).classList.toggle("bad",st[0]==="bad");
+    const s=$("s"+k);s.className="st "+st[0];s.textContent=v+" · "+st[1];
+    const m=$("m"+(k==="x"?"x":"p"));m.setAttribute("aria-valuenow",v);m.setAttribute("aria-valuetext",(k==="x"?"Xylem pressure ":"Phloem load ")+v+" of 100, "+st[1]);}
+  const c=EFF.canopy,r=EFF.roots,lc=SK.loc();
+  $("zc").textContent=c.v?Math.round(c.v)+" km/s":"no reading";
+  $("zc2").textContent=[c.n!=null?"density "+c.n.toFixed(1)+"/cm³":"",c.kp!=null?"Kp "+c.kp.toFixed(1):"",c.bz!=null?"Bz "+c.bz.toFixed(1)+" nT"+(c.bz<-5?" (southward)":""):"",c.v&&c.n?"bubble edge ≈ "+magnetopause(c).toFixed(1)+" Earth radii":""].filter(Boolean).join(" · ");
+  $("zr").textContent=r.big?"M"+r.big.m.toFixed(1):"no quakes";
+  $("zr2").textContent=r.big?`${r.big.place}, ${Math.round(r.big.depth)} km deep. ${r.n24} quakes M2.5+ in 24 h${r.tsunami?". USGS issued a tsunami message for one.":""}${r.windowIs==="week"?" (none in 24 h: showing this week)":""}`:"";
+  if(window.__issNow)issText();
+  $("res").innerHTML=[["Stone",EFF.resources.stone,"from the biggest quake (game scale)"],["Spark",EFF.resources.spark,"from space weather (game scale)"],["Water",EFF.resources.water,"spring-tide strength today"],["Seeds",V.seeds,"earned in the chambers"],["Rings",V.rings||0,"days kept in the soil"]].map(a=>`<div><b>${a[1]}</b>${a[0]}<br><span>${a[2]}</span></div>`).join("")
+   +`<div><b>${V.stone}·${V.spark}·${V.water}</b>Vault<br><span>stone·spark·water you have banked</span></div>`;
+  quest();soil();graph();
+}
+function magnetopause(c){const P=1.6726e-6*c.n*c.v*c.v;return 10.7*Math.pow(P,-1/6)}  // Chapman-Ferraro scaling, in Earth radii
+const QN=["Shake the Quake Bridge","Ride the Solar Skiff","Light the Aurora Lanterns"];
+function questStep(i){if(V.quest.day!==today())V.quest={day:today(),steps:[false,false,false]};if(!V.quest.steps[i]){V.quest.steps[i]=true;if(V.quest.steps.every(Boolean)&&!V.quest.paid){V.quest.paid=true;V.seeds+=3;SK.toast("Daily tree complete: +3 seeds")}}WS.vault.save(V);quest()}
+function quest(){if(V.quest.day!==today())V.quest={day:today(),steps:[false,false,false]};$("qhead").innerHTML="<b>Today's three steps</b> (3 seeds when all done)";$("quest").innerHTML=QN.map((n,i)=>`<li class="${V.quest.steps[i]?"done":""}">${V.quest.steps[i]?"✓ ":""}${n}</li>`).join("")}
+function soil(){WS.soil.all().then(a=>{a.sort((x,y)=>y.day<x.day?-1:1);$("soilnote").textContent=`${a.length} day${a.length===1?"":"s"} kept (up to 30), ${a.filter(d=>d.pinned).length} pinned.`;
+  $("soiltab").innerHTML="<tr><th>Day</th><th>Biggest quake</th><th>Fastest wind</th><th>Pin</th></tr>"+a.map(d=>`<tr><td>${d.day}</td><td>${d.quake?"M"+d.quake.m.toFixed(1):"-"}</td><td>${d.wind?Math.round(d.wind.max)+" km/s":"-"}</td><td><button class="btn" style="min-height:36px;padding:0 10px" data-pin="${d.day}" aria-pressed="${!!d.pinned}">${d.pinned?"Pinned":"Pin"}</button></td></tr>`).join("")})}
+$("soiltab").addEventListener("click",async e=>{const d=e.target.dataset&&e.target.dataset.pin;if(!d)return;const on=e.target.getAttribute("aria-pressed")!=="true";await WS.soil.pin(d,on);soil()});
+
+/* ---------------- 24 hour graph ---------------- */
+function graph(){
+  const S=EFF.series,svg=$("graph"),W=640,H=250,L=36,Rr=104,T=12,B=30,w=W-L-Rr,h=H-T-B;
+  if(!S.length){svg.innerHTML=`<text x="20" y="60" fill="#8b97ab">No solar wind readings to plot.</text>`;$("gtab").innerHTML="";return}
+  const t0=S[0].t,t1=S[S.length-1].t,X=t=>L+(t-t0)/Math.max(1,t1-t0)*w,Y=v=>T+h-(v/100)*h;
+  const line=(k)=>S.map((s,i)=>(i?"L":"M")+X(s.t).toFixed(1)+" "+Y(s[k]).toFixed(1)).join("");
+  const last=S[S.length-1];
+  svg.innerHTML=[0,25,50,75,100].map(v=>`<line x1="${L}" x2="${L+w}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1c2433"/><text x="${L-6}" y="${Y(v)+4}" fill="#8b97ab" font-size="15" text-anchor="end">${v}</text>`).join("")
+   +[70,85].map(v=>`<line x1="${L}" x2="${L+w}" y1="${Y(v)}" y2="${Y(v)}" stroke="#8b97ab" stroke-dasharray="4 4"/><text x="${L+w+4}" y="${Y(v)+4}" fill="#8b97ab" font-size="15">${v===70?"strain 70":"fails 85"}</text>`).join("")
+   +[0,6,12,18,24].map(hh=>{const t=t1-(24-hh)*36e5;return `<text x="${X(t)}" y="${H-8}" fill="#8b97ab" font-size="15" text-anchor="middle">${hh===24?"now":fmtT(t)}</text>`}).join("")
+   +`<path d="${line("x")}" fill="none" stroke="#4a96e0" stroke-width="2"/><path d="${line("p")}" fill="none" stroke="#d98a1f" stroke-width="2" stroke-dasharray="7 3"/>`
+   +`<text x="${L+w+6}" y="${Y(last.x)-(last.x>=last.p?6:-12)}" fill="#e8eef7" font-size="15"><tspan fill="#4a96e0">●</tspan> Xylem</text><text x="${L+w+6}" y="${Y(last.p)-(last.p>last.x?6:-12)}" fill="#e8eef7" font-size="15"><tspan fill="#d98a1f">●</tspan> Phloem</text>`
+   +`<line id="gx" y1="${T}" y2="${T+h}" stroke="#e8eef7" stroke-opacity=".5" visibility="hidden"/>`;
+  $("gtab").innerHTML="<tr><th>Time</th><th>Xylem</th><th>Phloem</th><th>Wind km/s</th></tr>"+S.filter((s,i)=>i%6===0).map(s=>`<tr><td>${fmtT(s.t)}</td><td>${s.x}</td><td>${s.p}</td><td>${Math.round(s.v)}</td></tr>`).join("");
+  const tip=$("gtip");
+  const mv=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;if(px<L||px>L+w){lv();return}
+    const t=t0+(px-L)/w*(t1-t0);let b=S[0];for(const s of S)if(Math.abs(s.t-t)<Math.abs(b.t-t))b=s;
+    const gx=$("gx");gx.setAttribute("x1",X(b.t));gx.setAttribute("x2",X(b.t));gx.setAttribute("visibility","visible");
+    tip.hidden=false;tip.innerHTML=`${fmtT(b.t)}<br>Xylem ${b.x} · Phloem ${b.p}<br>Wind ${Math.round(b.v)} km/s`;
+    const pr=svg.parentElement.getBoundingClientRect();tip.style.left=clamp(e.clientX-pr.left+10,0,pr.width-150)+"px";tip.style.top=(r.top-pr.top+8)+"px"};
+  const lv=()=>{tip.hidden=true;const g=$("gx");if(g)g.setAttribute("visibility","hidden")};
+  svg.onpointermove=mv;svg.onpointerdown=mv;svg.onpointerleave=lv;
+}
+
+/* ---------------- tabs ---------------- */
+let TAB="bridge";
+function tab(n){TAB=n;for(const b of document.querySelectorAll(".tabs button"))b.setAttribute("aria-selected",b.dataset.tab===n);for(const p of document.querySelectorAll(".panel"))p.hidden=p.id!=="p-"+n;
+  if(n!=="skiff")skiff.run=false;if(n!=="lantern")lan.run=false;drawAll()}
+document.querySelector(".tabs").addEventListener("click",e=>{if(e.target.dataset.tab)tab(e.target.dataset.tab)});
+document.querySelector(".tabs").addEventListener("keydown",e=>{const bs=[...document.querySelectorAll(".tabs button")],i=bs.indexOf(document.activeElement);if(i<0||!/Arrow(Left|Right)/.test(e.key))return;const n=bs[(i+(e.key==="ArrowRight"?1:bs.length-1))%bs.length];n.focus();tab(n.dataset.tab)});
+function drawAll(){if(!EFF)return;({bridge:bridgeDraw,skiff:skiffDraw,lantern:lanDraw,iss:issDraw,tide:tideDraw})[TAB]()}
+for(const b of document.querySelectorAll("[data-reh]"))b.onclick=()=>setMode(b.dataset.reh);
+$("live").onclick=()=>setMode("live");$("archive").onclick=()=>{if(SOIL&&SOIL.quake)setMode("archive");else SK.toast("The soil has no quake saved yet. Come back tomorrow.")};
+$("refresh").onclick=()=>{$("refresh").disabled=true;load(true).finally(()=>{$("refresh").disabled=false})};
+function setMode(m){MODE=m;for(const b of document.querySelectorAll("[data-reh]"))b.setAttribute("aria-pressed",b.dataset.reh===m);$("archive").setAttribute("aria-pressed",m==="archive");$("live").setAttribute("aria-pressed",m==="live");pick();paint();bridgeSrc();drawAll()}
+
+/* ================= QUAKE BRIDGE ================= */
+const bq={t:0,run:false,res:null,raf:0};
+const bcv=$("bcv"),bX=bcv.getContext("2d"),ccv=$("bcurve"),cX=ccv.getContext("2d");
+function bridgeSrc(){const sel=$("bsrc"),cur=sel.value||"today",o=[["today",EFF&&EFF.roots.big?`Biggest in 24 h: M${EFF.roots.big.m.toFixed(1)}, ${Math.round(EFF.roots.big.depth)} km deep`:"Biggest today (no quake data)"]];
+  if(SOIL&&SOIL.quake)o.push(["best",`Best of 30 days: M${SOIL.quake.quake.m.toFixed(1)}`]);o.push(["what","What if…"]);
+  sel.innerHTML=o.map(a=>`<option value="${a[0]}">${esc(a[1])}</option>`).join("");sel.value=o.some(a=>a[0]===cur)?cur:"today";
+  $("bmw").hidden=$("bdw").hidden=sel.value!=="what"}
+function bq0(){const v=$("bsrc").value;if(v==="what")return{M:+$("bM").value,d:+$("bD").value,place:"your what-if quake"};
+  const q=v==="best"&&SOIL&&SOIL.quake?SOIL.quake.quake:EFF&&EFF.roots.big?{m:EFF.roots.big.m,depth:EFF.roots.big.depth,place:EFF.roots.big.place}:{m:5,depth:10,place:"a pretend quake"};
+  return{M:q.m,d:Math.max(1,q.depth||10),place:q.place}}
+const bs=()=>+$("bs").value/100;
+$("bsrc").onchange=()=>{bridgeSrc();bq.res=null;bridgeDraw()};
+for(const [i,o] of [["bM","bMv"],["bD","bDv"]])$(i).oninput=()=>{$(o).textContent=$(i).value;bq.res=null;bridgeDraw()};
+$("bs").oninput=()=>{bq.res=null;bridgeDraw()};
+function bridgeDraw(){
+  const S=bq0(),m=WS.bridge(S.M,S.d,bs()),W=bcv.width,H=bcv.height,g=H-60,ph=Math.atan2(2*m.zeta*m.r,1-m.r*m.r);
+  const w=2*Math.PI/m.Tg,tt=bq.t,gx=bq.run||bq.res&&SK.reducedMotion?clamp(m.ag*9.81/(w*w)*70,0,46)*Math.sin(w*tt):0;
+  const rel=bq.run||bq.res&&SK.reducedMotion?clamp(m.travel*70,0,100)*Math.sin(w*tt-ph):0;
+  const failing=bq.res&&!bq.res.pass&&(bq.t>2||SK.reducedMotion);
+  bX.clearRect(0,0,W,H);bX.fillStyle="#0a1220";bX.fillRect(0,0,W,H);
+  bX.fillStyle="#1b2a1e";bX.fillRect(0,g,W,60);bX.fillStyle="#2c4a35";bX.fillRect(0,g,W,5);
+  const s=bs(),px=[90,300,500,700,910],deckY=g-110;
+  const pts=px.map((x,i)=>[x+gx+(i>0&&i<4?rel*(i===2?1:.9):0),deckY+(i>0&&i<4?Math.sin(w*tt*2+i)*1.5:0)]);
+  for(let i=1;i<4;i++){const bx=px[i]+gx,tx=pts[i][0],ty=pts[i][1]+10;
+    const wd=26-16*s;bX.strokeStyle=failing?"#ff5d5d":"#8b97ab";bX.lineWidth=wd;bX.lineCap="round";bX.beginPath();bX.moveTo(bx,g);
+    if(s>.5){const n=7;for(let k=1;k<=n;k++){bX.lineTo(bx+(tx-bx)*k/n+(k%2?8:-8)*s,g+(ty-g)*k/n)}bX.lineWidth=3+3*(1-s)}else bX.lineTo(tx,ty);bX.stroke();
+    if(failing){bX.strokeStyle="#ff5d5d";bX.lineWidth=2;bX.beginPath();bX.moveTo(bx-10,g-40);bX.lineTo(bx+4,g-58);bX.lineTo(bx-6,g-76);bX.stroke()}}
+  bX.strokeStyle=failing?"#ff8a8a":"#e8eef7";bX.lineWidth=12;bX.lineJoin="round";bX.beginPath();pts.forEach((p,i)=>i?bX.lineTo(p[0],p[1]):bX.moveTo(p[0],p[1]));bX.stroke();
+  bX.fillStyle="#ffb547";for(const k of [.25,.6]){const x=pts[0][0]+(pts[4][0]-pts[0][0])*k;bX.fillRect(x-20,deckY-26,40,16);bX.fillRect(x-14,deckY-38,16,12)}
+  bX.fillStyle="#8b97ab";bX.font="30px Inter,sans-serif";bX.fillText(`M${S.M.toFixed(1)}, ${Math.round(S.d)} km deep`,16,36);bX.fillText(`ground ${m.Tg.toFixed(2)} s · bridge ${m.Ts.toFixed(2)} s`,16,72);
+  if(!bq.res){bX.fillText(`match ${(m.r).toFixed(2)}× (1.00 = resonance)`,16,108)}
+  curve(S,m);
+}
+function curve(S,m){
+  const W=ccv.width,H=ccv.height,L=60,B=34,T=14,w=W-L-20,h=H-T-B,Y=v=>T+h-clamp(v/2,0,1)*h,X=s=>L+s*w;
+  cX.clearRect(0,0,W,H);cX.fillStyle="#0a1220";cX.fillRect(0,0,W,H);cX.font="28px Inter,sans-serif";cX.fillStyle="#8b97ab";
+  for(const v of [0,1,2]){cX.fillText(v===2?"2+":v,16,Y(v)+6)}cX.fillText("pillars",L,H-8);cX.fillText("springs",L+w-70,H-8);cX.fillText("damage",16,T+4);
+  cX.strokeStyle="#8b97ab";cX.setLineDash([8,6]);cX.beginPath();cX.moveTo(L,Y(1));cX.lineTo(L+w,Y(1));cX.stroke();cX.setLineDash([]);
+  cX.fillStyle="#ff5d5d22";cX.fillRect(L,T,w,Y(1)-T);
+  cX.strokeStyle="#5dffa8";cX.lineWidth=3;cX.beginPath();for(let i=0;i<=100;i++){const D=WS.bridge(S.M,S.d,i/100).D;const x=X(i/100),y=Y(D);i?cX.lineTo(x,y):cX.moveTo(x,y)}cX.stroke();
+  const x=X(bs()),y=Y(m.D);cX.fillStyle=m.pass?"#5dffa8":"#ff5d5d";cX.beginPath();cX.arc(x,y,9,0,7);cX.fill();
+}
+function bridgeGo(){
+  const S=bq0(),m=WS.bridge(S.M,S.d,bs());bq.res=m;bq.t=0;bq.run=true;$("bgo").disabled=true;
+  $("bv").className="verdict";$("bv").textContent="Shaking…";
+  const end=()=>{bq.run=false;$("bgo").disabled=false;cancelAnimationFrame(bq.raf);
+    const why=m.pass?`The bridge held. Force reached ${Math.round(m.force/m.capF*100)}% of what the pillars can take and the deck travelled ${Math.round(m.travel/m.capZ*100)}% of its allowance.`:m.limit==="force"?`The pillars cracked. The deck felt ${Math.round(m.force/m.capF*100)}% of the force they can take. Stiff pillars pass the ground's push straight on. Try springs.`:`The springs ran out of travel. The deck moved ${Math.round(m.travel/m.capZ*100)}% of its allowance. Slow, big shaking asks a lot of springs. Try stiffer.`;
+    let gain="";if(m.pass){const g=Math.round(5+(1-m.D)*15);V.stone+=g;V.best.bridge=Math.max(V.best.bridge,Math.round((1-m.D)*100));gain=` +${g} stone.`;questStep(0)}
+    $("bv").className="verdict "+(m.pass?"pass":"fail");$("bv").textContent=(m.pass?"Held. ":"Failed. ")+why+gain;WS.vault.save(V);paint();bridgeDraw()};
+  if(SK.reducedMotion){bq.t=1.3;end();return}
+  const t0=performance.now();const f=now=>{bq.t=(now-t0)/1000;bridgeDraw();if(bq.t<6)bq.raf=requestAnimationFrame(f);else end()};bq.raf=requestAnimationFrame(f);SK.buzz&&SK.buzz(40);
+}
+$("bgo").onclick=bridgeGo;
+
+/* ================= SOLAR SKIFF ================= */
+const kcv=$("kcv"),kX=kcv.getContext("2d");
+const skiff={run:false,lane:1,x:210,items:[],score:0,time:45,pr:0,stun:0,sail:0,cd:0,spawn:0,msg:"",seed:7,raf:0,oc:false,relay:false};
+const rnd=()=>{skiff.seed=(skiff.seed*16807)%2147483647;return skiff.seed/2147483647};
+function sailLocked(){return EFF&&EFF.vascular.cavitation}
+function skiffDraw(){
+  const W=kcv.width,H=kcv.height;kX.clearRect(0,0,W,H);const g=kX.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1a0f06");g.addColorStop(1,"#04070d");kX.fillStyle=g;kX.fillRect(0,0,W,H);
+  kX.strokeStyle="#ffffff14";for(const x of [W/3,2*W/3]){kX.beginPath();kX.moveTo(x,0);kX.lineTo(x,H);kX.stroke()}
+  for(const it of skiff.items){if(it.t==="orb"){kX.fillStyle="#ffd36b";kX.beginPath();kX.arc(it.x,it.y,12,0,7);kX.fill();kX.strokeStyle="#fff5";kX.stroke()}else{kX.fillStyle="#ff5d5d";kX.beginPath();kX.moveTo(it.x,it.y-18);kX.lineTo(it.x+14,it.y+14);kX.lineTo(it.x-14,it.y+14);kX.closePath();kX.fill()}}
+  const px=skiff.x,py=H-70;kX.save();kX.translate(px,py);if(skiff.stun>0){kX.globalAlpha=.5}
+  if(skiff.sail>0){kX.strokeStyle="#6cb8ff";kX.lineWidth=3;kX.beginPath();kX.arc(0,-6,38,Math.PI*1.1,Math.PI*1.9);kX.stroke()}
+  kX.fillStyle="#e8eef7";kX.beginPath();kX.moveTo(0,-24);kX.lineTo(16,18);kX.lineTo(0,10);kX.lineTo(-16,18);kX.closePath();kX.fill();kX.restore();
+  kX.fillStyle="#2a2216";kX.fillRect(10,10,W-20,10);kX.fillStyle=skiff.pr>=85?"#ff5d5d":skiff.pr>=70?"#ffb547":"#5dffa8";kX.fillRect(10,10,(W-20)*skiff.pr/100,10);
+  kX.fillStyle="#8b97ab";kX.font="16px Inter,sans-serif";kX.fillText("pressure (fuse at 85)",12,40);
+  if(skiff.stun>0){kX.fillStyle="#ff8a8a";kX.font="600 20px Sora,sans-serif";kX.fillText("Fuse blown!",W/2-60,H/2)}
+  if(!skiff.run&&skiff.msg){kX.fillStyle="#e8eef7";kX.font="600 18px Sora,sans-serif";kX.fillText(skiff.msg,16,H/2)}
+  $("ksc").textContent=Math.floor(skiff.score);$("kt").textContent=Math.max(0,Math.ceil(skiff.time));$("kp").textContent=Math.round(skiff.pr);
+  const sl=sailLocked();$("ksail").disabled=sl||!skiff.run||skiff.cd>0;$("ksail").textContent=sl?"Sail locked":skiff.sail>0?"Sailing":skiff.cd>0?"Sail "+Math.ceil(skiff.cd)+"s":"Solar sail";
+}
+function skiffStart(){const c=EFF.canopy,v=c.v||430,kp=c.kp==null?2:c.kp;
+  Object.assign(skiff,{run:true,lane:1,x:kcv.width/2,items:[],score:0,time:45,pr:EFF.vascular.pooling?45:0,stun:0,sail:0,cd:0,spawn:0,msg:"",
+    fall:clamp(180+(v-300)*.6,180,430),pFlare:.25+.5*clamp(kp/9,0,1),gust:c.bz!=null&&c.bz<-5,oc:kp>=5,relay:!!(EFF.omm&&window.__issNow&&__issNow.sun.state==="sunlit")&&!EFF.vascular.pooling});
+  $("kv").className="verdict";$("kv").innerHTML=`Wind ${Math.round(v)} km/s sets the speed.${skiff.oc?" <b>Overcharge:</b> Kp is "+kp.toFixed(0)+", sparks count double and pressure climbs faster.":""}${skiff.gust?" Southward field: flares come in pairs.":""}${skiff.relay?" Station relay: sparks +10% while it is in sunlight.":EFF.vascular.pooling?" Pooling: station relay off and you start with a loaded fuse.":""}${sailLocked()?" Cavitation: sail locked.":""}`;
+  if(!skiff.raf)skiff.raf=requestAnimationFrame(skiffLoop);
+}
+function skiffStep(dt){
+  if(!skiff.run)return;skiff.time-=dt;skiff.cd=Math.max(0,skiff.cd-dt);skiff.sail=Math.max(0,skiff.sail-dt);
+  const W=kcv.width,H=kcv.height,tx=(skiff.lane+.5)*W/3;
+  if(skiff.stun>0){skiff.stun-=dt;if(skiff.stun<=0)skiff.pr=55}else skiff.x+=(tx-skiff.x)*Math.min(1,dt*12);
+  skiff.pr=Math.max(0,skiff.pr-5*dt);
+  skiff.spawn-=dt;if(skiff.spawn<=0){skiff.spawn=.55;const fl=rnd()<skiff.pFlare,ln=Math.floor(rnd()*3);skiff.items.push({t:fl?"flare":"orb",x:(ln+.5)*W/3,y:-20,ln});
+    if(fl&&skiff.gust){skiff.items.push({t:"flare",x:((ln+1+Math.floor(rnd()*2))%3+.5)*W/3,y:-20})}}
+  const sp=skiff.fall*(skiff.sail>0?.8:1),py=H-70,rad=skiff.sail>0?46:26;
+  for(const it of skiff.items){it.y+=sp*dt;if(skiff.sail>0&&it.t==="orb"&&Math.abs(it.y-py)<160){it.x+=(skiff.x-it.x)*Math.min(1,dt*6)}
+    if(skiff.stun<=0&&Math.abs(it.x-skiff.x)<rad&&Math.abs(it.y-py)<26){it.dead=1;
+      if(it.t==="orb"){skiff.score+=(skiff.oc?2:1)*(skiff.relay?1.1:1);skiff.pr+=skiff.oc?8:5;SK.sfx&&SK.sfx("tick")}
+      else{skiff.pr+=18;SK.buzz&&SK.buzz(30)}}}
+  skiff.items=skiff.items.filter(i=>!i.dead&&i.y<H+30);
+  if(skiff.pr>=85&&skiff.stun<=0){skiff.stun=2;skiff.score=Math.max(0,skiff.score-2)}
+  if(skiff.time<=0)skiffEnd();
+}
+function skiffEnd(){skiff.run=false;const sc=Math.floor(skiff.score),g=Math.round(sc/4);V.spark+=g;V.best.skiff=Math.max(V.best.skiff,sc);WS.vault.save(V);questStep(1);skiff.msg=`Ride over: ${sc} sparks`;
+  $("kv").className="verdict pass";$("kv").textContent=`You caught ${sc} sparks and banked ${g} spark.`;paint();skiffDraw()}
+let kLast=0;function skiffLoop(now){skiff.raf=0;const dt=Math.min(.05,(now-kLast)/1000||0);kLast=now;skiffStep(dt);skiffDraw();if(skiff.run&&TAB==="skiff")skiff.raf=requestAnimationFrame(skiffLoop)}
+kcv.addEventListener("pointerdown",e=>{const r=kcv.getBoundingClientRect();skiff.lane=clamp(Math.floor((e.clientX-r.left)/r.width*3),0,2)});
+addEventListener("keydown",e=>{if(TAB==="skiff"&&skiff.run){if(e.key==="ArrowLeft")skiff.lane=Math.max(0,skiff.lane-1);if(e.key==="ArrowRight")skiff.lane=Math.min(2,skiff.lane+1);if(e.key===" "){e.preventDefault();sailGo()}}});
+function sailGo(){if(!skiff.run||skiff.cd>0||sailLocked())return;skiff.sail=3;skiff.cd=8}
+$("ksail").onclick=sailGo;$("kgo").onclick=()=>{kLast=performance.now();skiffStart()};
+
+/* ================= AURORA LANTERNS ================= */
+const lcv=$("lcv"),lX=lcv.getContext("2d");
+const lan={run:false,ps:[],lit:[],score:0,time:40,spawn:0,seed:11,raf:0,tilt:0,Rm:9.9,gate:16,glow:1};
+const lr=()=>{lan.seed=(lan.seed*16807)%2147483647;return lan.seed/2147483647};
+const EC={x:640,y:260,re:26};
+function lanSlots(){const a=[];for(const pole of [-1,1])for(let i=0;i<7;i++)a.push({pole,i,x:EC.x+(i-3)*9,y:EC.y+pole*(EC.re+18+(i%2)*6),t:0});return a}
+lan.lit=lanSlots();
+function lanDraw(){
+  const W=lcv.width,H=lcv.height,Rpx=lan.Rm*EC.re;lX.clearRect(0,0,W,H);lX.fillStyle="#04070d";lX.fillRect(0,0,W,H);
+  lX.fillStyle="#ffd36b";lX.beginPath();lX.arc(-60,H/2,120,0,7);lX.fill();                         // the Sun, off the left edge
+  lX.save();lX.translate(EC.x,EC.y);lX.rotate(-lan.tilt*Math.PI/180);
+  lX.strokeStyle="#4a96e055";lX.lineWidth=2;for(const L of [2,3.4,5,7]){lX.beginPath();for(let a=-85;a<=85;a+=5){const la=a*Math.PI/180,r=L*Math.cos(la)**2*EC.re;const x=r*Math.cos(la),y=r*Math.sin(la);a===-85?lX.moveTo(-x,y):lX.lineTo(-x,y)}lX.stroke()}
+  lX.restore();
+  lX.strokeStyle="#6cb8ff";lX.lineWidth=3;lX.beginPath();lX.arc(EC.x,EC.y,Rpx,Math.PI*.5,Math.PI*1.5);lX.stroke();                      // bubble edge, facing the Sun
+  const g=lan.gate*Math.PI/180,c=Math.PI-lan.tilt*Math.PI/180;lX.strokeStyle="#5dffa8";lX.lineWidth=7;lX.beginPath();lX.arc(EC.x,EC.y,Rpx,c-g,c+g);lX.stroke();
+  lX.fillStyle="#3a7bd5";lX.beginPath();lX.arc(EC.x,EC.y,EC.re,0,7);lX.fill();
+  for(const p of lan.ps){lX.fillStyle=p.in?"#5dffa8":"#ffd36b";lX.beginPath();lX.arc(p.x,p.y,4,0,7);lX.fill()}
+  for(const s of lan.lit){const a=clamp(s.t/4,0,1);lX.fillStyle=`rgba(120,255,170,${a*.9})`;lX.shadowColor="#5dffa8";lX.shadowBlur=18*a*lan.glow;lX.beginPath();lX.arc(s.x,s.y,8,0,7);lX.fill();lX.shadowBlur=0}
+  lX.fillStyle="#8b97ab";lX.font="26px Inter,sans-serif";lX.fillText(`bubble edge ≈ ${lan.Rm.toFixed(1)} Earth radii · gate ±${Math.round(lan.gate)}°`,14,34);if(lan.glow>1)lX.fillText("station in shadow: lanterns glow brighter (game rule)",14,66);
+  $("lsc").textContent=lan.score;$("lt").textContent=Math.max(0,Math.ceil(lan.time));
+}
+function lanStart(){const c=EFF.canopy,v=c.v||430,n=c.n||5,bz=c.bz==null?0:c.bz;
+  const slots=lanSlots();
+  Object.assign(lan,{run:true,ps:[],lit:slots,score:0,time:40,spawn:0,v,n,Rm:clamp(magnetopause({v,n}),5,14),gate:14+(bz<0?clamp(-bz,0,20)*1.2:0),glow:window.__issNow&&__issNow.sun.state==="eclipse"?1.25:1,tilt:+$("ltilt").value,dir:0,dirT:0});
+  $("lv").className="verdict";$("lv").textContent=`Wind ${Math.round(v)} km/s, density ${n.toFixed?n.toFixed(1):n}/cm³. ${bz<0?"Southward field: the gate is wider.":"Northward or weak field: the gate is narrow."}`;
+  if(!lan.raf)lan.raf=requestAnimationFrame(lanLoop);
+}
+function lanStep(dt){
+  if(!lan.run)return;lan.time-=dt;lan.tilt=+$("ltilt").value;lan.dirT-=dt;if(lan.dirT<=0){lan.dirT=4;lan.dir=(lr()-.5)*50}
+  for(const s of lan.lit)s.t=Math.max(0,s.t-dt);
+  lan.spawn-=dt;const rate=clamp(1.2+(lan.n||5)*.35,1.5,7);if(lan.spawn<=0){lan.spawn=1/rate;lan.ps.push({x:0,y:EC.y+lan.dir*5+(lr()-.5)*200,vx:(lan.v/430)*220,vy:0,in:false,phase:0})}
+  const Rpx=lan.Rm*EC.re;
+  for(const p of lan.ps){
+    if(p.phase===0){p.x+=p.vx*dt;p.y+=p.vy*dt;const dx=p.x-EC.x,dy=p.y-EC.y,d=Math.hypot(dx,dy);
+      if(d<=Rpx){const th=(Math.atan2(dy,-dx)*180/Math.PI),hit=th-lan.tilt;                                    // angle of arrival measured from the Sun direction
+        if(Math.abs(hit)<=lan.gate){p.in=true;p.phase=1;p.pole=dy<0?-1:1;p.t=0;p.sx=p.x;p.sy=p.y}else{p.phase=2;p.vy=(dy<0?-1:1)*140;p.vx=60}}}
+    else if(p.phase===1){p.t+=dt*1.2;const k=Math.min(1,p.t),tx=EC.x,ty=EC.y+p.pole*(EC.re+18);p.x=p.sx+(tx-p.sx)*k;p.y=p.sy+(ty-p.sy)*k;
+      if(k>=1){const sl=lan.lit.filter(s=>s.pole===p.pole);const s=sl[Math.floor(lr()*sl.length)];if(s.t<=0){lan.score+=1;}s.t=4;p.dead=1}}
+    else{p.x+=p.vx*dt;p.y+=p.vy*dt}
+  }
+  lan.ps=lan.ps.filter(p=>!p.dead&&p.x<lcv.width+20&&p.y>-20&&p.y<lcv.height+20);
+  if(lan.time<=0)lanEnd();
+}
+function lanEnd(){lan.run=false;const sc=lan.score,s=Math.floor(sc/20);V.seeds+=s;V.best.lantern=Math.max(V.best.lantern,sc);WS.vault.save(V);questStep(2);
+  $("lv").className="verdict pass";$("lv").textContent=`You lit ${sc} lanterns${s?` and grew ${s} seed${s>1?"s":""}`:". Twenty lanterns grow a seed"}.`;paint();lanDraw()}
+let lLast=0;function lanLoop(now){lan.raf=0;const dt=Math.min(.05,(now-lLast)/1000||0);lLast=now;lanStep(dt);lanDraw();if(lan.run&&TAB==="lantern")lan.raf=requestAnimationFrame(lanLoop)}
+$("lgo").onclick=()=>{lLast=performance.now();lanStart()};$("ltilt").oninput=()=>{lan.tilt=+$("ltilt").value;if(!lan.run)lanDraw()};
+lcv.addEventListener("pointermove",e=>{if(e.buttons){const r=lcv.getBoundingClientRect();$("ltilt").value=clamp(((e.clientY-r.top)/r.height-.5)*160,-40,40);lan.tilt=+$("ltilt").value;if(!lan.run)lanDraw()}});
+
+/* ================= SPACE STATION ================= */
+const icv=$("icv"),iX=icv.getContext("2d");let issRec=null,issPasses=null,issTick=0;
+function issInit(){const omm=ORB.issOmm(SK.data);issRec=omm?ORB.recOf(omm):null;issPasses=null;window.__issNow=issNow()}
+function issNow(){return issRec?ORB.state(issRec,new Date()):null}
+function issDraw(){
+  const W=icv.width,H=icv.height,pr=SK.proj(W,H,[-180,-75,180,80]),st=window.__issNow=issNow(),lc=SK.loc();
+  iX.clearRect(0,0,W,H);iX.fillStyle="#04070d";iX.fillRect(0,0,W,H);iX.fillStyle="#13243a";iX.strokeStyle="#2a4a72";iX.lineWidth=1;SK.drawLand(iX,pr,"#13243a","#2a4a72");
+  if(st){const tr=ORB.track(issRec,new Date(),95,60);let last=null;iX.lineWidth=3;for(const p of tr){const [x,y]=pr(p[0],p[1]);if(last&&Math.abs(x-last[0])<W/2){iX.strokeStyle=p[2]==="eclipse"?"#4a5a78":"#ffd36b";iX.beginPath();iX.moveTo(last[0],last[1]);iX.lineTo(x,y);iX.stroke()}last=[x,y]}
+    const [x,y]=pr(st.lat,st.lon);iX.fillStyle=st.sun.state==="eclipse"?"#9aa7c2":"#ffd36b";iX.beginPath();iX.arc(x,y,9,0,7);iX.fill();iX.strokeStyle="#fff";iX.lineWidth=2;iX.stroke()}
+  const [hx,hy]=pr(lc.lat,lc.lon);iX.strokeStyle="#5dffa8";iX.lineWidth=3;iX.beginPath();iX.arc(hx,hy,10,0,7);iX.stroke();iX.fillStyle="#5dffa8";iX.font="28px Inter,sans-serif";iX.fillText(lc.name,hx+14,hy+7);
+  issText();
+  if(!issPasses&&issRec){issPasses=ORB.passes(ORB.issOmm(SK.data),lc,{hours:48});issPassList()}
+  if(!issRec){$("ipass").innerHTML="";}
+}
+function issText(){const st=window.__issNow;const z=$("zt"),z2=$("zt2");
+  if(!st){const msg="Orbit data not available";z.textContent="unknown";z2.textContent=msg;$("iv").textContent=msg+". The station's position and passes are marked unknown rather than guessed.";return}
+  const S={sunlit:"in sunlight",eclipse:"in Earth's shadow",edge:"at the edge of Earth's shadow"}[st.sun.state];
+  z.textContent=`${Math.abs(st.lat).toFixed(0)}°${st.lat<0?"S":"N"} ${Math.abs(st.lon).toFixed(0)}°${st.lon<0?"W":"E"}`;
+  z2.textContent=`${Math.round(st.alt)} km up, ${(st.speed*3600).toFixed(0)} km/h, ${S}${EFF&&EFF.vascular.pooling?". Pooling: relay bonus off.":""}`;
+  $("iv").textContent=`The station is over ${z.textContent}, ${Math.round(st.alt)} km up, moving ${st.speed.toFixed(1)} km/s, ${S}. Yellow track: sunlit. Grey: shadow.`}
+function issPassList(){const P=issPasses,lc=SK.loc();
+  if(!P||P.status!=="ok"){$("ipass").innerHTML=`<p class="note"><b>Passes: unknown.</b> ${esc(P?P.why:"no orbit data")}.</p>`;return}
+  const L={visible:["Visible","you can see it: dark sky, station lit"],daylight:["Daytime","station is up but the sky is too bright"],shadow:["Dark, unlit","dark sky but the station is in Earth's shadow"]};
+  const vis=P.passes.filter(p=>p.cls==="visible");
+  $("ipass").innerHTML=`<h3 style="margin-top:10px">Next 48 hours over ${esc(lc.name)}</h3><p class="note">${vis.length?`${vis.length} visible pass${vis.length>1?"es":""}.`:"No visible passes in the next 48 hours."} Orbit data is ${P.ageDays.toFixed(1)} days old.</p>`
+   +`<table><tr><th>When</th><th>Peak</th><th>Path</th><th>Sky</th></tr>`+P.passes.slice(0,8).map(p=>`<tr class="pass-${p.cls}"><td>${fmtD(p.rise)} ${fmtT(p.rise)}</td><td>${Math.round(p.max.el)}°</td><td>${ORB.compass(p.riseAz)} to ${ORB.compass(p.setAz)}, ${Math.round(p.seconds/60*10)/10} min</td><td><b>${L[p.cls][0]}</b>: ${L[p.cls][1]}</td></tr>`).join("")+`</table>`}
+SK.onLoc(()=>{issPasses=null;if(TAB==="iss")issDraw();if(TAB==="tide")tideDraw();paint()});
+
+/* ================= TIDE GATE ================= */
+let tide={ans:null};
+function tideDraw(){
+  const lc=SK.loc(),now=Date.now(),W=640,H=220,L=14,w=W-L-14,T=14,B=28,h=H-T-B,N=156,pts=[];let lo=9,hi=-9;
+  for(let i=0;i<=N;i++){const t=now+i*10*60e3,v=WS.tideHeight(t,lc.lat,lc.lon);pts.push([t,v]);lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  const X=t=>L+(t-now)/(26*36e5)*w,Y=v=>T+h-(v-lo)/Math.max(.01,hi-lo)*h,nh=WS.nextHighTide(now,lc.lat,lc.lon);
+  let s=`<path d="${pts.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join("")}" fill="none" stroke="#4a96e0" stroke-width="2.5"/>`
+   +[0,6,12,18,24].map(hh=>`<text x="${X(now+hh*36e5)}" y="${H-8}" fill="#8b97ab" font-size="15" text-anchor="middle">${hh?"+"+hh+" h":"now"}</text>`).join("");
+  if(tide.ans)s+=`<line x1="${X(tide.ans)}" x2="${X(tide.ans)}" y1="${T}" y2="${T+h}" stroke="#5dffa8" stroke-dasharray="5 4"/><text x="${X(tide.ans)+4}" y="${T+12}" fill="#5dffa8" font-size="15">you</text>`;
+  if(tide.ans&&nh)s+=`<line x1="${X(nh.t)}" x2="${X(nh.t)}" y1="${T}" y2="${T+h}" stroke="#ffb547"/><text x="${X(nh.t)+4}" y="${T+28}" fill="#ffb547" font-size="15">high water</text>`;
+  $("tsvg").innerHTML=s;const ph=WS.moonPhase(now),names=["new","waxing crescent","first quarter","waxing gibbous","full","waning gibbous","last quarter","waning crescent"];
+  $("tmoon").textContent="Moon: "+names[Math.round(ph*8)%8];const sf=WS.springFactor(now);$("tspring").textContent=sf>.75?"Spring tides: big range":sf<.25?"Neap tides: small range":"Between spring and neap";$("tplace").textContent="For "+lc.name+" (a clock, not a harbour table)";
+  $("tsvg")._m={now,X,w,L,nh};
+}
+$("tsvg").addEventListener("pointerdown",e=>{const sv=$("tsvg"),m=sv._m;if(!m||!m.nh)return;const r=sv.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*640,t=m.now+(px-m.L)/m.w*26*36e5;tide.ans=t;tideDraw();
+  const err=Math.round(Math.abs(t-m.nh.t)/6e4),g=err<=20?6:err<=60?3:err<=120?1:0;V.water+=g;WS.vault.save(V);
+  $("tv").className="verdict "+(g>=3?"pass":"");$("tv").textContent=`High water is at ${fmtT(m.nh.t)}. You were ${err} minutes out${g?`, so +${g} water`:". Look for where the curve stops rising"}. Real harbours run hours later or earlier than this clock, so check a local table before you rely on any tide.`;paint()});
+
+/* ---------------- start ---------------- */
+issInit();
+for(const k of ["bM","bD"])$(k).oninput();
+load(false).then(()=>{bridgeSrc();bridgeDraw();if(new URLSearchParams(location.search).get("tab"))tab(new URLSearchParams(location.search).get("tab"))});
+setInterval(()=>{if(document.hidden)return;window.__issNow=issNow();if(TAB==="iss")issDraw();else issText()},2000);
+window.__tree={WS,get ST(){return ST},get EFF(){return EFF},setMode,tab,bq,skiff,lan,skiffStart,skiffStep,skiffDraw,lanStart,lanStep,lanDraw,bridgeGo,issDraw,get V(){return V}};
+</script></body></html>

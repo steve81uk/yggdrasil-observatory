@@ -136,8 +136,11 @@ def flights():
 
 def quakes():
     d = get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson")
+    # The feed also lists explosions, quarry blasts and other non-earthquake events: keep earthquakes only.
+    # Field 6 is USGS's own tsunami flag (1 = a tsunami message exists for this event), kept so the tsunami warning chain is real.
     return [[f["properties"]["mag"], f["geometry"]["coordinates"][1], f["geometry"]["coordinates"][0],
-             f["geometry"]["coordinates"][2], f["properties"]["time"], f["properties"]["place"]] for f in d["features"]]
+             f["geometry"]["coordinates"][2], f["properties"]["time"], f["properties"]["place"], 1 if f["properties"].get("tsunami") == 1 else 0]
+            for f in d["features"] if f["properties"].get("type", "earthquake") == "earthquake" and f["properties"].get("mag") is not None]
 
 def eonet():
     d = get("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30&limit=300")

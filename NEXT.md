@@ -28,3 +28,7 @@
 ## 12 Dec 2026, 3D friends round
 - Done: creatures3d.js, menagerie.html, worldfriends.js (3D friends, 14 abilities, build mode). See docs/ROADMAP-2.md section 24.
 - Next: feed-driven quests that need an ability, weather and aurora in the world sky, stone skimming on the 3D water, challenge zones, daily chapter streak, friends' quizzes.
+
+## 12 Dec 2026, World Tree round
+- Done: tree.html, worldstate.js, orbit.js, quake filter and tsunami flag in collect.py. See docs/ROADMAP-2.md section 25.
+- Next: Tsunami Warning Chain from the tsunami flag, Day-Night Relay, Magnetic Shield, feed-driven Midgard sky, abilities that read the tubes. Needs one CI run before the tsunami flag shows in live data.
