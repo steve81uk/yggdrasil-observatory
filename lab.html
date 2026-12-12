@@ -44,6 +44,11 @@ input[type=range]{accent-color:var(--series-1);width:100%}
   <div class="plot"><canvas id="pg"></canvas><div class="tip"></div></div><div class="tbl"></div>
   <label class="mut" style="font-size:12px;display:block;margin-top:6px">Completeness magnitude M<sub>c</sub> <b id="mcv" style="color:var(--ink)"></b><input type="range" id="mc" min="2" max="6" step=".1"></label>
   <p class="note">Aki (1965) maximum likelihood, b = log₁₀e / (M̄ − (M<sub>c</sub> − ΔM/2)), error by Shi and Bolt (1982). A global feed mixes networks, so below about M4.5 it is incomplete: drag M<sub>c</sub> and watch b change. Tectonic regions usually sit near b ≈ 1.</p></section>
+<section class="card" id="ce"><div class="cardh"><div><h2>The sky from another star</h2><p>Stand on a real exoplanet and look up. The star is drawn at its true size and colour, next to our Sun as we see it.</p></div></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><label class="mut" for="exs">World</label><select id="exs" style="padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(255,255,255,.15)"></select><span class="big2" id="exb">–</span><span class="mut" id="exn"></span></div>
+  <div class="plot" style="height:220px"><canvas id="exc" style="width:100%;height:100%"></canvas></div>
+  <div class="work" id="exw" style="margin-top:8px"></div>
+  <p class="note">Star radius, temperature and orbit size are the NASA Exoplanet Archive default values (Caltech/IPAC, funded by NASA); we thank them. Angular size = 2·atan(R<sub>star</sub> / a). Star colour uses a standard blackbody approximation, so it is an estimate of what the eye would see. Starlight compared with Earth's sunlight = (R/R<sub>sun</sub>)² (T/5772 K)⁴ / a² with a in AU. Most of these planets are tidally locked, so the star hardly moves in their sky.</p></section>
  <section class="card" id="cn"><div class="cardh"><div><h2>Asteroid follow-up ranker</h2><p>This week's close approaches ranked by how much they deserve a telescope tonight.</p></div><button class="tg" type="button">Table</button></div>
   <div class="plot"><canvas id="pn"></canvas><div class="tip"></div></div><div class="tbl"></div>
   <p class="note">Priority = closeness (lunar distances) × size (from absolute magnitude H, albedo 0.14 assumed) × speed, scaled 0 to 100. Size from H is uncertain by about a factor of two. Data: NASA JPL close-approach API.</p></section>
@@ -146,6 +151,19 @@ windowChart();SK.onLoc(()=>windowChart());
      g.fillStyle=C("--text-primary");g.textAlign="right";g.font="11px 'JetBrains Mono', ui-monospace, monospace";g.fillText(r.n,a.pad.l-6,y+h/2+4);g.textAlign="left";g.fillStyle=C("--text-secondary");if(sx(r.p)+40<a.W)g.fillText(r.p,sx(r.p)+5,y+h/2+4)});g.font="11px Inter"},
    hit:(a,x,y)=>{const rowH=(a.H-a.pad.t-a.pad.b)/top.length,i=Math.floor((y-a.pad.t)/rowH),r=top[i];return r&&{r,y:a.pad.t+i*rowH,html:`<b>${esc(r.n)}</b> · priority ${r.p}<br>${esc(r.when)} UTC · ${r.ld.toFixed(1)} lunar distances<br>${r.v.toFixed(1)} km/s · about ${sz(r.km)} wide`}}});
  table($("cn"),["Asteroid","Priority","Closest (UTC)","Lunar dist","km/s","Size"],R.map(r=>[r.n,r.p,r.when,r.ld.toFixed(2),r.v.toFixed(1),sz(r.km)]))}
+/* ---------- exoplanet sky ---------- */
+{const X=D.exo||[];const sel=$("exs"),cv=$("exc");if(!X.length){$("ce").style.display="none"}else{
+ sel.innerHTML=X.map((r,i)=>`<option value="${i}">${esc(r[0])}</option>`).join("");
+ const RS_AU=0.0046524726,SUN_EARTH=2*Math.atan(RS_AU)*180/Math.PI;
+ const bb=T=>{const t=T/100;let r,g,b;r=t<=66?255:329.698727446*Math.pow(t-60,-.1332047592);g=t<=66?99.4708025861*Math.log(t)-161.1195681661:288.1221695283*Math.pow(t-60,-.0755148492);b=t>=66?255:t<=19?0:138.5177312231*Math.log(t-10)-305.0447927307;const c=v=>Math.max(0,Math.min(255,Math.round(v)));return[c(r),c(g),c(b)]};
+ const draw=()=>{const r=X[+sel.value],[nm,host,Rs,Teff,a,dist]=r;const th=2*Math.atan(Rs*RS_AU/a)*180/Math.PI,rel=Math.pow(Rs,2)*Math.pow(Teff/5772,4)/(a*a);const col=bb(Teff);
+  const dp=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dp;cv.height=H*dp;const g=cv.getContext("2d");g.scale(dp,dp);g.fillStyle="#04060d";g.fillRect(0,0,W,H);
+  const px=Math.min(W*.42,300)/Math.max(th,SUN_EARTH,.4);const cs="rgb("+col+")";
+  const disc=(x,y,deg,c,label)=>{const rr=Math.max(1.6,deg*px/2);const gr=g.createRadialGradient(x,y,rr*.8,x,y,rr*2.6);gr.addColorStop(0,c.replace("rgb","rgba").replace(")",",.35)"));gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.beginPath();g.arc(x,y,rr*2.6,0,6.3);g.fill();g.fillStyle=c;g.beginPath();g.arc(x,y,rr,0,6.3);g.fill();g.fillStyle="#cdd3e0";g.font="12px Inter";g.textAlign="center";const ly=Math.min(H-24,y+Math.max(rr*2.6,26)+14);g.fillText(label[0],x,ly);g.fillText(label[1],x,ly+15)};
+  disc(W*.27,H*.42,SUN_EARTH,"rgb(255,244,229)",["Our Sun from Earth",SUN_EARTH.toFixed(2)+"°"]);disc(W*.73,H*.42,th,cs,[host,th.toFixed(2)+"°"]);
+  $("exb").textContent=(th/SUN_EARTH).toFixed(1)+"× our Sun's width";$("exn").textContent=rel.toFixed(2)+"× Earth's sunlight"+(dist?" · "+(dist*3.2616).toFixed(1)+" light years away":"");
+  $("exw").innerHTML=`<div class="wh">Working for ${esc(nm)}</div>raw values (NASA Exoplanet Archive): star radius ${Rs} R☉ · temperature ${Teff} K · orbit ${a} AU<br>angular width = 2·atan(${Rs}·0.0046525 ÷ ${a}) = <b>${th.toFixed(3)}°</b> (Earth's Sun: 2·atan(0.0046525) = ${SUN_EARTH.toFixed(3)}°)<br>starlight = ${Rs}² × (${Teff}÷5772)⁴ ÷ ${a}² = <b>${rel.toFixed(3)}×</b> what Earth gets<br>colour: blackbody at ${Teff} K ≈ rgb(${col.join(", ")})`};
+ sel.onchange=draw;addEventListener("resize",draw);draw()}}
 /* ---------- 4. the sky's layer cake ---------- */
 {const acAlt=(gf.ac||[]).map(a=>a[3]/1000).filter(h=>h>.05);const MU=398600.4418;const satAlt=satAll.map(s=>{const n=s.MEAN_MOTION*2*Math.PI/86400;return Math.cbrt(MU/(n*n))-6371}).filter(h=>h>100&&h<60000);
  const edges=[];for(let e=-1.3;e<=4.8;e+=.1)edges.push(Math.pow(10,e));const hist=arr=>edges.slice(0,-1).map((e,i)=>arr.filter(h=>h>=e&&h<edges[i+1]).length);const HA=hist(acAlt),HS=hist(satAlt),ymax=Math.max(...HA,...HS);

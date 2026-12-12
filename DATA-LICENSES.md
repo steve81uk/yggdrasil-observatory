@@ -9,6 +9,7 @@ The code in this repository is MIT licensed (see `LICENSE`). The data it collect
 | `eonet`, `donki` | NASA EONET, NASA CCMC DONKI | Public domain | Free to use; credit given |
 | `neo`, `sentry` | NASA JPL SBDB close-approach API, JPL Sentry | Public domain | Free to use; credit given |
 | `fires` | NASA FIRMS (VIIRS NOAA-20) | No restrictions; acknowledgement requested | FIRMS acknowledgement text is on `credits.html` |
+| `exo` | NASA Exoplanet Archive (Caltech/IPAC, funded by NASA) | Free to use; acknowledgement requested | Host-star radius, temperature, orbit size for ten named worlds |
 | `f107` | NOAA SWPC (Penticton DRAO measurement) | Public domain (US Government work) | Daily 10.7 cm solar radio flux |
 | `alerts` | NOAA SWPC alerts, watches and warnings | Public domain (US Government work) | Headlines only |
 | `gdacs` | GDACS (European Commission JRC, UN OCHA) | Free use with credit | Event name, country, alert level and position |

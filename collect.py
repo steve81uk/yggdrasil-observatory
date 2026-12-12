@@ -5,7 +5,7 @@ Standard library only. Run:  python collect.py            (once)
                              python collect.py --loop 10  (every 10 min)
 Optional: python collect.py --lat 51.48 --lon 0.0
 """
-import json, gzip, urllib.request, urllib.error, time, sys, os, datetime as dt
+import json, gzip, urllib.parse, urllib.request, urllib.error, time, sys, os, datetime as dt
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "data", "feeds.js")
 args = sys.argv[1:]
@@ -68,7 +68,7 @@ VALID = {
     "fires": _rows(10, 4, {0: NUM, 1: NUM}),
     "gflights": _keys("ac", "n", sub=lambda v: None if v["n"] > 100 else f"only {v['n']} aircraft"),
     "gmarine": _rows(50), "gweather": _rows(100),
-    "f107": _rows(5, 2, {1: NUM}), "alerts": _rows(0, 3), "gdacs": _rows(5, 7, {5: NUM, 6: NUM}),
+    "exo": _rows(4, 7, {2: NUM, 3: NUM, 4: NUM}), "f107": _rows(5, 2, {1: NUM}), "alerts": _rows(0, 3), "gdacs": _rows(5, 7, {5: NUM, 6: NUM}),
 }
 CRITICAL = ["space", "quakes", "sats", "sky"]
 LICENCES = {"space": "NOAA SWPC, public domain", "sats": "CelesTrak (T.S. Kelso), free use with credit", "flights": "adsb.lol, ODbL 1.0",
@@ -77,7 +77,7 @@ LICENCES = {"space": "NOAA SWPC, public domain", "sats": "CelesTrak (T.S. Kelso)
     "donki": "NASA CCMC DONKI, public domain", "xray": "NOAA SWPC, public domain", "launches": "The Space Devs Launch Library 2, free tier with credit",
     "neo": "NASA JPL SBDB close-approach API, public domain", "sentry": "NASA JPL Sentry, public domain", "cycle": "SILSO, Royal Observatory of Belgium, CC BY-NC 4.0",
     "fires": "NASA FIRMS, no restrictions, credit requested", "today": "NASA GIBS / Worldview, public domain",
-    "f107": "NOAA SWPC, public domain", "alerts": "NOAA SWPC, public domain", "gdacs": "GDACS (European Commission JRC, UN OCHA), free use with credit"}
+    "exo": "NASA Exoplanet Archive (Caltech/IPAC), free use with acknowledgement", "f107": "NOAA SWPC, public domain", "alerts": "NOAA SWPC, public domain", "gdacs": "GDACS (European Commission JRC, UN OCHA), free use with credit"}
 HEALTH = {}
 
 def safe(name, fn):
@@ -274,6 +274,15 @@ def fires():
     rows = sorted(([k[0], k[1], round(v[0]), v[1]] for k, v in cells.items()), key=lambda r: -r[2])
     return rows[:7000]
 
+def exo():
+    """NASA Exoplanet Archive: host-star radius, temperature and orbit size for a few well-known worlds."""
+    names = ["TRAPPIST-1 e", "TRAPPIST-1 f", "Proxima Cen b", "Kepler-452 b", "Kepler-186 f", "TOI-700 d", "LHS 1140 b", "55 Cnc e", "Kepler-62 f", "GJ 1214 b"]
+    q = "select pl_name,hostname,st_rad,st_teff,pl_orbsmax,sy_dist,pl_rade from ps where default_flag=1 and pl_name in (" + ",".join("'%s'" % n for n in names) + ")"
+    d = get("https://exoplanetarchive.ipac.caltech.edu/TAP/sync?format=json&query=" + urllib.parse.quote(q), 40)
+    out = [[r["pl_name"], r["hostname"], r["st_rad"], r["st_teff"], r["pl_orbsmax"], r["sy_dist"], r["pl_rade"]] for r in d
+           if r.get("st_rad") and r.get("st_teff") and r.get("pl_orbsmax")]
+    return sorted(out, key=lambda r: names.index(r[0]))
+
 def f107():
     """NOAA 10.7 cm solar radio flux (F10.7): heats and puffs up the thermosphere, so it drives satellite drag."""
     rows = get("https://services.swpc.noaa.gov/json/f107_cm_flux.json")
@@ -334,9 +343,9 @@ def run():
     data = {"made": int(time.time()), "loc": [LAT, LON], "stamps": old.get("stamps", {})}
     for name, fn in [("space", swpc), ("sats", sats), ("flights", flights), ("quakes", quakes), ("eonet", eonet),
                      ("marine", marine), ("ships", ships), ("sky", sky), ("donki", donki), ("xray", xray),
-                     ("launches", launches), ("neo", neo), ("sentry", sentry), ("cycle", cycle), ("gmarine", gmarine), ("gweather", gweather), ("gflights", gflights), ("fires", fires), ("f107", f107), ("alerts", alerts), ("gdacs", gdacs), ("today", gibs_today)]:
+                     ("launches", launches), ("neo", neo), ("sentry", sentry), ("cycle", cycle), ("gmarine", gmarine), ("gweather", gweather), ("gflights", gflights), ("fires", fires), ("exo", exo), ("f107", f107), ("alerts", alerts), ("gdacs", gdacs), ("today", gibs_today)]:
         # Slow-changing feeds are kept for a few hours (CelesTrak asks for no more than one download every two hours)
-        slow = {"sats": 6, "today": 6, "cycle": 24, "launches": 3, "neo": 12, "sentry": 12, "donki": 2, "gmarine": 1, "gweather": 1, "gflights": 0, "fires": 2, "f107": 6, "gdacs": 1}
+        slow = {"sats": 6, "today": 6, "cycle": 24, "launches": 3, "neo": 12, "sentry": 12, "donki": 2, "gmarine": 1, "gweather": 1, "gflights": 0, "fires": 2, "exo": 168, "f107": 6, "gdacs": 1}
         if name in slow and old.get(name) and time.time() - data["stamps"].get(name, 0) < slow[name] * 3600:
             data[name] = old[name]; HEALTH[name] = {"status": "cached", "age_min": int((time.time()-data["stamps"].get(name,0))/60)}; print(f"  keep {name:<10} (fetched {HEALTH[name]['age_min']} min ago)"); continue
         v = safe(name, fn)
