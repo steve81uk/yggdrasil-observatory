@@ -110,6 +110,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <button role="tab" aria-selected="false" data-tab="skiff" id="tb-skiff">Solar Skiff</button>
    <button role="tab" aria-selected="false" data-tab="lantern" id="tb-lantern">Aurora Lanterns</button>
    <button role="tab" aria-selected="false" data-tab="tower" id="tb-tower">Transpiration Tower</button>
+   <button role="tab" aria-selected="false" data-tab="compass" id="tb-compass">Aurora Compass</button>
    <button role="tab" aria-selected="false" data-tab="iss" id="tb-iss">Space Station</button>
    <button role="tab" aria-selected="false" data-tab="tide" id="tb-tide">Tide Gate</button>
   </div>
@@ -154,6 +155,16 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <p class="note"><b>Model note.</b> Real: water is pulled up under tension by evaporation, drier air pulls harder, taller trees carry about 0.01 MPa per metre of extra tension from gravity, and a bubble breaks the chain. Real trees have thousands of pipes, and loss grows smoothly along a curve (P12, P50, P88), not at one line. Game choices: three pipes, the humidity slider (a tree cannot change the weather, only its leaf pores), and the speed. Many trees can refill some pipes, but only near zero tension, with living cells and water nearby, and how well depends on the species. The values for the two trees are illustrative, not measured species.</p>
   </div>
 
+  <div class="panel" id="p-compass" role="tabpanel" aria-labelledby="tb-compass" hidden>
+   <h3>Aurora Compass: where might it show?</h3>
+   <p class="note">The bright ring is NOAA's latest aurora forecast. Tap up to three places to set viewing markers. You get a chance, not a promise: a marker only scores in a dark sky, and clouds are not in this map.</p>
+   <div class="chips"><span class="chip" id="cpKp"></span><span class="chip" id="cpAge"></span></div>
+   <canvas class="stage" id="cpCv" width="1000" height="440" aria-label="World map with the aurora forecast; tap to place a viewing marker"></canvas>
+   <div class="row"><button class="btn" id="cpReset">Clear markers</button><b>Markers <span id="cpN">0</span> of 3</b></div>
+   <div class="verdict" id="cpV" aria-live="polite">Tap the map to place a marker.</div>
+   <p class="note"><b>Model note.</b> Real: NOAA's forecast grid and the Sun's height at each place. Simplified: dark means the Sun is more than 12 degrees below the horizon, twilight counts for less, and cloud, the Moon and city lights are not included. Kp is a planetary index updated every three hours; it says how far toward the equator aurora might reach, not whether you will see it. Scores are chances, never yes or no.</p>
+  </div>
+
   <div class="panel" id="p-iss" role="tabpanel" aria-labelledby="tb-iss" hidden>
    <h3>Space Station: where, lit, and when you can see it</h3>
    <canvas class="stage" id="icv" width="1000" height="420" aria-label="World map with the Space Station and its path"></canvas>
@@ -178,7 +189,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
   <p class="note">Each day keeps only public numbers: the biggest quake, the fastest wind, the tube readings and the orbit data's date. Nothing about you or where you are. Pinned days are never pruned. Everything lives in this browser.</p>
  </section>
 </main>
-<script src="data/feeds.js"></script><script src="core.js"></script><script src="vendor/satellite.min.js"></script><script src="orbit.js"></script><script src="worldstate.js"></script>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="core.js"></script><script src="vendor/satellite.min.js"></script><script src="orbit.js"></script><script src="worldstate.js"></script>
 <script>
 SK.nav("tree.html","#5dffa8");
 const $=i=>document.getElementById(i),esc=SK.esc,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -274,7 +285,7 @@ function tab(n){TAB=n;for(const b of document.querySelectorAll(".tabs button"))b
   if(n!=="skiff")skiff.run=false;if(n!=="lantern")lan.run=false;if(n!=="tower")tow.run=false;drawAll()}
 document.querySelector(".tabs").addEventListener("click",e=>{if(e.target.dataset.tab)tab(e.target.dataset.tab)});
 document.querySelector(".tabs").addEventListener("keydown",e=>{const bs=[...document.querySelectorAll(".tabs button")],i=bs.indexOf(document.activeElement);if(i<0||!/Arrow(Left|Right)/.test(e.key))return;const n=bs[(i+(e.key==="ArrowRight"?1:bs.length-1))%bs.length];n.focus();tab(n.dataset.tab)});
-function drawAll(){if(!EFF)return;({bridge:bridgeDraw,skiff:skiffDraw,lantern:lanDraw,tower:towDraw,iss:issDraw,tide:tideDraw})[TAB]()}
+function drawAll(){if(!EFF)return;({bridge:bridgeDraw,skiff:skiffDraw,lantern:lanDraw,tower:towDraw,compass:cpDraw,iss:issDraw,tide:tideDraw})[TAB]()}
 for(const b of document.querySelectorAll("[data-reh]"))b.onclick=()=>setMode(b.dataset.reh);
 $("live").onclick=()=>setMode("live");$("archive").onclick=()=>{if(SOIL&&SOIL.quake)setMode("archive");else SK.toast("The soil has no quake saved yet. Come back tomorrow.")};
 $("refresh").onclick=()=>{$("refresh").disabled=true;load(true).finally(()=>{$("refresh").disabled=false})};
@@ -547,10 +558,40 @@ $("towGo").onclick=()=>{towLast=performance.now();towStart()};
 for(const [ev,v] of [["pointerdown",true],["pointerup",false],["pointerleave",false],["pointercancel",false]])$("towBrake").addEventListener(ev,()=>{tow.brake=v});
 $("towBrake").addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){tow.brake=true}});$("towBrake").addEventListener("keyup",()=>{tow.brake=false});
 
+/* ================= AURORA COMPASS ================= */
+const cpCv=$("cpCv"),aX=cpCv.getContext("2d"),cp={marks:[],grid:null,max:0,bg:null,bgT:0};
+function cpGrid(){
+  if(cp.grid)return;const m=new Map();let mx=0;const o=(SK.data.space||{}).ovation;
+  if(o&&o.p)for(const r of o.p){let lo=r[0]>180?r[0]-360:r[0];const k=Math.round(lo)+","+Math.round(r[1]);m.set(k,Math.max(m.get(k)||0,r[2]));mx=Math.max(mx,r[2])}
+  cp.grid=m;cp.max=mx}
+function cpVal(lat,lon){let best=0;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const k=Math.round(lon+a)+","+Math.round(lat+b);const v=cp.grid.get(k);if(v&&Math.hypot(a,b)<=2.3)best=Math.max(best,v)}return best}
+const cpDark=(lat,lon)=>{const e=ORB.sunElev(lat,lon,new Date());return e<-12?1:e<-6?0.4:0}
+function cpDraw(){
+  cpGrid();const W=cpCv.width,H=cpCv.height,pr=SK.proj(W,H,[-180,-75,180,85]),o=(SK.data.space||{}).ovation,kp=EFF&&EFF.canopy.kp;
+  aX.clearRect(0,0,W,H);aX.fillStyle="#04070d";aX.fillRect(0,0,W,H);SK.drawLand(aX,pr,"#223f63","#4a7ab0");
+  aX.fillStyle="#00000044";for(let lat=-72;lat<=82;lat+=4)for(let lon=-180;lon<180;lon+=4){if(ORB.sunElev(lat,lon,new Date())>0){const [x,y]=pr(lat,lon);aX.fillRect(x-W/180,y-W/180,W/90,W/90)}}   // daylight is darkened out of the way: lit places are dimmed
+  if(o&&o.p)for(const r of o.p){const lo=r[0]>180?r[0]-360:r[0];if(r[1]<-75||r[1]>85)continue;const [x,y]=pr(r[1],lo);const a=clamp(r[2]/Math.max(20,cp.max),0.08,1);aX.fillStyle=`rgba(93,255,168,${a*.9})`;aX.fillRect(x-2,y-2,4,4)}
+  cp.marks.forEach((m,i)=>{const [x,y]=pr(m.lat,m.lon);aX.strokeStyle="#fff";aX.lineWidth=3;aX.beginPath();aX.arc(x,y,12,0,7);aX.stroke();aX.fillStyle="#fff";aX.font="600 22px Sora,sans-serif";aX.fillText(i+1,x+16,y+8)});
+  $("cpKp").textContent=kp==null?"Kp: no reading":"Kp now "+kp.toFixed(1);
+  if(o){const age=(Date.now()-Date.parse(o.fc))/36e5;$("cpAge").textContent="Forecast for "+fmtT(Date.parse(o.fc))+(age>3?" ("+age.toFixed(0)+" h old)":"");}else $("cpAge").textContent="No forecast data";
+}
+function cpScore(){
+  const lines=cp.marks.map((m,i)=>`${i+1}. ${Math.abs(m.lat).toFixed(0)}°${m.lat<0?"S":"N"} ${Math.abs(m.lon).toFixed(0)}°${m.lon<0?"W":"E"}: forecast ${m.v}, ${m.d===1?"dark sky":m.d?"twilight":"too bright"}`);
+  const sc=cp.marks.reduce((a,m)=>a+m.v*m.d,0);return {lines,sc:Math.round(sc)}}
+cpCv.addEventListener("pointerdown",e=>{
+  if(cp.marks.length>=3)return;cpGrid();const r=cpCv.getBoundingClientRect(),W=cpCv.width,H=cpCv.height,pr=SK.proj(W,H,[-180,-75,180,85]);
+  const px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H;let best=null,bd=1e9;
+  for(let lat=-75;lat<=85;lat+=1)for(let lon=-180;lon<180;lon+=2){const [x,y]=pr(lat,lon),d=(x-px)**2+(y-py)**2;if(d<bd){bd=d;best={lat,lon}}}
+  best.v=Math.round(cpVal(best.lat,best.lon));best.d=cpDark(best.lat,best.lon);cp.marks.push(best);$("cpN").textContent=cp.marks.length;
+  const t=cpScore();let msg=t.lines.join("\n");
+  if(cp.marks.length===3){const g=Math.round(t.sc/10);V.spark+=g;V.best.compass=Math.max(V.best.compass||0,t.sc);WS.vault.save(V);msg+=`\nScore ${t.sc}: a chance, not a promise. Banked ${g} spark.`;paint()}
+  $("cpV").style.whiteSpace="pre-line";$("cpV").textContent=msg;cpDraw()});
+$("cpReset").onclick=()=>{cp.marks=[];$("cpN").textContent=0;$("cpV").textContent="Tap the map to place a marker.";cpDraw()};
+
 /* ---------------- start ---------------- */
 issInit();
 for(const k of ["bM","bD"])$(k).oninput();
 load(false).then(()=>{bridgeSrc();bridgeDraw();if(new URLSearchParams(location.search).get("tab"))tab(new URLSearchParams(location.search).get("tab"))});
 setInterval(()=>{if(document.hidden)return;window.__issNow=issNow();if(TAB==="iss")issDraw();else issText()},2000);
-window.__tree={tow,towStart,towStep,towDraw,plc,plcAt,SPECIES,WS,get ST(){return ST},get EFF(){return EFF},setMode,tab,bq,skiff,lan,skiffStart,skiffStep,skiffDraw,lanStart,lanStep,lanDraw,bridgeGo,issDraw,get V(){return V}};
+window.__tree={cp,cpDraw,cpVal,cpDark,cpGrid,tow,towStart,towStep,towDraw,plc,plcAt,SPECIES,WS,get ST(){return ST},get EFF(){return EFF},setMode,tab,bq,skiff,lan,skiffStart,skiffStep,skiffDraw,lanStart,lanStep,lanDraw,bridgeGo,issDraw,get V(){return V}};
 </script></body></html>
