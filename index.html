@@ -39,6 +39,10 @@
 .tile .tag{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:2px 8px;align-self:flex-start}
 .tile::after{content:"";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;background:var(--c);opacity:.08}
 </style>
+<section class="tiles" style="padding-bottom:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+ <div class="card" id="yours" style="margin:0"><h3 style="margin:0 0 6px;font-size:20px">Make it yours</h3><p class="mut" style="margin:0 0 10px;font-size:14px">Choose how numbers appear on every page, and how many myths you want to meet.</p><div id="ysum" class="mut" style="font-size:13px;margin-bottom:10px"></div><button type="button" class="go" id="yopen" style="min-height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--acc);color:#041016;font-weight:600;cursor:pointer">⚙ Units and myths</button></div>
+ <div class="card" id="today" style="margin:0"><h3 style="margin:0 0 6px;font-size:20px">Today's find</h3><div id="tbody" style="font-size:14px">Looking at today's data…</div></div>
+</section>
 <section class="card" id="mystery" style="display:none;margin:0 0 18px"></section>
 <section class="tiles" id="tiles"></section>
 <p style="text-align:center;margin:0 0 40px;font-size:14px" class="mut">Built from free open data. <a href="credits.html">Sources, licences and credits</a> · <a href="riddles.html">The Riddle Contest</a> · <a href="https://github.com/steve81uk/yggdrasil-observatory">Code on GitHub</a></p>
@@ -137,4 +141,14 @@ tiles();SK.onLoc(()=>{tiles();rot=SK.loc().lon});SK.watchFeeds(()=>{location.rel
  if(gd)M.push([`The UN has a ${gd[1].toLowerCase()} alert out: ${gd[2]}. Where, and how bad?`,"Find it on the live globe.","planet.html"]);
  if(neo)M.push([`Asteroid ${neo[0]} is passing at ${(neo[2]*389.17).toFixed(1)} times the Moon's distance. Should we worry?`,"Size, speed and the Torino scale explained.","mimir.html"]);
  if(M.length){const doy=Math.floor(Date.now()/864e5),m=M[doy%M.length],el=document.getElementById("mystery");el.style.display="block";el.innerHTML=`<div class="mut" style="font-size:12px;letter-spacing:.08em;text-transform:uppercase">Today's live mystery</div><h2 style="margin:6px 0 4px;font-size:20px">${SK.esc(m[0])}</h2><p class="mut" style="margin:0 0 10px">${SK.esc(m[1])}</p><a class="btn" href="${m[2]}">Follow the thread →</a>`}}
-</script></body></html>
+</script><script>
+(function(){const P=SK.prefs,L={dist:{km:"kilometres",mi:"miles"},temp:{C:"Celsius",F:"Fahrenheit"},size:{m:"metres and kilograms",ft:"feet and pounds"},lore:{all:"myths from many traditions",norse:"Norse myths only",off:"no myths"}};
+ const sm=document.getElementById("ysum");if(sm)sm.textContent="Now: "+L.dist[P.dist]+", "+L.temp[P.temp]+", "+L.size[P.size]+", "+L.lore[P.lore]+".";
+ const yo=document.getElementById("yopen");if(yo)yo.onclick=()=>SK.openPrefs();
+ function fill(){const D=SK.data||{},b=document.getElementById("tbody");if(!b)return;const Q=(D.quakes||[]).slice().sort((a,c)=>c[0]-a[0])[0],K=D.space&&D.space.kp&&D.space.kp.length?D.space.kp[D.space.kp.length-1][1]:null;
+  const day=Math.floor(Date.now()/864e5),pick=["quake","aurora","sea","stars","sun","moon","storm","tree","deeptime"][day%9];
+  const lines=[];if(Q)lines.push(`The biggest quake this week was magnitude ${(+Q[0]).toFixed(1)}, ${String(Q[5]||"").replace(/^\d+ km \w+ of /,"near ")}.`);if(K!==null)lines.push(`Geomagnetic Kp is ${(+K).toFixed(1)} right now.`);
+  b.innerHTML=(lines.join(" ")||"Fresh data is on its way.")+` <a href="world.html">Walk Midgard</a> to find today's crystals, lanterns, buoys and new worlds.`+SK.loreHTML(pick,day)}
+ SK.ready?SK.ready(fill):fill();setTimeout(fill,1500)})();
+</script>
+</body></html>
