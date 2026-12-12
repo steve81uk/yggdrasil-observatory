@@ -73,8 +73,9 @@ function paint(){chips.querySelectorAll("button").forEach(b=>b.classList.toggle(
  $("info").innerHTML=`<b style="font-family:Sora;font-size:17px">${SK.esc(cur.name)}</b> ${SK.cert(cur.cert)} ${SK.src(cur.src)}<div id="rd" style="margin:6px 0;font-size:14px">${sel.r?SK.esc(cur.read(sel.r)):"Tap the map to read a value."}</div>`+SK.prov({source:cur.licence.split(",")[0],observed:stamp?new Date(stamp*1000).toUTCString():"unknown",retrieved:D.made?new Date(D.made*1000).toUTCString():"unknown",res:cur.res,units:cur.unit,status:f[0],method:cur.method,conf:cur.conf,licence:cur.licence})}
 function draw(){if(!W)return;const k=PZ.k;ctx.setTransform(DP,0,0,DP,0,0);ctx.fillStyle="#08111f";ctx.fillRect(0,0,W,H);ctx.setTransform(DP*k,0,0,DP*k,DP*PZ.tx,DP*PZ.ty);ctx.lineWidth=1/k;
  const rows=cur.rows(SK.data);
+ SK.drawLand(ctx,pr,"#101a2c",null);
  if(cur.blob){for(const r of rows){const p=pos(cur,r),g=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],70);const c=cur.blob(r);g.addColorStop(0,c);g.addColorStop(1,"rgba(0,0,0,0)");ctx.globalAlpha=.55;ctx.fillStyle=g;ctx.fillRect(p[0]-90,p[1]-90,180,180)}ctx.globalAlpha=1}
- SK.drawLand(ctx,pr,cur.blob?"rgba(30,44,70,.55)":"#16233a","#3d5580");
+ SK.drawLand(ctx,pr,cur.blob?null:"#1b2a45","#7f98c4");
  for(const r of rows){const p=pos(cur,r);if(cur.draw)cur.draw(ctx,r,p);if(cur.arrow){const [d,len]=cur.arrow(r),s=Math.max(4,len)*1.2,dx=Math.sin(d)*s,dy=-Math.cos(d)*s;ctx.strokeStyle="#DCE8F5";ctx.lineWidth=1.4/k;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]+dx,p[1]+dy);ctx.lineTo(p[0]+dx*.7-dy*.25,p[1]+dy*.7+dx*.25);ctx.moveTo(p[0]+dx,p[1]+dy);ctx.lineTo(p[0]+dx*.7+dy*.25,p[1]+dy*.7-dx*.25);ctx.stroke()}}
  if(sel.r){const p=pos(cur,sel.r);ctx.strokeStyle="#FFB86B";ctx.lineWidth=2/k;ctx.beginPath();ctx.arc(p[0],p[1],10/k*1.5,0,6.3);ctx.stroke()}}
 (function loop(){if(dirty){dirty=false;draw()}requestAnimationFrame(loop)})();

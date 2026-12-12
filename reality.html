@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reality Lab</title>
+<meta name="claude:search" content="A small physics experiment: 600 asteroids orbit the Sun while you change Jupiter's mass, and see how many asteroids it throws out.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: Tock the mechanic. PICTURE: a top-down orbit view and a histogram of orbit sizes where the gaps open up. */
+main{max-width:1000px;margin:0 auto;padding:14px max(2vw,12px) 60px;display:grid;gap:14px}
+h1{font:700 26px Sora;margin:6px 0 0}h2{font:700 18px Sora;margin:0 0 6px}
+.two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+canvas{width:100%;display:block;border-radius:12px;background:#08111f}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctl button{min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:#0b1019;color:var(--ink);cursor:pointer}
+input[type=range]{width:min(320px,100%);min-height:44px}
+</style></head><body>
+<main>
+ <div><h1>Reality Lab: the asteroid belt</h1><p class="mut" style="margin:4px 0 0">Was the belt a planet that blew up? Run the experiment. Real gravity, real orbits, and you choose how heavy Jupiter is.</p></div>
+ <section class="card"><div class="ctl"><label for="jm">Jupiter mass: <b id="jv">1.0</b> times real</label><input id="jm" type="range" min="0" max="6" step="0.5" value="1">
+  <button type="button" id="run">Pause</button><button type="button" id="reset">Restart</button><button type="button" id="p0">No Jupiter</button><button type="button" id="p1">Real Jupiter</button><button type="button" id="p5">Jupiter ×5</button></div>
+  <p style="margin:8px 0 0;font-size:14px">Time passed: <b id="yr">0</b> years. Asteroids left: <b id="n">0</b>.</p></section>
+ <div class="two"><section class="card"><h2>Top-down view</h2><canvas id="cv" height="320" aria-label="Top-down view of asteroids orbiting the Sun with Jupiter"></canvas></section>
+ <section class="card"><h2>How many asteroids at each distance</h2><canvas id="hist" height="320" aria-label="Histogram of asteroid orbit sizes with gaps"></canvas><p class="mut" style="font-size:12px;margin:4px 0 0">Dashed lines mark resonances with Jupiter, where real gaps exist but take far longer than this page runs: 3:1 at 2.50 AU, 5:2 at 2.82, 7:3 at 2.96, 2:1 at 3.28. 1 AU is the Earth to Sun distance.</p></section></div>
+ <section class="card"><h2>What this shows</h2>
+  <div id="txt"></div>
+  <dl class="prov"><dt>Method</dt><dd>Restricted three-body problem: the Sun and Jupiter (circular orbit, 5.2 AU) pull 600 massless asteroids. Leapfrog integration, step 0.02 years. The Sun is held still, which ignores a wobble of about 0.005 AU.</dd><dt>Not modelled</dt><dd>Asteroid collisions, planet building, Saturn, Mars, gas drag, giant planet migration. So this cannot say how the belt first formed.</dd><dt>Orbit size</dt><dd>Computed from each asteroid's energy, using the two-body formula with the Sun.</dd><dt>Confidence</dt><dd>Good for the direction of the effect: heavier Jupiter removes more of the belt. Low for exact counts, because only 600 asteroids are followed. None for the formation story.</dd><dt>Licence</dt><dd>Original simulation, equations from standard celestial mechanics</dd></dl></section>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("reality.html","#A58BFF");
+const $=id=>document.getElementById(id),GM=4*Math.PI*Math.PI,MJ=9.546e-4,AJ=5.2,NP=600,DT=0.02,A0=1.8,A1=4.4,RES=[[2.5,"3:1"],[2.82,"5:2"],[2.96,"7:3"],[3.28,"2:1"]];
+let P,J,t,run=true,rng;
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
+function init(){rng=mulberry(11);P=[];for(let i=0;i<NP;i++){const a=A0+rng()*(A1-A0),e=rng()*.25,th=rng()*6.2832,r=a*(1-e*Math.cos(0)),v=Math.sqrt(GM*(2/r-1/a))*1;const w=rng()*6.2832;
+  /* start near perihelion direction w, velocity perpendicular, so the orbit has eccentricity e */
+  const x=a*(1-e)*Math.cos(w),y=a*(1-e)*Math.sin(w),vp=Math.sqrt(GM*(1+e)/(a*(1-e)));P.push({x,y,vx:-vp*Math.sin(w),vy:vp*Math.cos(w),a,a0:a});}
+ J={ang:rng()*6.2832,w:2*Math.PI/Math.sqrt(AJ**3)};t=0}
+const m=()=>+$("jm").value*MJ;
+function acc(x,y,jx,jy,mj){const r2=x*x+y*y,r3=r2*Math.sqrt(r2),dx=jx-x,dy=jy-y,d2=dx*dx+dy*dy+1e-4,d3=d2*Math.sqrt(d2),jr3=AJ**3;return[-GM*x/r3+GM*mj*(dx/d3-jx/jr3),-GM*y/r3+GM*mj*(dy/d3-jy/jr3)]}
+function step(){const mj=m();for(let s=0;s<20;s++){const ja=J.ang+J.w*DT/2,jx0=AJ*Math.cos(J.ang),jy0=AJ*Math.sin(J.ang);const jx1=AJ*Math.cos(J.ang+J.w*DT/2),jy1=AJ*Math.sin(J.ang+J.w*DT/2),jx2=AJ*Math.cos(J.ang+J.w*DT),jy2=AJ*Math.sin(J.ang+J.w*DT);
+  for(const p of P){if(p.dead)continue;let [ax,ay]=acc(p.x,p.y,jx0,jy0,mj);p.vx+=ax*DT/2;p.vy+=ay*DT/2;p.x+=p.vx*DT;p.y+=p.vy*DT;[ax,ay]=acc(p.x,p.y,jx2,jy2,mj);p.vx+=ax*DT/2;p.vy+=ay*DT/2;const r=Math.hypot(p.x,p.y);if(r<.4||r>12||Math.hypot(p.x-jx2,p.y-jy2)<.02)p.dead=true;else{const v2=p.vx*p.vx+p.vy*p.vy,inv=2/r-v2/GM;p.a=inv>0?1/inv:99}}
+  J.ang+=J.w*DT;t+=DT}}
+const cv=$("cv"),c=cv.getContext("2d"),hc=$("hist"),h=hc.getContext("2d");
+function size(){for(const k of [cv,hc]){const dp=Math.min(devicePixelRatio||1,2);k.width=k.clientWidth*dp;k.height=320*dp;k.getContext("2d").setTransform(dp,0,0,dp,0,0)}}
+function draw(){const W=cv.clientWidth,H=320,s=Math.min(W,H)/2/6.2,cx=W/2,cy=H/2;c.fillStyle="#08111f";c.fillRect(0,0,W,H);c.strokeStyle="#1c2433";[1,2.5,5.2].forEach(r=>{c.beginPath();c.arc(cx,cy,r*s,0,6.3);c.stroke()});
+ c.fillStyle="#FFB86B";c.beginPath();c.arc(cx,cy,4,0,6.3);c.fill();c.fillStyle="#DCE8F5";for(const p of P){if(p.dead)continue;c.fillRect(cx+p.x*s-1,cy-p.y*s-1,2,2)}
+ c.fillStyle="#C6F27B";c.beginPath();c.arc(cx+AJ*Math.cos(J.ang)*s,cy-AJ*Math.sin(J.ang)*s,3+Math.cbrt(+$("jm").value)*2.2,0,6.3);c.fill();
+ const B=26,cnt=new Array(B).fill(0);for(const p of P){if(p.dead)continue;const k=Math.floor((p.a-A0)/(A1-A0)*B);if(k>=0&&k<B)cnt[k]++}const mx=Math.max(8,...cnt),w=hc.clientWidth;h.fillStyle="#08111f";h.fillRect(0,0,w,H);const bw=(w-40)/B;
+ cnt.forEach((v,i)=>{h.fillStyle="#36D9C5";const bh=v/mx*(H-50);h.fillRect(30+i*bw+1,H-26-bh,bw-2,bh)});
+ h.strokeStyle="#FFB86B";h.fillStyle="#8b97ab";h.font="11px Inter";h.setLineDash([4,3]);for(const [a,l] of RES){const x=30+(a-A0)/(A1-A0)*(w-40);h.beginPath();h.moveTo(x,6);h.lineTo(x,H-26);h.stroke();h.fillText(l,x-8,16)}h.setLineDash([]);
+ for(let a=2;a<=4;a+=.5){const x=30+(a-A0)/(A1-A0)*(w-40);h.fillText(a.toFixed(1),x-8,H-8)}
+ $("yr").textContent=Math.round(t).toLocaleString();$("n").textContent=P.filter(p=>!p.dead).length;
+ const lost=P.filter(p=>p.dead),far=lost.filter(p=>p.a0>3.2).length,k=+$("jm").value;
+ $("txt").innerHTML=(k===0?`${SK.cert("known")} With no Jupiter the belt stays smooth and nothing is lost. Nothing stirs it.`:`${SK.cert("known")} Jupiter's pull changes the shape of asteroid orbits. In this run ${lost.length} of ${NP} asteroids have been thrown into the Sun, out of the system or into Jupiter so far${lost.length?`, ${Math.round(far/lost.length*100)}% of them from the outer belt, closest to Jupiter`:""}. Try heavier Jupiters to speed it up.`)+`<p style="margin:6px 0;font-size:14px">${SK.cert("thought")} The real belt has gaps (Kirkwood gaps) at the dashed resonances, where Jupiter tugs the same asteroid at the same point every few orbits. At real Jupiter mass they take hundreds of thousands of years to open, far longer than this page can run, so you will not see them clearly here.</p><p style="margin:6px 0;font-size:14px">${SK.cert("thought")} Most scientists think Jupiter's stirring kept a planet from forming here. The "exploded planet" idea is not supported, since the belt holds only about 3 to 4 percent of the Moon's mass.</p><p style="margin:0;font-size:14px">${SK.cert("imagined")} Whether a planet was ever there is a question this experiment cannot answer, because it does not model how rocks stick together.</p>`}
+function loop(){if(run)for(let i=0;i<Math.max(1,Math.round(P.length?10:1));i++)step();draw();requestAnimationFrame(loop)}
+$("jm").oninput=()=>{$("jv").textContent=(+$("jm").value).toFixed(1)};$("run").onclick=()=>{run=!run;$("run").textContent=run?"Pause":"Run"};$("reset").onclick=init;
+for(const [id,v] of [["p0",0],["p1",1],["p5",5]])$(id).onclick=()=>{$("jm").value=v;$("jv").textContent=v.toFixed(1);init()};
+addEventListener("resize",size);size();init();loop();
+</script></body></html>

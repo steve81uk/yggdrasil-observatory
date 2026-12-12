@@ -75,3 +75,8 @@ One event a day: what happened, why it matters, what we know, what is unknown, w
 ## 16. Progress log
 - 12 Dec: shipped design tokens, certainty chips, provenance panel (SK.cert, SK.src, SK.prov), Genesis intro, six companions, Earth Alive (earth.html), Thalassa with water parcels (thalassa.html), Forecast Lab with a prediction log and scoreboard (forecast.html), Daily Discovery with five Mimir investigations and a timeline (discover.html), radar notice when aircraft data is far from the chosen place.
 - Not yet built: Compare Worlds, Reality Engine sandbox (N-body belt experiment), Planetary Connections Engine, Earth X-Ray, Sky Machine, Knowledge Constellation, ECharts/deck.gl/MapLibre migration, visual regression tests, 3D companion models, Blender renders, Android release signing, per-layer time scrubbing and NetCDF/Zarr tiles.
+
+## 17. Progress log, session 3 (12 Dec 2026)
+Built: Reality Lab (asteroid belt, honest about timescales), Connections (cause and effect chains with live numbers), Earth Alive land contrast fix, Thalassa speed.
+Smoke test: 30 pages, no script errors, desktop and phone sizes.
+Still not built: Compare Worlds, Earth X-Ray, Sky Machine, Knowledge Constellation, time scrubbing Time Machine, ECharts/deck.gl migration, visual regression tests, 3D companion models, Android signing, NetCDF/Zarr tiles, quality dashboard, canvas unit labels.

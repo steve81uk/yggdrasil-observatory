@@ -44,3 +44,4 @@ Not used: the OpenSky Network, whose data licence forbids public redistribution.
 | Folklore lines (lore) | Paraphrased from published myth and folklore, attributed by tradition | Original wording |
 
 | Open-Meteo multi-model forecasts (Forecast Lab) | ECMWF IFS, NOAA GFS and DWD ICON runs via Open-Meteo, fetched in the visitor browser | CC BY 4.0, non-commercial use |
+| Reality Lab / Connections | original simulation, standard celestial mechanics | n/a |

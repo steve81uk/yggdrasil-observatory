@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connections</title>
+<meta name="claude:search" content="Chains of cause and effect across the planet, from the Sun and ocean to weather, aurora and tsunami, each link marked as known, thought or possible, with a live number from today's data.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: Mímir, careful with the word "because". PICTURE: each chain is a row of linked boxes with a live number under it. */
+main{max-width:1000px;margin:0 auto;padding:16px max(2vw,12px) 60px;display:grid;gap:14px}
+h1{font:700 26px Sora;margin:6px 0 0}
+.ch{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.nd{padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#0b1019;font-size:14px}
+.ar{color:var(--yg-aurora);font-size:18px}
+.live{font-size:14px;margin:6px 0}.live b{color:var(--yg-solar)}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+</style></head><body>
+<main>
+ <div><h1>Connections</h1><p class="mut" style="margin:4px 0 0">Earth is one machine. Here are some of its links, with how sure we are of each, and a number from today.</p></div>
+ <div id="list" style="display:grid;gap:12px"></div>
+ <section class="card"><b>A rule we keep</b><p style="margin:6px 0 0;font-size:14px">Two things moving together does not mean one causes the other. Every link here has a physical reason behind it that scientists have tested, and where the evidence is weaker we say so with a label.</p></section>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("connections.html","#36D9C5");
+const E=SK.esc,D=()=>SK.data;
+const kp=()=>{const a=(D().space&&D().space.kp||[]).filter(r=>r[2]!=="p");return a.length?a[a.length-1][1]:null};
+const sst=()=>(D().gmarine||[]).map(r=>r[4]).filter(x=>x!=null);
+const wave=()=>(D().gmarine||[]).map(r=>r[2]).filter(x=>x!=null);
+const week=()=>(D().quakes||[]).filter(q=>q[4]>Date.now()-7*864e5);
+const C=[
+ {t:"Warm sea to hurricanes",chain:["Sun heats the ocean","Warm surface water (26.5 °C or more)","Moist air rises and spins","Tropical cyclone"],c:["known","known","thought"],
+  live:()=>{const s=sst();if(!s.length)return"";const w=s.filter(x=>x>=26.5).length;return`${w} of ${s.length} model sea points are at 26.5 °C or warmer. The warmest is ${Math.max(...s).toFixed(1)} °C.`},
+  note:"Warm water is needed but not enough: spin, little wind shear and moist air all matter, so warm sea does not guarantee a storm.",link:["earth.html","See sea temperature"]},
+ {t:"Sun to aurora",chain:["Solar wind and storms","Earth's magnetic shield is pushed","Particles hit the upper air near the poles","Aurora"],c:["known","known","known"],
+  live:()=>{const k=kp();return k==null?"":`Magnetic activity right now: Kp ${(+k).toFixed(1)} of 9.`},note:"How strong a storm will be hours ahead depends on the magnetic direction inside the arriving cloud, which is hard to know early.",link:["aurora.html","Open Aurora"]},
+ {t:"Ocean currents to mild winters",chain:["Warm water flows north","Heat passes to the air","North-west Europe is milder than similar latitudes"],c:["known","thought"],
+  live:()=>{const c=(D().gmarine||[]).filter(r=>r[5]!=null);return c.length?`Model shows ${c.length} sea points with current data. Open Thalassa to follow one parcel.`:""},note:"The Gulf Stream matters, but how much of Europe's mildness comes from it, versus winds and the shape of the continents, is still debated.",link:["thalassa.html","Follow the water"]},
+ {t:"Wind to waves to coasts",chain:["Wind blows over water","Waves grow with wind speed and distance","Swell crosses the ocean","Waves reach a coast"],c:["known","known","known"],
+  live:()=>{const w=wave();return w.length?`Tallest model wave today: ${Math.max(...w).toFixed(1)} m.`:""},note:"Wave models are good in open ocean and less certain near coasts.",link:["sea.html","Open the sea map"]},
+ {t:"Seabed quake to tsunami",chain:["Plates slip under the sea","Seabed lifts or drops","Water column moves","Tsunami"],c:["known","thought","thought"],
+  live:()=>{const w=week();return`${w.length} quakes of magnitude 2.5 or more in the last 7 days. Most are far too small or too deep to move the sea.`},note:"Only large, shallow quakes under or near the sea, usually where plates push together, tend to make damaging tsunamis, and some do not.",link:["hazards.html","Tsunami simulator"]},
+ {t:"Volcano to cooler year",chain:["Big eruption throws sulphur into the high air","Tiny droplets reflect sunlight","Surface cools for a year or two"],c:["known","known"],
+  live:()=>"The 1991 eruption of Pinatubo cooled the world by about half a degree for a year or two.",note:"The cooling is temporary. Volcanoes do not explain long-term warming, which is caused mainly by carbon dioxide from burning fuel.",link:["hazards.html","Volcano ash simulator"]}];
+document.getElementById("list").innerHTML=C.map(c=>`<section class="card"><b style="font:700 18px Sora">${E(c.t)}</b><div class="ch">${c.chain.map((n,i)=>`<span class="nd">${E(n)}</span>${i<c.chain.length-1?`<span class="ar" aria-hidden="true">→</span><span style="margin-right:2px">${SK.cert(c.c[i])}</span>`:""}`).join("")}</div><div class="live" data-i="${C.indexOf(c)}"></div><div class="note">${E(c.note)}</div><a href="${c.link[0]}" style="display:inline-block;margin-top:6px">${E(c.link[1])}</a></section>`).join("");
+function paint(){document.querySelectorAll(".live").forEach(el=>{const t=C[+el.dataset.i].live();el.innerHTML=t?`<b>Today:</b> ${E(t)}`:""})}paint();SK.watchFeeds(paint);
+</script></body></html>
