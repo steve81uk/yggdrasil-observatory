@@ -47,6 +47,8 @@ jobs:
           pip install --quiet playwright==1.49.1
           python -m playwright install --with-deps chromium
           python tests/smoke.py
+          pip install --quiet pillow
+          python tests/visual.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

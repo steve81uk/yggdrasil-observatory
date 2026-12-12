@@ -3,7 +3,7 @@
 (function(){
 const R=Math.PI/180;
 /* Nine realms of Yggdrasil, grouped so the bar stays simple: Earth (Midgard), Space (Asgard), What if (Ragnarök). */
-const GROUPS=[["Earth","Midgard",[["planet.html","Planet","the living globe, today"],["deeptime.html","Deep time","750 million years of moving continents"],["sea.html","Sea","waves and ships"],["quake.html","Pulse","earthquakes, volcanoes, analysis"],["radar.html","Sky radar","planes overhead"],["earth.html","Earth Alive","wind, cloud, waves, quakes, each with its source"],["thalassa.html","Thalassa","follow a drop of seawater"],["forecast.html","Forecast Lab","three weather models, scored"],["discover.html","Daily Discovery","one real event a day, and big questions"],["reality.html","Reality Lab","change Jupiter, watch the asteroid belt"],["connections.html","Connections","how sea, sun, air and rock link up"],["compare.html","Compare Worlds","two planets side by side"],["xray.html","Earth X-Ray","a slice through the planet"],["constellation.html","Constellation","every page as a star on one map"],["skymachine.html","Sky Machine","where every planet is, any time"]]],
+const GROUPS=[["Earth","Midgard",[["planet.html","Planet","the living globe, today"],["deeptime.html","Deep time","750 million years of moving continents"],["sea.html","Sea","waves and ships"],["quake.html","Pulse","earthquakes, volcanoes, analysis"],["radar.html","Sky radar","planes overhead"],["earth.html","Earth Alive","wind, cloud, waves, quakes, each with its source"],["thalassa.html","Thalassa","follow a drop of seawater"],["forecast.html","Forecast Lab","three weather models, scored"],["discover.html","Daily Discovery","one real event a day, and big questions"],["reality.html","Reality Lab","change Jupiter, watch the asteroid belt"],["connections.html","Connections","how sea, sun, air and rock link up"],["compare.html","Compare Worlds","two planets side by side"],["xray.html","Earth X-Ray","a slice through the planet"],["constellation.html","Constellation","every page as a star on one map"],["skymachine.html","Sky Machine","where every planet is, any time"],["quality.html","Data Quality","how fresh every feed is"]]],
 ["Space","Asgard",[["aurora.html","Aurora","northern lights and the AI forecast"],["links.html","Links","Sun to Earth chain, impact watch"],["sky.html","Sky","stars, planets and myths over you"],["orbit.html","Orbit","1,000+ live satellites"],["voyage.html","Voyage","6,000+ exoplanets, two suns, lightspeed"]]],
 ["What if","Ragnarök",[["ragnarok.html","Ragnarök lab","impacts, superstorms, supervolcanoes"],["outbreak.html","Outbreak","zombies, anywhere you click"],["hazards.html","Worldwide effects","tsunami, smoke, plastic, dust"]]],
 ["Play","Valhalla",[["flight.html","Bifröst Flight","fly the real solar system, invaders, tube"],["drift.html","Neon Drift","midnight city, speed = solar wind"],["lab.html","Mímir's Lab","glass charts and real analysis"],["studio.html","Mission Rehearsal","block out a launch or fly-by shot by shot"]]]];
@@ -341,7 +341,7 @@ let n=0;const t=setInterval(()=>{if(add()||++n>40)clearInterval(t)},100);
 })();
 
 /* Settings, units and lore.
-   Units: pages keep writing metric; when the visitor picks miles, Fahrenheit or feet the visible text is converted as it appears. Charts drawn on a canvas keep their own labels.
+   Units: pages keep writing metric; when the visitor picks miles, Fahrenheit or feet the visible text is converted as it appears. Text drawn on a canvas is converted too, by wrapping fillText.
    Lore: short lines from many traditions, shown only where they sit beside something on screen. */
 (function(){
 const KEY="ygg-prefs",P=SK.prefs={dist:"km",temp:"C",size:"m",lore:"all"};
@@ -361,6 +361,8 @@ if(RULES.length){const q=new Set();let sch=false;const run=()=>{sch=false;for(co
  const go=()=>{conv(document.body);mo.observe(document.body,{childList:true,subtree:true,characterData:true})};
  document.readyState==="loading"?document.addEventListener("DOMContentLoaded",go):go()}
 SK.convert=conv;
+SK.cvt=t=>{for(const [re,f] of RULES)t=t.replace(re,f);return t};
+if(RULES.length&&window.CanvasRenderingContext2D){const ft=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){return ft.call(this,typeof t==="string"?SK.cvt(t):t,...a)}}
 /* lore */
 const LORE={
 tree:[["Norse","In Norse myth the world tree Yggdrasil holds the nine worlds in its branches (Völuspá)."],["Hindu","In Hindu tradition the Kalpavriksha is a wish-granting tree that grows in the heavens."],["Maya","The Maya pictured a world tree, often a ceiba, joining the underworld, the Earth and the sky."],["Chinese","Chinese myth tells of Fusang, a giant tree in the east where the ten suns rested."],["Genesis","Genesis places a Tree of Life in the middle of the garden."]],

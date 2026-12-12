@@ -89,3 +89,11 @@ Still not built: Sky Machine, time scrubbing Time Machine, ECharts/deck.gl migra
 Built: Sky Machine (any date, Sun, Moon, planets, rise and set). Smoke test: 34 pages, no script errors.
 Git history rewritten with owner approval to remove the old home-city default coordinates and name; a bundle backup is kept off the repo. Old commit hashes may stay reachable on GitHub for a while until it garbage-collects.
 Still not built: ECharts/deck.gl migration, visual regression tests, 3D companion models, Android signing, NetCDF/Zarr tiles, quality dashboard, canvas unit labels.
+
+## 20. Progress log, session 6 (12 Dec 2026)
+Built: Data Quality page (feed freshness), visual and layout regression test (tests/visual.py, runs in CI, sideways scroll is a hard failure, look changes are warnings), canvas text now follows the unit chooser (fillText wrapper in core.js).
+Decisions, not built on purpose:
+- ECharts or deck.gl migration: the hand-drawn canvas charts are small, load fast offline and have no dependency. A library would add weight and a licence to track for no new feature.
+- NetCDF or Zarr tiles: the site is static on GitHub Pages and each feed is a small table. Tiles would only matter if we moved to high resolution grids, which would break the size limit.
+- Android release signing: needs a keystore and secrets, which the owner has ruled out. The debug build keeps working.
+- 3D companion models: parked until there is an art source with a clear licence.

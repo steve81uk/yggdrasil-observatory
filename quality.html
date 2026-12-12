@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Quality</title>
+<meta name="claude:search" content="How fresh each live data feed on Yggdrasil is, when it was last collected, how many rows it holds, and which feeds are stale, so you know what to trust.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: Mímir, saying plainly what is old. PICTURE: a table of feeds with a freshness bar. */
+main{max-width:1000px;margin:0 auto;padding:16px max(2vw,12px) 60px;display:grid;gap:14px}
+h1{font:700 26px Sora;margin:6px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 4px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+.bar{height:10px;border-radius:5px;background:#121a2a;min-width:80px;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.ok i{background:var(--yg-aurora)}.old i{background:var(--yg-solar)}.bad i{background:var(--yg-coral)}
+</style></head><body>
+<main>
+ <div><h1>Data Quality</h1><p class="mut" style="margin:4px 0 0">Every live feed, when it was last collected, and whether it is fresh. The collector runs every hour.</p></div>
+ <section class="card"><div id="sum" style="margin-bottom:8px;font-size:15px"></div><div style="overflow-x:auto"><table id="tb"></table></div></section>
+ <section class="card"><p class="mut" style="margin:0;font-size:13px">Fresh means collected within two hours. Ageing means up to six hours. Stale means older, and the page using it should say so. Row counts are what the collector kept, not everything the source has. This page checks age and size only. It does not check that a source is correct.</p></section>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("quality.html","#C6F27B");
+const D=SK.data,$=i=>document.getElementById(i),E=SK.esc;
+const KEYS={quakes:"quakes",gweather:"gweather",gmarine:"gmarine",space:"space",flights:"flights",sats:"sats",eonet:"eonet",marine:"marine",ships:"ships"};
+function size(k){const v=D[k];if(v==null)return"none";if(Array.isArray(v))return v.length+" rows";if(typeof v==="object"){const n=Object.keys(v).length;return n+" fields"}return "1 value"}
+function row(k,t){const age=t?(Date.now()/1000-t):null;let cls="bad",lab="no timestamp";if(age!=null){const h=age/3600;cls=h<=2?"ok":h<=6?"old":"bad";lab=h<=2?"Fresh":h<=6?"Ageing":"Stale"}
+ const pct=age==null?4:Math.max(4,100-Math.min(100,age/3600/12*100));
+ return{k,cls,lab,age,html:"<tr><td><b>"+E(k)+"</b></td><td><div class=\"bar "+cls+"\"><i style=\"width:"+pct+"%\"></i></div></td><td>"+E(lab)+"</td><td>"+(age==null?"":SK.ago?E(SK.ago(t)):Math.round(age/60)+" min ago")+"</td><td>"+E(size(k))+"</td></tr>"}}
+function paint(){const st=D.stamps||{},rows=Object.keys(st).sort().map(k=>row(k,st[k]));
+ const f=rows.filter(r=>r.cls==="ok").length;
+ $("sum").innerHTML="<b>"+f+" of "+rows.length+"</b> feeds are fresh."+(D.made?" Whole collection built "+E(SK.ago?SK.ago(D.made):"")+".":"");
+ $("tb").innerHTML="<tr><th>Feed</th><th>Freshness</th><th>Status</th><th>Collected</th><th>Size</th></tr>"+rows.map(r=>r.html).join("")}
+paint();SK.watchFeeds&&SK.watchFeeds(paint);
+</script></body></html>
