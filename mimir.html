@@ -57,7 +57,7 @@ blockquote{margin:12px 0 0;padding:8px 12px;border-left:2px solid var(--acc);fon
 <script>
 SK.nav("mimir.html","#3fe0d0");
 const $=id=>document.getElementById(id),esc=SK.esc,D=SK.data,A=window.Astronomy,X=window.SKOLL_EXO,ED=window.SKOLL_EDDA.lines;
-const CONF={est:["Established","c-est"],lik:["Likely","c-lik"],deb:["Debated","c-deb"],unk:["Nobody knows","c-unk"],live:["Live data","c-live"]};
+const CONF={est:["Established","c-est"],lik:["Likely","c-lik"],deb:["Debated","c-deb"],unk:["Nobody knows","c-unk"],live:["Live data","c-live"],mod:["Live data + model","c-lik"]};
 const badge=k=>`<span class="conf ${CONF[k][1]}">${CONF[k][0]}</span>`;
 const go=links=>links&&links.length?`<div class="go">${links.map(([h,t])=>`<a href="${h}">${esc(t)} →</a>`).join("")}</div>`:"";
 const src=s=>s?`<div class="src">How we know: ${s}</div>`:"";
@@ -99,6 +99,11 @@ const KB=[
 ];
 /* ---------- calculators ---------- */
 const H=[
+[/aftershock/i,aftershockAnswer],
+[/(drag|decay|sink|los(e|ing) height|losing altitude|falling|fall down|re-?entry).*(iss|satellite|orbit|station)|(iss|satellite|station|orbit).*(drag|decay|sink|los(e|ing) (height|altitude)|falling)/i,dragAnswer],
+[/(when|how (long|soon)).*(solar wind|storm|cme|it).*(arrive|reach|hit|get here)|\bl1\b|newell|coupling/i,arrivalAnswer],
+[/disaster|cyclone|hurricane|typhoon|flood|drought|gdacs|volcan/i,disasterAnswer],
+[/f10|solar flux|radio flux/i,fluxAnswer],
 [/aurora|northern lights|borealis/i,auroraAnswer],
 [/\b(iss|space station|tiangong|css)\b/i,issAnswer],
 [/how (long|far|many).*(to|reach|get|travel|fly|go)|travel time|journey/i,travelAnswer],
@@ -138,6 +143,16 @@ function render(q,a){const el=document.createElement("article");el.className="ca
   $("out").prepend(el);if(a.after)a.after(el);el.querySelectorAll(".sug button").forEach(b=>b.onclick=()=>{$("q").value=b.textContent;ask(b.textContent)});el.scrollIntoView({behavior:SK.reducedMotion?"auto":"smooth",block:"start"})}
 /* ---------- live-data answers: every number comes straight from the hourly feeds, so nothing is invented ---------- */
 const ago=t=>SK.ago(t/1000);
+function aftershockAnswer(){const Q=(D.quakes||[]).filter(q=>q[4]>Date.now()-7*864e5).sort((a,b)=>b[0]-a[0]);if(!Q.length||!window.SCI)return null;const b=Q[0],M=+b[0],age=(Date.now()-b[4])/864e5,t=Math.max(4,Math.floor(M-1)),p7=SCI.rjProb(M,t,age,age+7),pb=SCI.rjProb(M,M,age,age+30);
+ return{h:`M${M.toFixed(1)} ${b[5]}: ${Math.round(p7*100)}% chance of M${t}+ aftershock this week`,c:"mod",a:`<p>The biggest quake of the past week was <b>M${M.toFixed(1)}</b>, ${esc(b[5])}, ${SK.ago(b[4]/1000)}. Aftershocks fade with time in a known way (the Omori law), so their rate can be forecast even though single quakes cannot.</p><p>Using Reasenberg and Jones's generic Californian numbers: about <b>${Math.round(p7*100)}%</b> chance of at least one M${t} or larger in the next 7 days, and <b>${Math.round(pb*100)}%</b> chance of one as big as the mainshock in the next 30. Real sequences differ by region; agencies tune these per sequence.</p>`,s:"USGS quake feed, Reasenberg and Jones (1989)",l:[["lab.html#ca","Aftershock curve"],["quake.html","Quake globe"]]}}
+function dragAnswer(){const f=(D.f107||[]).at(-1),k=((D.space||{}).kp||[]).filter(r=>r[2]!=="p").at(-1);if(!f||!window.SCI)return null;const kp=k?+k[1]:2,r=SCI.decay(420,+f[1],kp),st=SCI.decay(420,+f[1],8);
+ return{h:`ISS is losing about ${Math.round(r.mPerDay)} m of height a day`,c:"mod",a:`<p>At 420 km there is still a trace of air. When the Sun is active (F10.7 radio flux now <b>${Math.round(f[1])}</b>) or a geomagnetic storm heats the upper atmosphere (Kp now <b>${kp.toFixed(1)}</b>), that air puffs up and drags harder.</p><p>Estimate: about <b>${Math.round(r.mPerDay)} m a day</b> today; a Kp 8 storm would push it to roughly ${Math.round(st.mPerDay)} m. The station fires its engines every few weeks to climb back. In February 2022 a modest storm brought down 38 new Starlink satellites this way.</p>`,s:"NOAA SWPC F10.7 and Kp, IPS thermosphere model",l:[["lab.html#cd","Drag chart"],["orbit.html","Orbit deck"]]}}
+function arrivalAnswer(){const sp=D.space||{},w=(sp.wind||[]).at(-1),m=(sp.mag||[]).at(-1);if(!w||!window.SCI)return null;const v=+w[1],min=SCI.l1Minutes(v),n=m?SCI.newell(v,+m[3],+m[2]):null;
+ return{h:`${min} minutes from L1 to Earth at ${Math.round(v)} km/s`,c:"live",a:`<p>The spacecraft at L1 sit about 1.5 million km sunward. Wind blowing at <b>${Math.round(v)} km/s</b> covers the last 1.41 million km to our magnetic bubble in about <b>${min} minutes</b>, so what they measure now reaches us then.</p>${n?`<p>How much energy gets in depends on speed and on the magnetic field turning south. The Newell coupling right now is <b>${n.ratio.toFixed(2)}×</b> a quiet day (${esc(n.state)}).</p>`:""}`,s:"NOAA SWPC real-time solar wind, Newell et al. (2007)",l:[["lab.html#cl","Nowcast chart"],["aurora.html","Aurora forecast"]]}}
+function disasterAnswer(){const G=(D.gdacs||[]).slice().sort((a,b)=>({Red:0,Orange:1,Green:2}[a[1]]??3)-({Red:0,Orange:1,Green:2}[b[1]]??3));if(!G.length)return null;const T={EQ:"earthquake",TC:"tropical cyclone",FL:"flood",VO:"volcano",DR:"drought",WF:"wildfire"};const top=G.slice(0,5);
+ return{h:`${G.filter(g=>g[1]!=="Green").length} orange or red disaster alerts right now`,c:"live",a:`<p>GDACS, run by the UN and the European Commission, scores each event by likely human impact.</p><ul>${top.map(g=>`<li><b>${esc(g[1])}</b> ${esc(T[g[0]]||g[0])}: ${esc(g[2])}${g[7]?` <span class="mut">(${esc(g[7])})</span>`:""}</li>`).join("")}</ul>`,s:"GDACS (European Commission JRC, UN OCHA)",l:[["planet.html","See them on the globe"]]}}
+function fluxAnswer(){const F=D.f107||[];if(!F.length)return null;const f=+F.at(-1)[1],mx=Math.max(...F.map(r=>+r[1])),mn=Math.min(...F.map(r=>+r[1]));
+ return{h:`F10.7 solar radio flux ${Math.round(f)} sfu`,c:"live",a:`<p>The Sun's 10.7 cm radio brightness tracks how active it is, and has been measured daily in Canada since 1947. Today: <b>${Math.round(f)}</b> solar flux units (range over the last ${F.length} days: ${Math.round(mn)} to ${Math.round(mx)}). Quiet Sun is about 70; a busy solar maximum runs 150 to 250.</p>`,s:"NOAA SWPC (Penticton DRAO measurement)",l:[["lab.html#cd","What it does to satellites"]]}}
 function quakeAnswer(){const Q=(D.quakes||[]).filter(q=>q[4]>Date.now()-7*864e5).sort((a,b)=>b[0]-a[0]);if(!Q.length)return null;const b=Q[0],L=loc(),near=Q.map(q=>({q,d:SK.dist(L.lat,L.lon,q[1],q[2])})).sort((a,b)=>a.d-b.d)[0];
   return{h:`The biggest this week: M${b[0].toFixed(1)}, ${b[5]}`,c:"live",a:`<div class="big">${Q.length}</div><p class="mut" style="margin:0">earthquakes in the last 7 days in the USGS feed</p><p>Biggest: <b>M${b[0].toFixed(1)}</b> ${esc(b[5])}, ${ago(b[4])}, ${b[3].toFixed(0)} km deep. ${Q.filter(q=>q[0]>=5).length} were M5 or above. Closest to ${esc(L.name)}: M${near.q[0].toFixed(1)} ${esc(near.q[5])}, ${Math.round(near.d).toLocaleString()} km away.</p><p class="mut" style="font-size:14px">Roughly 15 M7+ quakes happen worldwide in a normal year; each step of magnitude is about 32 times more energy.</p>`,s:"USGS earthquake feed (M2.5+ worldwide)",l:[["quake.html","Open Pulse"],["lab.html","Gutenberg–Richter in the Lab"]]}}
 function neoAnswer(){const N=(D.neo||[]).map(r=>({n:r[0],t:r[1],ld:+r[2]*389.17,v:+r[3],km:1329/Math.sqrt(.14)*Math.pow(10,-(+r[4])/5)})).sort((a,b)=>a.ld-b.ld);if(!N.length)return null;const c=N[0],big=N.slice().sort((a,b)=>b.km-a.km)[0],sz=k=>k<1?Math.round(k*1000)+" m":k.toFixed(1)+" km";

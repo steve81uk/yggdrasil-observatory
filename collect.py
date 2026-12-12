@@ -68,6 +68,7 @@ VALID = {
     "fires": _rows(10, 4, {0: NUM, 1: NUM}),
     "gflights": _keys("ac", "n", sub=lambda v: None if v["n"] > 100 else f"only {v['n']} aircraft"),
     "gmarine": _rows(50), "gweather": _rows(100),
+    "f107": _rows(5, 2, {1: NUM}), "alerts": _rows(0, 3), "gdacs": _rows(5, 7, {5: NUM, 6: NUM}),
 }
 CRITICAL = ["space", "quakes", "sats", "sky"]
 LICENCES = {"space": "NOAA SWPC, public domain", "sats": "CelesTrak (T.S. Kelso), free use with credit", "flights": "adsb.lol, ODbL 1.0",
@@ -75,7 +76,8 @@ LICENCES = {"space": "NOAA SWPC, public domain", "sats": "CelesTrak (T.S. Kelso)
     "gmarine": "Open-Meteo, CC BY 4.0", "gweather": "Open-Meteo, CC BY 4.0", "sky": "Open-Meteo, CC BY 4.0", "ships": "Fintraffic Digitraffic, CC BY 4.0",
     "donki": "NASA CCMC DONKI, public domain", "xray": "NOAA SWPC, public domain", "launches": "The Space Devs Launch Library 2, free tier with credit",
     "neo": "NASA JPL SBDB close-approach API, public domain", "sentry": "NASA JPL Sentry, public domain", "cycle": "SILSO, Royal Observatory of Belgium, CC BY-NC 4.0",
-    "fires": "NASA FIRMS, no restrictions, credit requested", "today": "NASA GIBS / Worldview, public domain"}
+    "fires": "NASA FIRMS, no restrictions, credit requested", "today": "NASA GIBS / Worldview, public domain",
+    "f107": "NOAA SWPC, public domain", "alerts": "NOAA SWPC, public domain", "gdacs": "GDACS (European Commission JRC, UN OCHA), free use with credit"}
 HEALTH = {}
 
 def safe(name, fn):
@@ -272,6 +274,35 @@ def fires():
     rows = sorted(([k[0], k[1], round(v[0]), v[1]] for k, v in cells.items()), key=lambda r: -r[2])
     return rows[:7000]
 
+def f107():
+    """NOAA 10.7 cm solar radio flux (F10.7): heats and puffs up the thermosphere, so it drives satellite drag."""
+    rows = get("https://services.swpc.noaa.gov/json/f107_cm_flux.json")
+    out = sorted({r["time_tag"][:10]: [r["time_tag"][:16], round(float(r["flux"]), 1)] for r in rows if r.get("flux") and int(r.get("frequency", 2800)) == 2800}.values())
+    return out[-60:]
+
+def alerts():
+    """NOAA SWPC watches, warnings and alerts from the last 3 days: first line of each, plus its code."""
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    out = []
+    for r in get("https://services.swpc.noaa.gov/products/alerts.json"):
+        t = dt.datetime.fromisoformat(r["issue_datetime"][:19])
+        if (now - t).total_seconds() > 3 * 86400: continue
+        lines = [l.strip() for l in r["message"].replace("\r", "").split("\n") if l.strip()]
+        head = next((l for l in lines if l.split(":")[0] in ("ALERT", "WARNING", "WATCH", "CONTINUED ALERT", "SUMMARY", "EXTENDED WARNING", "CANCEL WARNING")), lines[2] if len(lines) > 2 else "")
+        out.append([r["issue_datetime"][:16], r["product_id"], head[:160]])
+    return sorted(out, reverse=True)[:30]
+
+def gdacs():
+    """GDACS (European Commission JRC and UN OCHA) current disaster events: quakes, cyclones, floods, volcanoes, droughts, wildfires."""
+    d = get("https://www.gdacs.org/gdacsapi/api/events/geteventlist/EVENTS4APP", 40)
+    out = []
+    for f in d.get("features", []):
+        p, g = f.get("properties", {}), f.get("geometry", {})
+        if g.get("type") != "Point": continue
+        lo, la = g["coordinates"][:2]
+        out.append([p.get("eventtype"), p.get("alertlevel"), (p.get("name") or "")[:80], (p.get("country") or "")[:60], (p.get("fromdate") or "")[:16], round(la, 2), round(lo, 2), p.get("severitydata", {}).get("severitytext", "")[:80] if isinstance(p.get("severitydata"), dict) else ""])
+    return out
+
 def cycle():
     d = get("https://services.swpc.noaa.gov/json/solar-cycle/observed-solar-cycle-indices.json", 40)
     return [[r["time-tag"], r.get("ssn")] for r in d if r.get("ssn") is not None]
@@ -303,9 +334,9 @@ def run():
     data = {"made": int(time.time()), "loc": [LAT, LON], "stamps": old.get("stamps", {})}
     for name, fn in [("space", swpc), ("sats", sats), ("flights", flights), ("quakes", quakes), ("eonet", eonet),
                      ("marine", marine), ("ships", ships), ("sky", sky), ("donki", donki), ("xray", xray),
-                     ("launches", launches), ("neo", neo), ("sentry", sentry), ("cycle", cycle), ("gmarine", gmarine), ("gweather", gweather), ("gflights", gflights), ("fires", fires), ("today", gibs_today)]:
+                     ("launches", launches), ("neo", neo), ("sentry", sentry), ("cycle", cycle), ("gmarine", gmarine), ("gweather", gweather), ("gflights", gflights), ("fires", fires), ("f107", f107), ("alerts", alerts), ("gdacs", gdacs), ("today", gibs_today)]:
         # Slow-changing feeds are kept for a few hours (CelesTrak asks for no more than one download every two hours)
-        slow = {"sats": 6, "today": 6, "cycle": 24, "launches": 3, "neo": 12, "sentry": 12, "donki": 2, "gmarine": 1, "gweather": 1, "gflights": 0, "fires": 2}
+        slow = {"sats": 6, "today": 6, "cycle": 24, "launches": 3, "neo": 12, "sentry": 12, "donki": 2, "gmarine": 1, "gweather": 1, "gflights": 0, "fires": 2, "f107": 6, "gdacs": 1}
         if name in slow and old.get(name) and time.time() - data["stamps"].get(name, 0) < slow[name] * 3600:
             data[name] = old[name]; HEALTH[name] = {"status": "cached", "age_min": int((time.time()-data["stamps"].get(name,0))/60)}; print(f"  keep {name:<10} (fetched {HEALTH[name]['age_min']} min ago)"); continue
         v = safe(name, fn)

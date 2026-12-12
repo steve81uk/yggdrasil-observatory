@@ -39,6 +39,7 @@
 .tile .tag{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:2px 8px;align-self:flex-start}
 .tile::after{content:"";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;background:var(--c);opacity:.08}
 </style>
+<section class="card" id="mystery" style="display:none;margin:0 0 18px"></section>
 <section class="tiles" id="tiles"></section>
 <p style="text-align:center;margin:0 0 40px;font-size:14px" class="mut">Built from free open data. <a href="credits.html">Sources, licences and credits</a> · <a href="riddles.html">The Riddle Contest</a> · <a href="https://github.com/steve81uk/yggdrasil-observatory">Code on GitHub</a></p>
 
@@ -63,12 +64,12 @@
   <div>
     <h2>Refresh the data</h2>
     <p>Open PowerShell and run this once, or with <code>--loop 10</code> to keep everything fresh every 10 minutes while the pages are open:</p>
-    <pre>cd F:\Skoll\observatory
+    <pre>cd yggdrasil-observatory
 python collect.py --loop 10</pre>
     <p>Add <code>--lat 55.95 --lon -3.19</code> to centre aircraft and weather on somewhere else.</p>
   </div>
 </section>
-<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="core.js"></script>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="core.js"></script><script src="sci.js"></script>
 <script>
 {
 SK.nav("index.html","#5dffa8");
@@ -125,4 +126,14 @@ function tiles(){const L=SK.loc(),sp=D.space||{},kp=(sp.kp||[]).filter(r=>r[2]!=
   $("locb").textContent="Following "+L.name}
 tiles();SK.onLoc(()=>{tiles();rot=SK.loc().lon});SK.watchFeeds(()=>{location.reload()});
 }
+
+/* Today's live mystery: one real thing happening now, posed as a question, with the page that explains it */
+{const D=SK.data,sp=D.space||{},kp=(sp.kp||[]).filter(r=>r[2]!=="p").at(-1),w=(sp.wind||[]).at(-1),f7=(D.f107||[]).at(-1),Q=(D.quakes||[]).filter(q=>q[4]>Date.now()-7*864e5).sort((a,b)=>b[0]-a[0])[0],gd=(D.gdacs||[]).find(g=>g[1]==="Red"||g[1]==="Orange"),neo=(D.neo||[]).slice().sort((a,b)=>a[2]-b[2])[0];
+ const M=[];
+ if(f7&&window.SCI){const r=SCI.decay(420,+f7[1],kp?+kp[1]:2);M.push([`The space station is about ${Math.round(r.mPerDay)} m lower than it was yesterday. Who pulled it down?`,"The Sun did, through air you can't see. Follow the drag.","lab.html#cd"])}
+ if(Q)M.push([`A magnitude ${(+Q[0]).toFixed(1)} quake struck ${Q[5]}. How many more are coming?`,"Aftershocks follow a 130-year-old law. See the forecast.","lab.html#ca"]);
+ if(w&&window.SCI)M.push([`Wind from the Sun is blowing at ${Math.round(w[1])} km/s right now. When does it get here?`,`About ${SCI.l1Minutes(+w[1])} minutes after the spacecraft at L1 feel it.`,"lab.html#cl"]);
+ if(gd)M.push([`The UN has a ${gd[1].toLowerCase()} alert out: ${gd[2]}. Where, and how bad?`,"Find it on the live globe.","planet.html"]);
+ if(neo)M.push([`Asteroid ${neo[0]} is passing at ${(neo[2]*389.17).toFixed(1)} times the Moon's distance. Should we worry?`,"Size, speed and the Torino scale explained.","mimir.html"]);
+ if(M.length){const doy=Math.floor(Date.now()/864e5),m=M[doy%M.length],el=document.getElementById("mystery");el.style.display="block";el.innerHTML=`<div class="mut" style="font-size:12px;letter-spacing:.08em;text-transform:uppercase">Today's live mystery</div><h2 style="margin:6px 0 4px;font-size:20px">${SK.esc(m[0])}</h2><p class="mut" style="margin:0 0 10px">${SK.esc(m[1])}</p><a class="btn" href="${m[2]}">Follow the thread →</a>`}}
 </script></body></html>

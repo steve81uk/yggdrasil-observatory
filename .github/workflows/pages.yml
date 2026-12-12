@@ -42,6 +42,11 @@ jobs:
       - name: Refresh exoplanets (manual runs, and Mondays at 03 UTC)
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(date -u +%u%H)" = "103" ]; then python build_worlds.py --exo || true; fi
+      - name: Smoke test every page in headless Chromium (a script error blocks the deploy, so the last good site stays live)
+        run: |
+          pip install --quiet playwright==1.49.1
+          python -m playwright install --with-deps chromium
+          python tests/smoke.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

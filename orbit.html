@@ -31,12 +31,13 @@
     <div class="grp pe" id="grp"></div>
     <div class="grp pe" id="warp"></div>
     <div class="mut" style="font-size:13px;margin-top:8px" id="clock"></div>
+    <a class="pe" id="drag" href="lab.html#cd" style="display:none;margin-top:8px;font-size:13px;text-decoration:none;color:var(--text-primary)"></a>
   </div>
   <div class="hud tr"><div class="card pe" id="passes"><b>Space station passes</b><div class="mut" style="font-size:14px">Working them out…</div></div></div>
   <div class="hud bl"><div class="card" id="pick"><span class="mut">Tap or click a dot to identify it.</span></div></div>
 </div>
 <script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/textures.js"></script>
-<script src="core.js"></script>
+<script src="core.js"></script><script src="sci.js"></script>
 <script src="vendor/three/three.min.js"></script>
 <script src="vendor/satellite.min.js"></script>
 <script>
@@ -115,4 +116,7 @@ function frame(t){const now=performance.now(),dt=Math.min(.1,(now-lastReal)/1000
   renderer.render(scene,cam);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 }
+
+/* metres lost today: the Sun heats the thermosphere and the ISS sinks faster (IPS density model, sci.js) */
+{const D=SK.data,f=(D.f107||[]).at(-1),k=((D.space||{}).kp||[]).filter(r=>r[2]!=="p").at(-1);if(f&&window.SCI){const r=SCI.decay(420,+f[1],k?+k[1]:2),el=document.getElementById("drag");el.style.display="block";el.innerHTML=`<span style="color:#6cb8ff">▼</span> ISS drag today: about <b>${Math.round(r.mPerDay)} m</b> lower (F10.7 ${Math.round(f[1])}, Kp ${k?(+k[1]).toFixed(1):"?"}) <span class="mut">why →</span>`}}
 </script></body></html>

@@ -170,3 +170,7 @@ html[data-norse=off] .norse{display:none!important}
 @media (pointer:coarse){.skbar a.m,.skbar button.m{min-height:44px}}
 
 @media (max-width:520px){.skrealms{grid-template-columns:repeat(2,1fr)}.skrealms a{padding:6px 8px;font-size:12.5px}}
+
+/* ephemeral HUD */
+.hud{transition:opacity .9s ease,transform .9s ease}html.skidle .hud:not([data-keep]){opacity:.06;transform:translateY(4px)}html.skidle .skbar{opacity:.35;transition:opacity .9s}
+@media (prefers-reduced-motion:reduce){.hud{transition:none}}

@@ -26,7 +26,7 @@
 .scale .row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 .scale button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(11,16,25,.55);backdrop-filter:blur(10px);cursor:pointer;font-size:13px}
 @media(max-width:760px){.r{top:auto;bottom:16px}.b{display:none}.l p{display:none}}
-</style></head><body>
+.thread{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.thread .btn{font-size:12px;padding:5px 9px;text-decoration:none}</style></head><body>
 <div class="stagefill" id="stage">
   <div class="hud l">
     <h1>Planet</h1>
@@ -38,7 +38,7 @@
   <div class="hud scale"><div class="card pe" style="padding:8px 14px"><span class="mut" style="font-size:13px">You are</span> <b id="dist" style="font-family:Sora">–</b> <span class="mut" style="font-size:13px" id="distn">from Earth's centre</span><div class="row"><button type="button" data-z="3.3">Earth</button><button type="button" data-z="160">Moon</button><button type="button" data-z="1500">Inner planets</button><button type="button" data-z="5200">Whole system</button></div></div></div>
   <div id="labels"></div>
 </div>
-<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/textures.js"></script><script src="data/today.js"></script><script src="data/sky.js"></script><script src="data/astronomy.js"></script><script src="core.js"></script>
+<script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/textures.js"></script><script src="data/today.js"></script><script src="data/sky.js"></script><script src="data/astronomy.js"></script><script src="core.js"></script><script src="sci.js"></script>
 <script src="vendor/three/three.min.js"></script>
 <script src="vendor/satellite.min.js"></script>
 <script>
@@ -46,7 +46,7 @@
 SK.nav("planet.html","#3fe0d0");
 const $=id=>document.getElementById(id),esc=SK.esc,stage=$("stage"),D=SK.data,R=SK.R;
 const TODAY=window.SKOLL_TODAY||null;
-const LAY=[["photo","Satellite photo","#e8eef7",!!TODAY],["waves","Ocean waves","#3fe0d0",true],["wind","Winds","#ffffff",false],["sst","Sea temperature","#ff9a3d",false],["air","Air temperature","#ffd35c",false],["quakes","Earthquakes","#ff4f8b",true],["hazards","NASA hazards","#ff9a3d",true],["ships","Ships","#ffd35c",true],["flights","Aircraft worldwide","#ffb547",true],["fires","Wildfires (NASA)","#ff5d3d",true],["aurora","Aurora","#5dffa8",true],["sats","Satellites","#6cb8ff",false],["space","Moon and planets","#a98bff",true],["neo","Asteroids","#ff9a3d",true],["ufo","UFOs","#5dffa8",true]];
+const LAY=[["photo","Satellite photo","#e8eef7",!!TODAY],["waves","Ocean waves","#3fe0d0",true],["wind","Winds","#ffffff",false],["sst","Sea temperature","#ff9a3d",false],["air","Air temperature","#ffd35c",false],["quakes","Earthquakes","#ff4f8b",true],["clouds","Clouds now","#c9d6e8",!TODAY],["hazards","NASA hazards","#ff9a3d",true],["gdacs","UN disaster alerts","#ff5a5a",true],["ships","Ships","#ffd35c",true],["flights","Aircraft worldwide","#ffb547",true],["fires","Wildfires (NASA)","#ff5d3d",true],["aurora","Aurora","#5dffa8",true],["sats","Satellites","#6cb8ff",false],["space","Moon and planets","#a98bff",true],["neo","Asteroids","#ff9a3d",true],["ufo","UFOs","#5dffa8",true]];
 const on=Object.fromEntries(LAY.map(l=>[l[0],l[3]]));
 $("chips").innerHTML=LAY.map(([k,n,c])=>`<button type="button" data-k="${k}" aria-pressed="${on[k]}"><i style="background:${c}"></i>${n}</button>`).join("");
 /* fields from global grids */
@@ -54,7 +54,8 @@ const GM=(D.gmarine&&D.gmarine.length?D.gmarine:(D.marine||[]).map(r=>[r[0],r[1]
 const GW=D.gweather||[];
 function idwGrid(pts,valFn,radius){const g=new Array(90*180).fill(null);for(let j=0;j<90;j++){const la=-89+j*2;for(let i=0;i<180;i++){const lo=-179+i*2;let ws=0,acc=null;for(const p of pts){let dl=Math.abs(p[1]-lo);if(dl>180)dl=360-dl;const d2=(p[0]-la)**2+(dl*Math.cos(la*R))**2;if(d2>radius*radius)continue;const w=1/(d2+4),v=valFn(p);if(v==null)continue;if(!acc)acc=v.map(()=>0);v.forEach((x,k)=>acc[k]+=x*w);ws+=w}g[j*180+i]=ws?acc.map(x=>x/ws):null}}return g}
 const waveG=idwGrid(GM,p=>p[2]==null?null:[Math.sin((p[3]+180)*R),Math.cos((p[3]+180)*R),p[2],p[4]==null?NaN:p[4]],16);
-const windG=idwGrid(GW,p=>p[3]==null?null:[Math.sin((p[5]+180)*R),Math.cos((p[5]+180)*R),p[3],p[2]],20);
+const windG=idwGrid(GW,p=>p[3]==null?null:[Math.sin((p[4]+180)*R),Math.cos((p[4]+180)*R),p[3],p[2]],20);
+const cloudG=idwGrid(GW,p=>p[5]==null?null:[p[5]],18);
 const look=(g,la,lo)=>{const j=Math.max(0,Math.min(89,Math.round((la+89)/2))),i=((Math.round((lo+179)/2))%180+180)%180;return g[j*180+i]};
 /* land mask */
 const lc=document.createElement("canvas");lc.width=360;lc.height=180;const lx=lc.getContext("2d");lx.fillStyle="#000";lx.fillRect(0,0,360,180);SK.drawLand(lx,(()=>{const f=(la,lo)=>[lo+180,90-la];f.k=1;return f})(),"#fff");const LB=lx.getImageData(0,0,360,180).data;
@@ -64,11 +65,11 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});stage.prepen
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.01,60000);
 const V3=(la,lo,r=1)=>new THREE.Vector3(...SK.ll(la,lo,r));
 const tl=new THREE.TextureLoader(),sunU={value:new THREE.Vector3(1,0,0)},usePhoto={value:on.photo?1:0};
-const earthMat=new THREE.ShaderMaterial({uniforms:{day:{value:tl.load(SKOLL_TEX.day)},night:{value:tl.load(SKOLL_TEX.night)},photo:{value:TODAY?tl.load(TODAY.img):tl.load(SKOLL_TEX.day)},usePhoto,sun:sunU},
- vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vN=normal;vV=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform sampler2D photo;uniform float usePhoto;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;
+const earthMat=new THREE.ShaderMaterial({uniforms:{day:{value:tl.load(SKOLL_TEX.day)},night:{value:tl.load(SKOLL_TEX.night)},photo:{value:TODAY?tl.load(TODAY.img):tl.load(SKOLL_TEX.day)},usePhoto,sun:sunU,land:{value:new THREE.CanvasTexture(lc)}},
+ vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vN=normal;vW=(modelMatrix*vec4(position,1.)).xyz;vV=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform sampler2D photo;uniform sampler2D land;uniform float usePhoto;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;
  void main(){float d=dot(normalize(vN),normalize(sun));float m=smoothstep(-.12,.2,d);vec3 base=texture2D(day,vUv).rgb;vec3 ph=texture2D(photo,vUv).rgb;float ok=smoothstep(.03,.09,dot(ph,vec3(.33)));vec3 dayc=mix(base,mix(base,ph,ok),usePhoto);
- vec3 c=mix(texture2D(night,vUv).rgb*1.5+vec3(.01,.015,.03),dayc*(.28+.9*max(d,0.)),m);c+=vec3(.25,.5,1.)*pow(1.-max(dot(vV,vec3(0,0,1)),0.),3.)*(.25+.75*m);gl_FragColor=vec4(c,1.);}`});
+ vec3 c=mix(texture2D(night,vUv).rgb*1.5+vec3(.01,.015,.03),dayc*(.28+.9*max(d,0.)),m);c+=vec3(.25,.5,1.)*pow(1.-max(dot(vV,vec3(0,0,1)),0.),3.)*(.25+.75*m);float sea=1.-smoothstep(.3,.7,texture2D(land,vUv).r);vec3 N=normalize(vN),L=normalize(sun),V=normalize(cameraPosition-vW);float sp=pow(max(dot(reflect(-L,N),V),0.),70.);c+=vec3(1.,.93,.8)*sp*sea*m*.9+vec3(.6,.75,1.)*pow(max(dot(reflect(-L,N),V),0.),8.)*sea*m*.08;c+=vec3(1.,.42,.18)*exp(-d*d*260.)*.22*(1.-.5*sea);gl_FragColor=vec4(c,1.);}`});
 const earth=new THREE.Mesh(new THREE.SphereGeometry(1,128,96),earthMat);scene.add(earth);
 function spr(){const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d"),r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,"#fff");r.addColorStop(.4,"rgba(255,255,255,.55)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)}
 const SPR=spr();
@@ -110,7 +111,34 @@ const GF=(D.gflights&&D.gflights.ac)||null;
 /* NASA FIRMS active fires in the last 24 h, brighter = more fire radiative power */
 {const P=[],C=[];for(const f of D.fires||[]){P.push(...SK.ll(f[0],f[1],1.002));const k=Math.min(1,Math.log10(1+f[2])/3);C.push(1,.25+.5*k,.1)}G.fires=pts(P,C,.014)}
 {const P=[],C=[];for(const [lo,la,v] of ((D.space||{}).ovation||{p:[]}).p){if(v<4)continue;const t=Math.min(1,v/50),lon=lo>180?lo-360:lo;P.push(...SK.ll(la,lon,1.015));C.push(.1+t*t,.4+.6*t,.25-.1*t)}G.aurora=pts(P,C,.03)}
+/* live cloud cover (Open-Meteo, 15° grid, smoothed), drawn on a shell just above the ground; its shadow is the darker ground under it */
+{const cc=document.createElement("canvas");cc.width=360;cc.height=180;const cx=cc.getContext("2d"),im=cx.createImageData(360,180);
+ const n=(x,y)=>{const s=Math.sin(x*12.9898+y*78.233)*43758.5453;return s-Math.floor(s)};
+ const fbm=(x,y)=>{let v=0,a=.5;for(let o=0;o<4;o++){const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);v+=a*((n(xi,yi)*(1-sx)+n(xi+1,yi)*sx)*(1-sy)+(n(xi,yi+1)*(1-sx)+n(xi+1,yi+1)*sx)*sy);x*=2.03;y*=2.03;a*=.5}return v};
+ for(let y=0;y<180;y++)for(let x=0;x<360;x++){const la=89.5-y,lo=x-179.5,g=look(cloudG,la,lo),cov=g?g[0]/100:0,tex=fbm(x/9,y/9),a=Math.max(0,Math.min(1,(cov*1.25-.35+tex*.7-.35)*1.6));const i=(y*360+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=255;im.data[i+3]=a*235}
+ cx.putImageData(im,0,0);const ct=new THREE.CanvasTexture(cc);
+ const cm=new THREE.ShaderMaterial({uniforms:{map:{value:ct},sun:sunU},transparent:true,depthWrite:false,
+  vertexShader:"varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+  fragmentShader:"uniform sampler2D map;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;void main(){float a=texture2D(map,vUv).a;float d=dot(normalize(vN),normalize(sun));float l=smoothstep(-.15,.25,d);vec3 c=mix(vec3(.05,.06,.09),vec3(1.)*(.55+.45*max(d,0.)),l)+vec3(1.,.5,.25)*exp(-d*d*200.)*.35;gl_FragColor=vec4(c,a*(.25+.6*l));}"});
+ G.clouds=new THREE.Group();const shell=new THREE.Mesh(new THREE.SphereGeometry(1.009,96,64),cm);G.clouds.add(shell);
+ const sh=new THREE.Mesh(new THREE.SphereGeometry(1.0015,96,64),new THREE.ShaderMaterial({uniforms:{map:{value:ct},sun:sunU},transparent:true,depthWrite:false,
+  vertexShader:"varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+  fragmentShader:"uniform sampler2D map;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;void main(){vec3 L=normalize(sun);vec3 t=normalize(cross(vec3(0.,1.,0.),vN)+1e-4);vec2 off=vec2(dot(L,t),dot(L,vec3(0.,1.,0.)))*.006;float a=texture2D(map,vUv+off).a;float d=dot(normalize(vN),L);gl_FragColor=vec4(0.,0.,.02,a*.35*smoothstep(0.,.3,d));}"}));
+ G.clouds.add(sh)}
+/* GDACS: UN/EC disaster alerts (earthquakes, cyclones, floods, volcanoes, droughts, fires), coloured by alert level */
+{const P=[],C=[],LV={Red:[1,.25,.25],Orange:[1,.6,.2],Green:[.4,1,.55]};for(const g of D.gdacs||[]){P.push(...SK.ll(g[5],g[6],1.012));C.push(...(LV[g[1]]||[.8,.8,.8]))}G.gdacs=pts(P,C,.05)}
+/* aurora curtain: a ribbon of light standing on the OVATION oval, green (557.7 nm oxygen) at its foot fading to crimson (630 nm) at the top; height and brightness follow Kp */
+{const kpA=((D.space||{}).kp||[]).filter(r=>r[2]!=="p"),kp=kpA.length?+kpA.at(-1)[1]:2;const mk=(sgn)=>{const ov=((D.space||{}).ovation||{p:[]}).p,best=new Map();for(const [lo,la,v] of ov){if(Math.sign(la)!==sgn||v<3)continue;const L=lo>180?lo-360:lo,k=Math.round(L/4);const b=best.get(k);if(!b||v>b.v)best.set(k,{la,lo:L,v})}
+   const ring=[...best.values()].sort((a,b)=>a.lo-b.lo);if(ring.length<12)return null;const pos=[],uv=[],al=[],idx=[],H=.025+Math.min(9,kp)*.012;
+   ring.forEach((r,i)=>{const a=new THREE.Vector3(...SK.ll(r.la,r.lo,1.012)),b=new THREE.Vector3(...SK.ll(r.la,r.lo,1.012+H));pos.push(a.x,a.y,a.z,b.x,b.y,b.z);uv.push(i/ring.length,0,i/ring.length,1);const s=Math.min(1,r.v/30);al.push(s,s)});
+   const n=ring.length;for(let i=0;i<n;i++){const j=(i+1)%n,a=i*2,b=j*2;idx.push(a,b,a+1,b,b+1,a+1)}
+   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setAttribute("st",new THREE.Float32BufferAttribute(al,1));g.setIndex(idx);return g};
+ const mat=new THREE.ShaderMaterial({uniforms:{t:{value:0}},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+  vertexShader:"attribute float st;varying vec2 vU;varying float vS;void main(){vU=uv;vS=st;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+  fragmentShader:"uniform float t;varying vec2 vU;varying float vS;void main(){float y=vU.y;float rays=.55+.45*sin(vU.x*620.+t*1.3+sin(vU.x*90.+t*.7)*3.);float fold=.6+.4*sin(vU.x*40.-t*.4);vec3 g=vec3(.2,1.,.45),r=vec3(1.,.12,.3);vec3 c=mix(g,r,smoothstep(.35,.95,y));float a=smoothstep(0.,.08,y)*(1.-smoothstep(.55,1.,y))*rays*fold*vS;gl_FragColor=vec4(c*a*1.3,a);}"});
+ G.curtain=new THREE.Group();G.curtain.userData.mat=mat;for(const s of[1,-1]){const g=mk(s);if(g)G.curtain.add(new THREE.Mesh(g,mat))}}
 for(const k in G){scene.add(G[k]);G[k].visible=on[k]}
+G.curtain.visible=on.aurora;
 
 /* ===== cosmos: Moon at true distance, Sun and planets in real directions on a compressed scale ===== */
 const RE=6371,AUkm=149597870.7;
@@ -148,7 +176,7 @@ const LBL=$("labels");const labelEls={};const earthLbl=document.createElement("d
 function bodyCard(n){const i=COS[n];if(!i)return;const km=i.dist*AUkm,lt=km/299792.458;$("probe").innerHTML=`<b style="font-family:Sora;font-size:20px">${esc(n)}</b><div class="mut" style="font-size:13px">${esc(BODY[n][2])}</div><div class="kv"><span class="mut">From Earth now</span><b>${n==="Moon"?Math.round(km).toLocaleString()+" km":(km/1e6).toFixed(1)+" million km"}</b><span class="mut">Light takes</span><b>${lt<120?lt.toFixed(1)+" s":(lt/60).toFixed(1)+" min"}</b><span class="mut">Driving at 110 km/h</span><b>${(km/110/24/365.25).toLocaleString(undefined,{maximumFractionDigits:km/110/24/365.25<10?1:0})} years</b><span class="mut">In our sky at</span><b>RA ${i.ra.toFixed(1)}h, Dec ${i.dec.toFixed(0)}°</b></div><button class="btn" type="button" id="gofly" style="margin-top:10px;width:100%">Fly there</button><div class="mut" style="font-size:12px;margin-top:6px">${n==="Moon"?"Moon distance and size are to true scale.":"Planet directions are real; distances are compressed and sizes enlarged so the whole system fits."}</div>`;
   $("gofly").onclick=()=>{const p=bodyObj[n].position;focusT=p.clone();tgtDist=n==="Moon"?3:Math.max(40,BODY[n][1]*6);const sph=p.clone().normalize();tgt.el=Math.asin(sph.y)/R;tgt.az=Math.atan2(sph.z,-sph.x)/R-180}}
 
-$("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;on[k]=!on[k];b.setAttribute("aria-pressed",on[k]);if(k==="photo")usePhoto.value=on[k]?1:0;else if(k==="space")cosmos.visible=on[k];else if(G[k])G[k].visible=on[k]&&(k!=="ufo"||SK.silly())};
+$("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;on[k]=!on[k];b.setAttribute("aria-pressed",on[k]);if(k==="aurora")G.curtain.visible=on[k];if(k==="photo")usePhoto.value=on[k]?1:0;else if(k==="space")cosmos.visible=on[k];else if(G[k])G[k].visible=on[k]&&(k!=="ufo"||SK.silly())};
 const mark=new THREE.Mesh(new THREE.RingGeometry(.02,.03,32),new THREE.MeshBasicMaterial({color:0x3fe0d0,side:THREE.DoubleSide}));scene.add(mark);mark.visible=false;
 /* ---------- render upgrades: a scattering atmosphere shell and ocean sun-glint ---------- */
 const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.06,96,64),new THREE.ShaderMaterial({uniforms:{sun:sunU},side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
@@ -178,13 +206,13 @@ function probe(e){const r=renderer.domElement.getBoundingClientRect();ray.setFro
   const p=hit.point.clone().normalize();const la=Math.asin(p.y)/R;let lo=Math.atan2(p.z,-p.x)/R-180;lo=((lo+540)%360)-180;
   mark.position.copy(V3(la,lo,1.003));mark.lookAt(0,0,0);mark.visible=true;
   const w=look(waveG,la,lo),a=look(windG,la,lo),land=isLand(la,lo),el=SK.elev(la,lo);
-  const nq=(D.quakes||[]).reduce((b,q)=>{const d=SK.dist(la,lo,q[1],q[2]);return d<b.d?{d,q}:b},{d:1e9}),ne=(D.eonet||[]).reduce((b,q)=>{const d=SK.dist(la,lo,q[2],q[3]);return d<b.d?{d,q}:b},{d:1e9});
+  const ng=(D.gdacs||[]).reduce((b,g)=>{const d=SK.dist(la,lo,g[5],g[6]);return d<b.d?{d,g}:b},{d:1e9});const nq=(D.quakes||[]).reduce((b,q)=>{const d=SK.dist(la,lo,q[1],q[2]);return d<b.d?{d,q}:b},{d:1e9}),ne=(D.eonet||[]).reduce((b,q)=>{const d=SK.dist(la,lo,q[2],q[3]);return d<b.d?{d,q}:b},{d:1e9});
   const ov=((D.space||{}).ovation||{p:[]}).p;let au=0;for(const [olo,ola,v] of ov){if(Math.abs(ola-Math.round(la))<1&&Math.abs(((olo>180?olo-360:olo)-Math.round(lo)))<1)au=Math.max(au,v)}
   const rows=[["Surface",land?"Land":"Ocean"],["Sun",el>0?Math.round(el)+"° up":Math.round(-el)+"° below"]];
   if(!land&&w)rows.push(["Waves",w[2].toFixed(1)+" m"],["Sea temperature",isNaN(w[3])?"–":w[3].toFixed(1)+"°C"]);
   if(a)rows.push(["Wind",Math.round(a[2])+" km/h"],["Air",a[3].toFixed(0)+"°C"]);
   rows.push(["Aurora chance",au+"%"],["Nearest quake",nq.q?"M"+nq.q[0].toFixed(1)+", "+Math.round(nq.d).toLocaleString()+" km":"–"],["Nearest hazard",ne.q?Math.round(ne.d).toLocaleString()+" km":"–"]);
-  $("probe").innerHTML=`<b style="font-family:Sora;font-size:18px">${Math.abs(la).toFixed(1)}°${la>=0?"N":"S"}, ${Math.abs(lo).toFixed(1)}°${lo>=0?"E":"W"}</b><div class="kv">${rows.map(r=>`<span class="mut">${esc(r[0])}</span><b>${esc(r[1])}</b>`).join("")}</div>${ne.q&&ne.d<1500?`<div class="mut" style="font-size:13px;margin-top:8px">${esc(ne.q[1])}</div>`:""}<button class="btn" id="setme" type="button" style="margin-top:10px;width:100%">Make this my location</button>`;
+  $("probe").innerHTML=`<b style="font-family:Sora;font-size:18px">${Math.abs(la).toFixed(1)}°${la>=0?"N":"S"}, ${Math.abs(lo).toFixed(1)}°${lo>=0?"E":"W"}</b><div class="kv">${rows.map(r=>`<span class="mut">${esc(r[0])}</span><b>${esc(r[1])}</b>`).join("")}</div>${ne.q&&ne.d<1500?`<div class="mut" style="font-size:13px;margin-top:8px">${esc(ne.q[1])}</div>`:""}${ng.g&&ng.d<1500?`<div style="font-size:13px;margin-top:8px"><b style="color:#ff5a5a">${esc(ng.g[1])} alert</b> <span class="mut">${esc(ng.g[2])}, ${Math.round(ng.d).toLocaleString()} km away (GDACS)</span></div>`:""}<div class="mut" style="font-size:12px;margin-top:10px">Follow the thread</div><div class="thread">${[["sky.html","Sky here"],["quake.html","Quakes"],["deeptime.html","Plate history"],["aurora.html","Aurora"],["sea.html","Sea"]].map(([u,n])=>`<a class="btn" href="${SK.link(u,la,lo,"Probe point")}">${n} →</a>`).join("")}</div><button class="btn" id="setme" type="button" style="margin-top:10px;width:100%">Make this my location</button>`;
   $("setme").onclick=()=>SK.setLoc({name:"Probe point",lat:+la.toFixed(2),lon:+lo.toFixed(2)})}
 /* camera */
 let az=SK.loc().lon,el=30,dist=3.3,tgtDist=3.3,focus=new THREE.Vector3(),focusT=new THREE.Vector3();const tgt={az,el};let drag=null,auto=true,last=0;
@@ -214,7 +242,7 @@ function frame(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;if(G.serpent.visible&&
   const km=Math.max(0,cam.position.length()-1)*RE;$("dist").textContent=dist>110?"out in the Solar System":km<1e6?Math.round(km).toLocaleString()+" km":(km/1e6).toFixed(2)+" million km";$("distn").textContent=dist>110?"(planet directions real, distances squeezed to fit)":"from Earth's centre";
   {const e=earthLbl;vv.set(0,0,0).project(cam);const show=dist>18&&vv.z<1;e.style.display=show?"block":"none";if(show){e.style.left=((vv.x+1)/2*rr.width)+"px";e.style.top=((1-vv.y)/2*rr.height)+"px"}}
   for(const n in labelEls){const e=labelEls[n];if(!cosmos.visible){e.style.display="none";continue}vv.copy(bodyObj[n].position);const dcam=vv.distanceTo(cam.position);vv.project(cam);const show=vv.z<1&&Math.abs(vv.x)<1.05&&Math.abs(vv.y)<1.05&&!(n==="Moon"&&(dist<8||dist>400))&&dcam>BODY[n][1]*3;e.style.display=show?"block":"none";if(show){e.style.left=((vv.x+1)/2*rr.width)+"px";e.style.top=((1-vv.y)/2*rr.height)+"px"}}
-  if(!SK.reducedMotion){if(on.waves)G.waves.userData.step(dt);if(on.wind)G.wind.userData.step(dt)}
+  if(G.curtain.visible)G.curtain.userData.mat.uniforms.t.value=t/1000;if(!SK.reducedMotion){if(on.waves)G.waves.userData.step(dt);if(on.wind)G.wind.userData.step(dt)}
   renderer.render(scene,cam);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 }

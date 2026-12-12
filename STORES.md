@@ -29,7 +29,7 @@ Checked against a Perplexity review (11 December 2026) and the stores' own pages
 
 From 30 September 2026 Google requires developer verification for installs on certified devices in Brazil, Indonesia, Singapore and Thailand, going global in 2027. Apps on Play are registered automatically. For direct APKs and Obtainium, register the package name `io.github.steve81uk.yggdrasil` once the free verification console is open to individuals, or users will see an extra "advanced install" step.
 
-## If Stephen decides to pay for Google Play
+## If the owner decides to pay for Google Play
 
 1. Create the `steve81uk.github.io` repo (one file: `.well-known/assetlinks.json`, plus an empty `.nojekyll`).
 2. Run `npx @bubblewrap/cli init --manifest https://steve81uk.github.io/yggdrasil-observatory/manifest.webmanifest` and `bubblewrap build` (or switch the Capacitor workflow to `bundleRelease`).

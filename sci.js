@@ -53,4 +53,26 @@ SCI.passes=(omm,loc,hours=36)=>{if(!window.satellite||!omm)return[];const rec=sa
 SCI.PL={Mercury:{g:.378,yr:.2408,day:58.65*24},Venus:{g:.904,yr:.6152,day:-243*24},Earth:{g:1,yr:1,day:24},Moon:{g:.165,yr:1,day:29.53*24},Mars:{g:.378,yr:1.8808,day:24.62},Jupiter:{g:2.528,yr:11.862,day:9.93},Saturn:{g:1.065,yr:29.457,day:10.66},Uranus:{g:.886,yr:84.02,day:-17.24},Neptune:{g:1.14,yr:164.8,day:16.11},Pluto:{g:.063,yr:248,day:-153.3},Sun:{g:27.9}};
 /* ---- Voyager 1: one light-day (~173.1 AU) from Earth around 15 Nov 2026, receding ~3.57 AU per year ---- */
 SCI.voyager1=()=>173.1+3.57*(Date.now()-Date.UTC(2026,10,15))/(SCI.YR*1e3);
+/* ---- nowcasting and forecasting: physics you can check ---- */
+/* Solar wind travel time from the L1 monitors (DSCOVR/ACE, about 1.5 million km sunward) to Earth's bow shock (about 90,000 km out):
+   ballistic, so accurate to roughly 10 to 15 minutes. */
+SCI.l1Minutes=v=>{v=Math.max(200,Math.min(2500,+v||400));return Math.round((1.5e6-9e4)/v/60)};
+/* Newell et al. (2007) coupling: dPhi/dt = v^(4/3) Bt^(2/3) sin^(8/3)(theta_c/2), theta_c = atan2(By, Bz) in GSM.
+   Returned in the paper's units (roughly Wb/s up to a constant) and as a ratio to a quiet baseline (v 400 km/s, Bt 5 nT, theta 90 deg). */
+SCI.newell=(v,by,bz)=>{const bt=Math.hypot(by,bz),th=Math.atan2(Math.abs(by),bz),raw=Math.pow(v,4/3)*Math.pow(bt,2/3)*Math.pow(Math.sin(th/2),8/3);const base=Math.pow(400,4/3)*Math.pow(5,2/3)*Math.pow(Math.sin(Math.PI/4),8/3);const r=raw/base;
+  return{raw,ratio:r,clock:th/R,state:r>4?"strong driving: substorms likely":r>2?"active: aurora likely at high latitudes":r>1?"unsettled":"quiet"}};
+/* Reasenberg and Jones (1989) aftershock rate with their generic California parameters:
+   rate(t, M) = 10^(a + b (Mm - M)) (t + c)^-p per day, a = -1.67, b = 0.91, p = 1.08, c = 0.05 d.
+   Probability of at least one aftershock >= M between t1 and t2 days = 1 - exp(-N). Real sequences vary a lot: treat as a guide. */
+SCI.rjRate=(Mm,M,t,a=-1.67,b=.91,p=1.08,c=.05)=>Math.pow(10,a+b*(Mm-M))*Math.pow(t+c,-p);
+SCI.rjCount=(Mm,M,t1,t2,a=-1.67,b=.91,p=1.08,c=.05)=>Math.pow(10,a+b*(Mm-M))*(Math.pow(t1+c,1-p)-Math.pow(t2+c,1-p))/(p-1);
+SCI.rjProb=(Mm,M,t1,t2)=>1-Math.exp(-SCI.rjCount(Mm,M,t1,t2));
+/* Thermosphere density from the IPS Radio and Space Services model (Australian Space Weather Services, "Satellite Orbital Decay Calculations"):
+   T = 900 + 2.5 (F10.7 - 70) + 1.5 Ap; m = 27 - 0.012 (h - 200); H = T / m km; rho = 6e-10 exp(-(h - 175) / H) kg/m^3, for 180 to 500 km.
+   Decay of a circular orbit: da/dt = -sqrt(mu a) (Cd A / m) rho. */
+SCI.KP2AP=[0,2,3,4,5,6,7,9,12,15,18,22,27,32,39,48,56,67,80,94,111,132,154,179,207,236,300,400];
+SCI.ap=kp=>SCI.KP2AP[Math.max(0,Math.min(27,Math.round(kp*3)))];
+SCI.rho=(h,f107,ap)=>{const T=900+2.5*(f107-70)+1.5*ap,m=27-.012*(h-200),H=T/m;return 6e-10*Math.exp(-(h-175)/H)};
+SCI.decay=(h,f107,kp,AoverM=.005,Cd=2.2)=>{const a=(6371+h)*1e3,rho=SCI.rho(h,f107,SCI.ap(kp)),dadt=Math.sqrt(3.986004418e14*a)*Cd*AoverM*rho;return{mPerDay:dadt*86400,rho}};
+
 })();

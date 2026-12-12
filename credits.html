@@ -19,7 +19,7 @@ a{color:var(--acc)}
 <section class="card" id="health" style="margin:14px 0"><h2 style="font-size:20px">Data health right now</h2><p class="mut" style="font-size:13px;margin:4px 0 8px">Every hour a GitHub Action collects each feed, checks its shape, retries if the provider is busy, and falls back to the last good copy if it fails. This is the report from the last run.</p><div id="hbody" class="mut">No health report in this snapshot yet.</div></section>
 <div id="list"></div>
 </div>
-<script src="data/feeds.js"></script><script src="core.js"></script>
+<script src="data/feeds.js"></script><script src="core.js"></script><script src="sci.js"></script>
 <script>
 SK.nav("credits.html","#5dffa8");
 const G=[
@@ -28,6 +28,8 @@ const G=[
  ["NASA DONKI","Coronal mass ejection catalogue.","Public domain. Uses NASA's DEMO_KEY.","https://kauai.ccmc.gsfc.nasa.gov/DONKI/"],
  ["CelesTrak","Satellite orbital elements (OMM/GP), fetched no more than every 6 hours as CelesTrak asks.","Free with attribution. SGP4 propagation per Vallado, Crawford, Hujsak and Kelso, AIAA 2006-6753.","https://celestrak.org/"],
  ["NASA FIRMS","Active fires, VIIRS NOAA-20, last 24 hours.","We acknowledge the use of data and imagery from NASA's Fire Information for Resource Management System (FIRMS) (https://earthdata.nasa.gov/firms), part of NASA's Land, Atmosphere Near real-time Capability for Earth observations (LANCE) and NASA's Earth Science Data and Information System (ESDIS). No restrictions on use.","https://firms.modaps.eosdis.nasa.gov/"],
+ ["NOAA SWPC F10.7 and alerts","Daily 10.7 cm solar radio flux, and the latest space weather alerts, watches and warnings.","Public domain (US Government work).","https://www.swpc.noaa.gov/"],
+ ["GDACS","Global Disaster Alert and Coordination System: earthquakes, cyclones, floods, volcanoes, droughts and fires with an impact-based alert level.","Free to use with credit to GDACS, a joint initiative of the European Commission and the United Nations.","https://www.gdacs.org/"],
  ["adsb.lol","Aircraft positions near you and around 12 world airspace hubs, one cached snapshot per hour. Data: adsb.lol contributors.","Open Database License (ODbL 1.0): attribution and share-alike apply to derived databases.","https://adsb.lol/"],
  ["Open-Meteo","Weather, cloud cover, global wind grid and marine waves.","Weather data by Open-Meteo.com, CC BY 4.0. Non-commercial free tier.","https://open-meteo.com/"],
  ["USGS Earthquake Hazards Program","Earthquakes M2.5+ over the past week. b-values shown are our own derived calculation.","US government work, public domain.","https://earthquake.usgs.gov/"],

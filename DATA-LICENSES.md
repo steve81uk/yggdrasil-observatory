@@ -9,6 +9,9 @@ The code in this repository is MIT licensed (see `LICENSE`). The data it collect
 | `eonet`, `donki` | NASA EONET, NASA CCMC DONKI | Public domain | Free to use; credit given |
 | `neo`, `sentry` | NASA JPL SBDB close-approach API, JPL Sentry | Public domain | Free to use; credit given |
 | `fires` | NASA FIRMS (VIIRS NOAA-20) | No restrictions; acknowledgement requested | FIRMS acknowledgement text is on `credits.html` |
+| `f107` | NOAA SWPC (Penticton DRAO measurement) | Public domain (US Government work) | Daily 10.7 cm solar radio flux |
+| `alerts` | NOAA SWPC alerts, watches and warnings | Public domain (US Government work) | Headlines only |
+| `gdacs` | GDACS (European Commission JRC, UN OCHA) | Free use with credit | Event name, country, alert level and position |
 | `today` | NASA GIBS / Worldview imagery | Public domain | Free to use; credit given |
 | `sats` | CelesTrak (Dr T.S. Kelso) | Free use with credit; please download at most every 2 hours | The collector reuses orbits for 6 hours |
 | `flights`, `gflights` | adsb.lol | Open Database License (ODbL 1.0) | Attribution and share-alike apply to derived databases: the snapshot in `feeds.js` is offered under ODbL |
