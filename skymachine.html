@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky Machine</title>
+<meta name="claude:search" content="Pick any date and time and see where the Sun, Moon and planets are in the sky from your place, with rise and set times and the Moon's phase. Calculated in your browser with Astronomy Engine.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: Mímir, the sky is just geometry plus patience. PICTURE: a dome seen from below, north at the top. */
+main{max-width:1000px;margin:0 auto;padding:16px max(2vw,12px) 60px;display:grid;gap:14px}
+h1{font:700 26px Sora;margin:6px 0 0}
+.g{display:grid;grid-template-columns:minmax(280px,1fr) minmax(280px,1fr);gap:14px}
+@media(max-width:760px){.g{grid-template-columns:1fr}}
+canvas{width:100%;height:auto;background:#05080f;border-radius:12px;touch-action:manipulation}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.ctl button,.ctl input{min-height:44px;background:#0b1019;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:15px}
+input[type=range]{width:100%;min-height:44px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+</style></head><body>
+<main>
+ <div><h1>Sky Machine</h1><p class="mut" style="margin:4px 0 0">Drag the time. The circle is the whole sky as seen from your place: the middle is straight up, the edge is the horizon, north is at the top. East is on the left, as when you look up and face north.</p></div>
+ <div class="g">
+  <section class="card"><canvas id="cv" width="620" height="620" aria-label="Sky dome with Sun, Moon and planets"></canvas>
+   <div class="ctl"><input id="dt" type="datetime-local" aria-label="Date and time"><button id="now">Now</button><button id="play" aria-pressed="false">Play</button></div>
+   <label class="mut" style="font-size:13px">Hours from the chosen time: <b id="off">0</b></label><input id="sl" type="range" min="-48" max="48" step="0.25" value="0" aria-label="Move time in hours">
+   <p class="mut" style="font-size:13px;margin:4px 0 0" id="where"></p></section>
+  <section class="card"><b id="moon" style="font:700 18px Sora"></b><p id="mdesc" class="mut" style="margin:4px 0 8px;font-size:14px"></p><table id="tb"></table>
+   <p class="mut" style="font-size:13px;margin:8px 0 0">Rise and set times are for the day of the chosen time, in your device's time zone. Positions are for the centre of each body, with air bending light a little near the horizon.</p></section>
+ </div>
+ <section class="card"><dl style="display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:0;font-size:13px"><dt>Certainty</dt><dd style="margin:0" id="cert"></dd><dt>Method</dt><dd style="margin:0">Astronomy Engine runs in your browser. It matches reference positions to about one arcminute for years 1700 to 2200.</dd><dt>Place</dt><dd style="margin:0">Your chosen location, set from the button in the top bar.</dd><dt>Licence</dt><dd style="margin:0">Astronomy Engine is MIT licensed, by Don Cross.</dd></dl></section>
+</main>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="data/astronomy.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script>
+SK.nav("skymachine.html","#7fb0ff");
+const A=window.Astronomy,$=i=>document.getElementById(i),E=SK.esc;
+const B=[["Sun","#FFD66B"],["Moon","#e8eefc"],["Mercury","#b7ada5"],["Venus","#f3dca0"],["Mars","#e4694a"],["Jupiter","#e0b98f"],["Saturn","#e9d7a6"],["Uranus","#9fe0e6"],["Neptune","#6f8ff5"]];
+$("cert").innerHTML=SK.cert("known");
+let base=new Date(),playing=0;
+const pad=n=>String(n).padStart(2,"0");
+function setInput(d){$("dt").value=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
+setInput(base);
+function cur(){return new Date(base.getTime()+(+$("sl").value)*36e5)}
+function hm(t){return t?pad(t.date.getHours())+":"+pad(t.date.getMinutes()):"none"}
+function compass(a){return["N","NE","E","SE","S","SW","W","NW"][Math.round(a/45)%8]}
+function draw(){
+ const L=SK.loc(),ob=new A.Observer(L.lat,L.lon,20),d=cur(),c=$("cv"),x=c.getContext("2d"),cx=310,cy=310,R=285;
+ $("off").textContent=$("sl").value;$("where").textContent="Sky from "+L.name+". Showing "+d.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+ x.clearRect(0,0,620,620);
+ const sun=A.Horizon(d,ob,...(e=>[e.ra,e.dec])(A.Equator("Sun",d,ob,true,true)),"normal");
+ const day=sun.altitude>0?0.55:sun.altitude>-18?0.55*(1+sun.altitude/18)*0.6:0;
+ x.fillStyle="rgb("+Math.round(10+60*day)+","+Math.round(14+90*day)+","+Math.round(30+130*day)+")";x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
+ x.strokeStyle="rgba(200,220,255,.25)";x.lineWidth=1;[30,60].forEach(a=>{x.beginPath();x.arc(cx,cy,R*(90-a)/90,0,7);x.stroke()});x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();
+ x.fillStyle="#cfe";x.font="15px Inter,sans-serif";x.textAlign="center";[["N",0],["E",90],["S",180],["W",270]].forEach(([t,a])=>{const r=a*Math.PI/180;x.fillText(t,cx-(R+14)*Math.sin(r)*0.97,cy-(R+14)*Math.cos(r)*0.97+5)});
+ let rows="";
+ for(const [n,col] of B){const q=A.Equator(n,d,ob,true,true),h=A.Horizon(d,ob,q.ra,q.dec,"normal");
+  if(h.altitude>-1){const r=R*(90-Math.max(0,h.altitude))/90,a=h.azimuth*Math.PI/180,px=cx-r*Math.sin(a),py=cy-r*Math.cos(a);x.fillStyle=col;x.beginPath();x.arc(px,py,n==="Sun"?12:n==="Moon"?10:6,0,7);x.fill();x.fillStyle="#fff";x.textAlign="left";x.fillText(n,px+10,py-8)}
+  const rs=A.SearchRiseSet(n,ob,1,new Date(d.getFullYear(),d.getMonth(),d.getDate()),1),st=A.SearchRiseSet(n,ob,-1,new Date(d.getFullYear(),d.getMonth(),d.getDate()),1);
+  rows+="<tr><td><span class=\"dot\" style=\"background:"+col+"\"></span>"+n+"</td><td>"+(h.altitude>0?h.altitude.toFixed(0)+"° up, "+compass(h.azimuth):"below horizon")+"</td><td>"+hm(rs)+"</td><td>"+hm(st)+"</td></tr>"}
+ $("tb").innerHTML="<tr><th>Body</th><th>Now</th><th>Rises</th><th>Sets</th></tr>"+rows;
+ const ph=A.MoonPhase(d),ill=A.Illumination("Moon",d).phase_fraction;
+ const names=["New Moon","Waxing crescent","First quarter","Waxing gibbous","Full Moon","Waning gibbous","Last quarter","Waning crescent"];
+ $("moon").textContent=names[Math.floor(((ph+22.5)%360)/45)];
+ $("mdesc").textContent=Math.round(ill*100)+"% of the Moon's face is lit. Phase angle "+ph.toFixed(0)+" degrees after New Moon.";
+}
+let drawing=false;
+function go(){draw()}
+$("sl").oninput=go;$("dt").onchange=()=>{const v=new Date($("dt").value);if(!isNaN(v)){base=v;$("sl").value=0;go()}};
+$("now").onclick=()=>{base=new Date();setInput(base);$("sl").value=0;go()};
+$("play").onclick=()=>{playing=!playing;$("play").setAttribute("aria-pressed",!!playing);$("play").textContent=playing?"Pause":"Play"};
+setInterval(()=>{if(playing){let v=+$("sl").value+0.5;if(v>48)v=-48;$("sl").value=v;go()}},120);
+SK.onLoc&&SK.onLoc(go);go();
+</script></body></html>

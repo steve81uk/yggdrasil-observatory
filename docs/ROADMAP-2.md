@@ -84,3 +84,8 @@ Still not built: Compare Worlds, Earth X-Ray, Sky Machine, Knowledge Constellati
 ## 18. Progress log, session 4 (12 Dec 2026)
 Built: Compare Worlds, Earth X-Ray, Knowledge Constellation. Smoke test: 33 pages, no script errors.
 Still not built: Sky Machine, time scrubbing Time Machine, ECharts/deck.gl migration, visual regression tests, 3D companion models, Android signing, NetCDF/Zarr tiles, quality dashboard, canvas unit labels.
+
+## 19. Progress log, session 5 (12 Dec 2026)
+Built: Sky Machine (any date, Sun, Moon, planets, rise and set). Smoke test: 34 pages, no script errors.
+Git history rewritten with owner approval to remove the old home-city default coordinates and name; a bundle backup is kept off the repo. Old commit hashes may stay reachable on GitHub for a while until it garbage-collects.
+Still not built: ECharts/deck.gl migration, visual regression tests, 3D companion models, Android signing, NetCDF/Zarr tiles, quality dashboard, canvas unit labels.
