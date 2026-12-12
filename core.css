@@ -179,3 +179,4 @@ html[data-norse=off] .norse{display:none!important}
 .stagefill>canvas,.stagefill>svg{touch-action:none;-webkit-user-select:none;user-select:none}
 html:has(.stagefill){overscroll-behavior:none}
 #zoomctl{position:absolute;right:14px;bottom:96px;z-index:5;display:flex;flex-direction:column;gap:8px}#zoomctl button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(10,14,22,.62);backdrop-filter:blur(10px);color:#fff;font:600 20px Sora;cursor:pointer;touch-action:manipulation}
+@media (max-height:520px){.stagefill{min-height:0}}

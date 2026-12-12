@@ -157,7 +157,7 @@ SK.panels=(root=document)=>{const T=new Set();
   const list=[...T];
   for(const t of list){if(getComputedStyle(t).position==="static")t.style.position="relative";const b=document.createElement("button");b.type="button";b.className="skmb";b.setAttribute("aria-label","Tuck this panel away");b.textContent="–";t.prepend(b);
     t.style.pointerEvents="auto";
-    const set=min=>{t.classList.toggle("skmin",min);b.textContent=min?"+":"–";b.setAttribute("aria-label",min?"Open this panel":"Tuck this panel away");b.setAttribute("aria-expanded",!min);if(!min)arm(t)};
+    const set=min=>{t.classList.toggle("skmin",min);b.textContent=min?"+":"–";b.setAttribute("aria-label",min?"Open this panel":"Tuck this panel away");b.setAttribute("aria-expanded",!min);if(!min){arm(t);if(SK.compact()){const r=t.getBoundingClientRect();for(const o of list){if(o===t||o.classList.contains("skmin"))continue;const q=o.getBoundingClientRect();if(Math.min(r.right,q.right)-Math.max(r.left,q.left)>8&&Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top)>8)o._skset(true)}}}};
     t._skset=set;b.onclick=e=>{e.stopPropagation();set(!t.classList.contains("skmin"))};
     t.addEventListener("click",e=>{if(t.classList.contains("skmin")&&e.target!==b){set(false)}else arm(t)});
     t.addEventListener("pointerdown",()=>arm(t));t.addEventListener("scroll",()=>arm(t),true);
@@ -165,7 +165,7 @@ SK.panels=(root=document)=>{const T=new Set();
     if(pop)new MutationObserver(()=>{if(t.classList.contains("skmin")&&!t._busy){set(false)}}).observe(pop,{childList:true,subtree:true,characterData:true})}
   function arm(t){clearTimeout(t._skt);if(!SK.compact())return;t._skt=setTimeout(()=>t._skset&&t._skset(true),15000)}
   addEventListener("pointerdown",e=>{if(!SK.compact())return;if(e.target.closest(".skbar,.skmenu,.skdlg,.sktoast,.skzoom,button,a,input,select,textarea,label"))return;for(const t of list)if(!t.contains(e.target)&&!t.classList.contains("skmin"))t._skset(true)},true);
-  if(SK.compact())setTimeout(()=>list.forEach(t=>{if(!t.matches(":focus-within"))t._skset(true)}),6000);
+  if(SK.compact())setTimeout(()=>list.forEach(t=>{if(!t.matches(":focus-within"))t._skset(true)}),4500);
   return list};
 /* ---- sound: tiny synthesised cues, no files. Quiet by default, off with one tap, remembered on this device.
    Browsers only allow sound after you touch or click, so nothing plays until then. ---- */
@@ -291,6 +291,8 @@ function ratatoskr(){if(!norse||SK.reducedMotion||document.hidden)return;const b
 addEventListener("keydown",e=>{if(e.key!=="Tab")return;const d=[...document.querySelectorAll(".skdlg.on")].pop();if(!d)return;const f=[...d.querySelectorAll("a[href],button,input,select,textarea,[tabindex]:not([tabindex='-1'])")].filter(x=>x.offsetParent);if(!f.length)return;const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&(i===f.length-1||i<0)){e.preventDefault();f[0].focus()}});
 /* ---- hidden things. They only wake when Silly is on. Hint: the brand rune. ---- */
 function toast(html,ms=7000){SK.sfx&&SK.sfx("toast");const t=document.createElement("div");t.className="sktoast";t.setAttribute("role","status");t.setAttribute("aria-live","polite");t.innerHTML=html;document.body.appendChild(t);requestAnimationFrame(()=>t.classList.add("on"));setTimeout(()=>{t.classList.remove("on");setTimeout(()=>t.remove(),600)},ms)}
+SK.age=()=>{const d=window.SKOLL_DATA;return d&&d.made?(Date.now()/1000-d.made)/3600:null};
+setTimeout(()=>{const h=SK.age();if(h!==null&&h>3&&/(planet|aurora|quake|sea|sky|radar|index|lab)\.html$|\/$/.test(location.pathname)){const n=navigator.onLine?"Reload to fetch the newest.":"You are offline, so this is the last saved copy.";toast("Live data is about "+Math.round(h)+" hours old. "+n,9000)}},2500);
 SK.toast=toast;SK.dragon=()=>{if(silly)dragon()};
 function dragon(){if(SK.reducedMotion)return toast("<b>Níðhöggr</b> stirs under the roots, but you asked for less motion, so it stays put.");
   const c=document.createElement("canvas");c.className="skdragon";document.body.appendChild(c);const g=c.getContext("2d"),dp=Math.min(devicePixelRatio,2);c.width=innerWidth*dp;c.height=innerHeight*dp;g.scale(dp,dp);
