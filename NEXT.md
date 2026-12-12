@@ -24,3 +24,7 @@
 ## 12 Dec 2026, one world round
 - Done: Atlas, wandering zodiac friends with live numbers, 17 new landmarks, Cosmos Library (reader.html), rank and next steps. See docs/ROADMAP-2.md section 23 and docs/DATA-IDEAS.md.
 - Next: feed-driven quests, weather and aurora in the world sky, build mode, stone skimming on the 3D water, challenge zones.
+
+## 12 Dec 2026, 3D friends round
+- Done: creatures3d.js, menagerie.html, worldfriends.js (3D friends, 14 abilities, build mode). See docs/ROADMAP-2.md section 24.
+- Next: feed-driven quests that need an ability, weather and aurora in the world sky, stone skimming on the 3D water, challenge zones, daily chapter streak, friends' quizzes.

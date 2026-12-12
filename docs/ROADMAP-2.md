@@ -119,3 +119,12 @@ Decisions, not built on purpose:
 - Landmark cards carry one lore line each, written in our own words.
 - reader.html (Cosmos Library): 11 chapters of myth and science with live numbers from today's feeds. Short version, easy reading, text size and read aloud controls. Progress in `ygg-read`.
 - Still not built: build mode, stone skimming on the 3D water, in-world quests tied to live data, challenge zones in the Zelda, Bioshock or Portal spirit.
+
+## 24. 3D friends, abilities, Menagerie, build mode (12 Dec, night)
+
+- creatures3d.js: 14 original low-poly toon animals plus 8 props, built from spheres, cones and cylinders with an ink outline (no outside models, no credits spent). Each has idle, walk, hop, sleep, cheer and fly poses, a blink, a wave along the body for the snake and dragon, six accessories and six colour variants.
+- menagerie.html: drag to turn, pinch or scroll to zoom (the page does not move). Views: full body, face, side, top, spin. Parade of all 14 at real size. Photo button saves a PNG. Also a landmark (Menagerie Tent) and in the nav.
+- worldplus.js and worldfriends.js: the friends in Midgard are now 3D animals up close and flat pictures far away (distance levels, at most one new model built per frame). They face where they walk, face you when idle, sleep by a campfire at night.
+- Abilities (friends who walk with you, up to three, buttons on the side or keys 1 to 3): rat scout, ox flower trail, tiger night light, rabbit moon leap, dragon flight, snake glow trail, horse gallop, sheep cloud float, monkey big swing, rooster dawn crow (beam to nearest unvisited place), dog sniff (beam to nearest rune), boar charge, lion roar (calls friends), unicorn rainbow dash. Each has a cooldown.
+- Build mode (Build button or B key): eight props, up to 16, saved in `midgard-built`. Solid ones block you. Friends gather round a campfire.
+- Not yet: flying over the sea (the sea rule still blocks flight), friends who sit and talk in a circle, quests that use the abilities, custom colours saved per friend.

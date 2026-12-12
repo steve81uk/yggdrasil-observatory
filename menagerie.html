@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menagerie</title>
+<meta name="claude:search" content="Turn the fourteen Yggdrasil friends around in 3D. See each animal's face and full body, watch it walk, hop, sleep or cheer, give it a hat or a new colour, and take a photo. Props from the world too.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a friendly zookeeper. PICTURE: a round lawn under a dusk sky, one animal in the middle, buttons to walk around it. */
+main{max-width:980px;margin:0 auto;padding:16px max(2vw,12px) 70px;display:grid;gap:14px}
+h1{font:700 28px Sora;margin:6px 0 0}h2{font:700 18px Sora;margin:0 0 8px}
+.stage{position:relative;padding:0;overflow:hidden;height:min(64vh,540px);min-height:340px}
+.stage canvas{width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
+.stage .cap{position:absolute;left:12px;top:10px;right:12px;pointer-events:none;text-shadow:0 1px 6px #000}
+.stage .cap b{font:700 22px Sora}.stage .cap span{display:block;color:#cdd6e6;font-size:13px;margin-top:2px}
+.stage .zm{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}
+.stage .zm button{width:44px;height:44px;border-radius:50%;padding:0;font:600 20px Sora}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.chips button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;width:72px;min-height:72px;padding:6px 4px;font-size:12px}
+.chips button.on{border-color:#5dffa8;background:rgba(93,255,168,.14)}
+.chips .pr{width:auto;min-width:78px;padding:0 12px;min-height:52px;justify-content:center}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;align-items:center}
+.row .mut{font-size:13px;min-width:70px}
+input,select,button{min-height:44px;font-size:15px;border-radius:12px;border:1px solid var(--line);background:#0b1019;color:var(--ink);padding:0 14px;font-family:inherit}
+button{cursor:pointer}button.on{border-color:#5dffa8;color:#5dffa8}button.go{border-color:#ffd35c;color:#ffd35c}
+#info p{margin:6px 0;font-size:14px;line-height:1.5}#info .help{color:#c6f27b}
+</style></head><body>
+<main>
+ <div><h1>Menagerie</h1><p class="mut" style="margin:4px 0 0">Fourteen friends in 3D. Drag to turn them, pinch or scroll to zoom. They also wander Midgard, so go and say hello.</p></div>
+ <section class="card stage" id="stage"><canvas id="cv" aria-label="3D view of the chosen animal"></canvas><div class="cap"><b id="nm">Loading</b><span id="sub"></span></div><div class="zm"><button id="zi" type="button" aria-label="Zoom in">+</button><button id="zo" type="button" aria-label="Zoom out">−</button></div></section>
+ <section class="card">
+  <div class="chips" id="chips" role="group" aria-label="Choose an animal or a prop"></div>
+  <div class="row"><span class="mut">View</span><button type="button" data-v="body">Full body</button><button type="button" data-v="face">Face</button><button type="button" data-v="side">Side</button><button type="button" data-v="top">Top</button><button type="button" id="spin" aria-pressed="false">Spin</button><button type="button" id="parade" aria-pressed="false">Parade</button><button type="button" class="go" id="photo">Photo</button></div>
+  <div class="row" id="poses"><span class="mut">Pose</span></div>
+  <div class="row"><span class="mut">Wear</span><select id="acc" aria-label="Accessory"></select><span class="mut" style="min-width:0">Colour</span><select id="var" aria-label="Colour variant"></select></div>
+ </section>
+ <section class="card" id="info"></section>
+</main>
+<script src="vendor/three/three.min.js"></script><script src="data/feeds.js"></script><script src="core.js"></script><script src="sci.js"></script><script src="creatures.js"></script><script src="creatures3d.js"></script>
+<script>
+SK.nav("menagerie.html","#FFB86B");
+const $=i=>document.getElementById(i),E=SK.esc,Y=window.YGG_CREATURES,Z=window.YGG3D,T=THREE,V3=T.Vector3;
+const cv=$("cv");let ren;
+try{ren=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true,alpha:false});}catch(e){ren=null}
+if(!ren||!Z){$("stage").innerHTML='<p style="padding:20px">This page needs WebGL. Here is the animal picture instead.</p>';throw new Error("no webgl")}
+ren.setPixelRatio(Math.min(devicePixelRatio||1,2));
+const scene=new T.Scene();scene.background=new T.Color(0x16223a);scene.fog=new T.Fog(0x16223a,18,60);
+scene.add(new T.HemisphereLight(0xcfe0ff,0x3a4a3a,.7));const sun=new T.DirectionalLight(0xfff0d0,.7);sun.position.set(4,8,5);scene.add(sun);
+const lawn=new T.Mesh(new T.CylinderGeometry(9,9.4,.3,40),new T.MeshToonMaterial({color:0x2c6b43}));lawn.position.y=-.15;scene.add(lawn);
+const rim=new T.Mesh(new T.TorusGeometry(9.2,.14,6,60),new T.MeshBasicMaterial({color:0x10131c}));rim.rotation.x=Math.PI/2;scene.add(rim);
+{const st=new T.BufferGeometry(),a=[];for(let i=0;i<260;i++){const t=Math.random()*6.283,p=Math.random()*1.2+.1,r=70;a.push(Math.cos(t)*Math.cos(p)*r,Math.sin(p)*r,Math.sin(t)*Math.cos(p)*r)}st.setAttribute("position",new T.Float32BufferAttribute(a,3));scene.add(new T.Points(st,new T.PointsMaterial({color:0xffffff,size:.5,sizeAttenuation:false})))}
+const cam=new T.PerspectiveCamera(45,1,.05,200);
+function size(){const w=$("stage").clientWidth,h=$("stage").clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener("resize",size);size();
+/* orbit state: goal values glide the camera */
+const O={th:.6,ph:1.25,d:6,tx:0,ty:1,tz:0},C={th:.6,ph:1.25,d:6,t:new V3(0,1,0)};let spin=!SK.reducedMotion,view="body";
+const ids=Z.list,state={id:"lion",mode:"animal",pose:"idle",acc:"none",variant:"normal",prop:"campfire"};let cur=null,paradeG=null;
+const store=(()=>{try{return JSON.parse(localStorage.getItem("ygg-menagerie")||"{}")}catch(e){return{}}})();Object.assign(state,{id:store.id||"lion"});
+function save(){try{localStorage.setItem("ygg-menagerie",JSON.stringify({id:state.id}))}catch(e){}}
+function clearCur(){if(cur){scene.remove(cur);cur=null}}
+function show(){if(paradeG){scene.remove(paradeG);paradeG=null;$("parade").setAttribute("aria-pressed","false")}clearCur();
+ if(state.mode==="animal"){cur=Z.make(state.id);Z.accessorise(cur,state.acc);Z.tint(cur,state.variant);scene.add(cur);
+  const c=Y.get(state.id);$("nm").textContent=c.name+"  "+c.kanji;$("sub").textContent=c.jp+" · "+c.trait;
+  $("info").innerHTML=`<h2>${E(c.name)}</h2><p>${E(c.fact)}</p><p class="help">${E(c.help)}</p><p class="mut" style="font-size:13px">Find ${E(c.name)} wandering Midgard. Walk close, say hello and ask it to walk with you. <a href="world.html" style="color:var(--acc)">Open the world</a> · <a href="creatures.html" style="color:var(--acc)">Creature Grove</a></p>`;
+  const ps=Z.POSES.filter(p=>p!=="fly"||state.id==="dragon");$("poses").innerHTML='<span class="mut">Pose</span>'+ps.map(p=>`<button type="button" data-p="${p}" class="${p===state.pose?"on":""}">${p[0].toUpperCase()+p.slice(1)}</button>`).join("");if(!ps.includes(state.pose))state.pose="idle"}
+ else{cur=Z.prop(state.prop);scene.add(cur);const nm=Z.PROPS.find(p=>p[0]===state.prop)[1];$("nm").textContent=nm;$("sub").textContent="A thing you can build in Midgard";
+  $("info").innerHTML=`<h2>${E(nm)}</h2><p>Build mode in the world lets you place up to sixteen of these. Friends gather round a campfire and rest.</p><p class="mut" style="font-size:13px"><a href="world.html" style="color:var(--acc)">Open the world</a></p>`;$("poses").innerHTML='<span class="mut">Pose</span><span class="mut">Props stand still. Pick an animal to pose it.</span>'}
+ $("acc").disabled=$("var").disabled=state.mode!=="animal";setView(view,true)}
+function chips(){$("chips").innerHTML=ids.map(id=>`<button type="button" data-a="${id}" class="${state.mode==="animal"&&state.id===id?"on":""}" aria-label="${E(Y.get(id).name)}">${Y.svg(id,44)}<span>${E(Y.get(id).name)}</span></button>`).join("")+Z.PROPS.map(p=>`<button type="button" class="pr ${state.mode==="prop"&&state.prop===p[0]?"on":""}" data-pr="${p[0]}">${p[1]}</button>`).join("")}
+$("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.a){state.mode="animal";state.id=b.dataset.a;save()}else if(b.dataset.pr){state.mode="prop";state.prop=b.dataset.pr}else return;chips();show()};
+function bounds(){const o=cur&&cur.userData;return o&&o.box?o.box:{w:2,h:2,l:2,cx:0,cy:1,cz:0}}
+function setView(v,keep){view=v;document.querySelectorAll("[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));const b=bounds(),R0=Math.max(b.w,b.h,b.l)/2+.3,fit=1.15/(.414*Math.min(1,cam.aspect)),R=R0*fit/2.5;
+ if(state.mode==="prop"){O.d=4;O.ph=v==="top"?.1:1.25;O.th=v==="side"?1.57:.6;O.ty=1;return}
+ if(v==="face"&&cur.userData.head){O.d=Math.max(1.5,cur.userData.hr*6);O.th=.4;O.ph=1.42}
+ else if(v==="side"){O.d=R*2.5;O.th=1.57;O.ph=1.5}else if(v==="top"){O.d=R*2.6;O.th=.0;O.ph=.12}else{O.d=R*2.5;O.th=.7;O.ph=1.25}}
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{setView(b.dataset.v)});
+$("spin").setAttribute("aria-pressed",spin);$("spin").classList.toggle("on",spin);$("spin").onclick=()=>{spin=!spin;$("spin").setAttribute("aria-pressed",spin);$("spin").classList.toggle("on",spin)};
+$("poses").onclick=e=>{const b=e.target.closest("button");if(!b||!b.dataset.p)return;state.pose=b.dataset.p;document.querySelectorAll("[data-p]").forEach(x=>x.classList.toggle("on",x===b))};
+$("acc").innerHTML=Z.ACC.map(a=>`<option>${a}</option>`).join("");$("var").innerHTML=Z.VARIANTS.map(a=>`<option>${a}</option>`).join("");
+$("acc").onchange=()=>{state.acc=$("acc").value;if(cur&&state.mode==="animal")Z.accessorise(cur,state.acc)};$("var").onchange=()=>{state.variant=$("var").value;if(cur&&state.mode==="animal")Z.tint(cur,state.variant)};
+$("zi").onclick=()=>{O.d=Math.max(.8,O.d*.8)};$("zo").onclick=()=>{O.d=Math.min(40,O.d*1.25)};
+$("photo").onclick=()=>{ren.render(scene,cam);cv.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="yggdrasil-"+(state.mode==="animal"?state.id:state.prop)+".png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);SK.toast("Photo saved to your downloads.",2200)})};
+/* the parade: all fourteen walk a ring so you can compare their sizes */
+$("parade").onclick=()=>{const on=!paradeG;if(!on){show();return}clearCur();paradeG=new T.Group();ids.forEach((id,i)=>{const m=Z.make(id),a=i/ids.length*6.283,w=new T.Group();w.userData={m,a,r:5.2+(i%2)*1.5};w.add(m);paradeG.add(w)});scene.add(paradeG);$("parade").setAttribute("aria-pressed","true");$("nm").textContent="The parade";$("sub").textContent="All fourteen at their real sizes, side by side";$("info").innerHTML="<p>Compare them. The dragon and the snake are the longest, the horse and unicorn the tallest, the rat the smallest.</p>";O.d=17;O.ph=.95;O.th=.3;O.ty=1}
+/* input: drag to turn, wheel or pinch to zoom (the page does not move) */
+const P=new Map();let pd=0;cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);pd=0;cv.style.cursor="grabbing"});
+cv.addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;const p=P.get(e.pointerId);if(P.size===1){O.th-=(e.clientX-p[0])*.009;O.ph=Math.max(.08,Math.min(1.6,O.ph-(e.clientY-p[1])*.007))}
+ else if(P.size===2){const o=[...P.entries()].find(x=>x[0]!==e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);if(d0>5)O.d=Math.max(.8,Math.min(40,O.d*d0/d1))}P.set(e.pointerId,[e.clientX,e.clientY])});
+["pointerup","pointercancel"].forEach(t=>cv.addEventListener(t,e=>{P.delete(e.pointerId);cv.style.cursor="grab"}));
+cv.addEventListener("wheel",e=>{e.preventDefault();O.d=Math.max(.8,Math.min(40,O.d*(e.deltaY>0?1.1:.91)))},{passive:false});
+let last=performance.now(),T0=last;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000),t=(now-T0)/1000;last=now;
+ if(spin&&!P.size)O.th+=dt*.5;
+ if(paradeG){paradeG.children.forEach(w=>{const u=w.userData;u.a+=dt*.18;w.position.set(Math.cos(u.a)*u.r,0,Math.sin(u.a)*u.r);w.rotation.y=-u.a+Math.PI;Z.pose(u.m,"walk",t+u.a*5,.7)});O.ty=1}
+ else if(cur){if(state.mode==="animal"){Z.pose(cur,state.pose,t,1);const u=cur.userData,tg=new V3();
+   if(view==="face"&&u.head){u.head.getWorldPosition(tg);O.tx=tg.x;O.ty=tg.y;O.tz=tg.z}else{const b=u.box;O.tx=b?b.cx:0;O.ty=b?b.cy:1;O.tz=b?b.cz:0}}
+  else{if(cur.userData.update)cur.userData.update(t);O.tx=0;O.ty=1;O.tz=0}}
+ const k=Math.min(1,dt*6);let dth=O.th-C.th;C.th+=dth*k;C.ph+=(O.ph-C.ph)*k;C.d+=(O.d-C.d)*k;C.t.lerp(new V3(O.tx,O.ty,O.tz),k);
+ cam.position.set(C.t.x+Math.sin(C.th)*Math.sin(C.ph)*C.d,C.t.y+Math.cos(C.ph)*C.d,C.t.z+Math.cos(C.th)*Math.sin(C.ph)*C.d);cam.lookAt(C.t);ren.render(scene,cam)}
+chips();show();requestAnimationFrame(frame);
+window.MEN={state,setView,show,get cur(){return cur}};
+</script></body></html>
