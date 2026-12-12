@@ -110,6 +110,7 @@ SK.nav=(cur,accent)=>{
   if(!/world|flight|drift/.test(cur))SK.onShake(()=>warpMenu());
   {const f=document.createElement("button");f.id="skfab";f.type="button";f.textContent="ᛉ";f.setAttribute("aria-label","Menu: warp to a page, place or time");f.onclick=()=>warpMenu();document.body.appendChild(f);
    if(GAMEP){const b=document.createElement("button");b.id="skfs";b.type="button";b.textContent="⛶";b.setAttribute("aria-label","Fullscreen landscape");b.onclick=()=>SK.fullscreen();document.body.appendChild(b)}immersive()}
+  document.querySelectorAll(".stagefill").forEach(e=>{["gesturestart","gesturechange"].forEach(t=>e.addEventListener(t,x=>x.preventDefault()))});
   /* ephemeral HUD: on the 3D viewing pages the panels fade after a few idle seconds and come back on any touch, key or mouse move */
   if(/^(planet|orbit|sky|voyage|deeptime|sea|quake|radar)\.html$/.test(cur)&&!SK.reducedMotion){let it=0;const wake=()=>{document.documentElement.classList.remove("skidle");clearTimeout(it);it=setTimeout(()=>{if(!document.querySelector(".skdlg,.skmenu.open")&&!document.activeElement.closest(".hud"))document.documentElement.classList.add("skidle")},7000)};["pointermove","pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,wake,{passive:true}));wake()}
   /* the Now ribbon: one small ticker in the bar cycling through what is live right now, tap it to Warp */

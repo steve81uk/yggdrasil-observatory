@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Planet</title>
 <meta name="claude:search" content="A full 3D Earth wrapped in a real satellite photo from yesterday, with switchable live layers: ocean waves and winds flowing as particle streams, sea and air temperature, earthquakes as glowing pillars, NASA natural hazards, ships, aircraft and the aurora oval. Visitors spin the globe, toggle layers and tap any point to read the conditions there. Like a live Google Earth crossed with a wind map.">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -35,7 +35,8 @@
   </div>
   <div class="hud r"><div class="card pe" id="probe"><b>Probe</b><div class="mut" style="font-size:14px;margin-top:4px">Tap anywhere on Earth to read conditions there.</div></div></div>
   <div class="hud b card" id="foot"></div>
-  <div class="hud scale"><div class="card pe" style="padding:8px 14px"><span class="mut" style="font-size:13px">You are</span> <b id="dist" style="font-family:Sora">–</b> <span class="mut" style="font-size:13px" id="distn">from Earth's centre</span><div class="row"><button type="button" data-z="3.3">Earth</button><button type="button" data-z="160">Moon</button><button type="button" data-z="1500">Inner planets</button><button type="button" data-z="5200">Whole system</button></div></div></div>
+  <div id="zoomctl" class="pe" aria-label="Zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div>
+  <div class="hud scale"><div class="card pe" style="padding:8px 14px"><span class="mut" style="font-size:13px">You are</span> <b id="dist" style="font-family:Sora">–</b> <span class="mut" style="font-size:13px" id="distn">from Earth's centre</span><div class="row"><button type="button" data-z="3.3">Earth</button><button type="button" data-z="160">Moon</button><button type="button" data-z="1500">Inner planets</button><button type="button" data-z="5200">Whole system</button><button type="button" data-z="1.3e7">Milky Way</button></div><div class="row" style="margin-top:6px"><label class="mut" style="font-size:13px;align-self:center">Stand on</label><select id="vfrom" aria-label="View Earth from another world" style="background:rgba(10,14,22,.7);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:6px 8px"><option value="">Earth orbit</option><option>Moon</option><option>Mercury</option><option>Venus</option><option>Mars</option><option>Jupiter</option><option>Saturn</option><option>Uranus</option><option>Neptune</option></select></div></div></div>
   <div id="labels"></div>
 </div>
 <script src="data/feeds.js"></script><script src="data/land.js"></script><script src="data/textures.js"></script><script src="data/today.js"></script><script src="data/sky.js"></script><script src="data/astronomy.js"></script><script src="core.js"></script><script src="sci.js"></script>
@@ -184,8 +185,12 @@ const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.06,96,64),new THREE.ShaderM
   fragmentShader:"uniform vec3 sun;varying vec3 vN;varying vec3 vW;void main(){float rim=pow(max(0.,.78-dot(normalize(cameraPosition),vN)*0.),1.)*0.;vec3 V=normalize(cameraPosition-vW*1.06);float f=pow(1.-abs(dot(V,vN)),2.6);float lit=smoothstep(-.35,.45,dot(vN,normalize(sun)));vec3 day=vec3(.32,.62,1.),dusk=vec3(1.,.48,.25);vec3 c=mix(dusk,day,smoothstep(0.,.5,dot(vN,normalize(sun))));gl_FragColor=vec4(c*f*(.15+lit*1.1),f*(.1+lit*.9));}"}));
 scene.add(atmo);
 /* ---------- myth layer: Jörmungandr, the Midgard Serpent, coiled round the world in the ocean, biting its own tail ---------- */
-G.serpent=new THREE.Group();{const N=520,pts=[];const tilt=new THREE.Quaternion().setFromEuler(new THREE.Euler(.38,0,.22));
-  for(let i=0;i<=N;i++){const t=i/N*Math.PI*2*.965,r=1+.045*Math.sin(t*11)+.012*Math.sin(t*37);pts.push(new THREE.Vector3(Math.cos(t)*r,.03*Math.sin(t*7),Math.sin(t)*r).applyQuaternion(tilt))}
+G.serpent=new THREE.Group();{const N=520,pts=[];
+  /* the only unbroken ring of open ocean round the whole world is the Southern Ocean, so Jörmungandr lives there; the path bends south round the South Sandwich Islands (about 27°W, down to 59.5°S) and keeps clear of Cape Horn, Diego Ramírez, the South Orkneys and the Antarctic Peninsula */
+  const DEG=Math.PI/180,serpLat=lo=>{const d=((lo+26+540)%360)-180;return -58.2-3.6*Math.exp(-d*d/(2*11*11))+.35*Math.sin(lo*DEG*6)};
+  const serpMin=999,L=[];
+  for(let i=0;i<=N;i++){const t=i/N*Math.PI*2*.965,lo=t/DEG-180,la=serpLat(lo),hump=.004+.011*Math.abs(Math.sin(t*9)),r=1+hump;L.push([la,lo]);pts.push(new THREE.Vector3(...SK.ll(la,lo,r)))}
+  G.serpent.userData.path=L;
   const curve=new THREE.CatmullRomCurve3(pts),S=N,R=10,fr=curve.computeFrenetFrames(S,false),pos=[],nor=[],uv=[],idx=[];
   for(let i=0;i<=S;i++){const u=i/S,P=curve.getPointAt(u),rad=.004+.02*Math.pow(u,.7)*(u>.97?(1-u)/.03*.6+.4:1);for(let j=0;j<=R;j++){const a=j/R*Math.PI*2,n=fr.normals[i].clone().multiplyScalar(Math.cos(a)).add(fr.binormals[i].clone().multiplyScalar(Math.sin(a)));pos.push(P.x+n.x*rad,P.y+n.y*rad,P.z+n.z*rad);nor.push(n.x,n.y,n.z);uv.push(u,j/R)}}
   for(let i=0;i<S;i++)for(let j=0;j<R;j++){const a=i*(R+1)+j,b=a+R+1;idx.push(a,b,a+1,b,b+1,a+1)}
@@ -195,11 +200,53 @@ G.serpent=new THREE.Group();{const N=520,pts=[];const tilt=new THREE.Quaternion(
   G.serpent.add(new THREE.Mesh(g,mat));G.serpent.userData.mat=mat;
   const hp=curve.getPointAt(1),ht=curve.getTangentAt(1),head=new THREE.Group();const skull=new THREE.Mesh(new THREE.ConeGeometry(.032,.11,8),new THREE.MeshBasicMaterial({color:0x123a2a}));skull.rotation.x=Math.PI/2;head.add(skull);
   for(const sd of[-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.007,8,6),new THREE.MeshBasicMaterial({color:0xffd35c}));eye.position.set(sd*.014,.012,-.01);head.add(eye)}
-  head.position.copy(hp);head.lookAt(hp.clone().add(ht));G.serpent.add(head);G.serpent.userData.axis=new THREE.Vector3(0,1,0).applyQuaternion(tilt)}
+  head.position.copy(hp);head.lookAt(hp.clone().add(ht));G.serpent.add(head);}
 scene.add(G.serpent);G.serpent.visible=SK.norse();SK.onNorse(v=>{G.serpent.visible=v;paintMyth()});
 function paintMyth(){let m=document.getElementById("myth");if(!m){m=document.createElement("div");m.id="myth";m.className="mut norse";m.style.cssText="font-size:12px;margin-top:4px";$("foot").appendChild(m)}m.innerHTML="Myth layer: <b style='color:#5dffa8'>Jörmungandr</b>, the Midgard Serpent, lies in the ocean round the world, biting its own tail (Völuspá 50, Snorri's Gylfaginning). The data on this globe is real; the serpent isn't. Switch with ᚱ Norse."}
 $("foot").innerHTML=(TODAY?`Base photo: NASA VIIRS (NOAA-20) true colour mosaic for ${esc(TODAY.date)}, polar night filled with Blue Marble. `:"Run collect.py to wrap the globe in yesterday's real satellite photo. ")+`Waves: ${GM.length} sea points · winds: ${GW.length} weather points (Open-Meteo) · ${GF?GF.length.toLocaleString()+" aircraft (adsb.lol, ODbL)":"aircraft near you (adsb.lol)"} · ${(D.fires||[]).length.toLocaleString()} fire clusters (NASA FIRMS).`;
 paintMyth();
+
+/* ---------- the Milky Way: drawn in its own scene so it can be millions of units wide without upsetting the depth buffer ----------
+   Shape: 4 logarithmic spiral arms (12° pitch), a bulge and a thin disk, 50,000 light years in radius, with the Sun 26,000 light years out in the disk.
+   It is a schematic of the real structure: the real count and exact positions of the arms are still being worked out. 1 light year = 50 units here. */
+const gScene=new THREE.Scene(),gcam=new THREE.PerspectiveCamera(40,1,500,1e9);
+const GR=2.5e6,SUNX=1.3e6;const galU={sc:{value:800},a:{value:.55}};
+const gal=new THREE.Group();gScene.add(gal);
+{const rnd=(()=>{let x=20241211;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}})(),gs=()=>{let u=0;for(let i=0;i<4;i++)u+=rnd();return(u-2)/.58};
+ const P=[],C=[];const add=(x,y,z,c)=>{if(Math.hypot(x+SUNX,z)<1.5e5&&Math.abs(y)<1e5)return;P.push(x,y,z);C.push(...c)};
+ for(let i=0;i<9000;i++){const r=Math.abs(gs())*GR*.11,a=rnd()*6.283,h=gs()*GR*.05;add(Math.cos(a)*r,h,Math.sin(a)*r,[1,.82+rnd()*.1,.5])}
+ for(let i=0;i<18000;i++){const r=-Math.log(1-rnd()*.97)*GR*.28;if(r>GR)continue;const a=rnd()*6.283;add(Math.cos(a)*r,gs()*GR*.012,Math.sin(a)*r,[.95,.86,.7])}
+ for(let arm=0;arm<4;arm++)for(let i=0;i<9000;i++){const u=rnd(),r=GR*(.12+.88*Math.pow(u,.75)),th=Math.log(r/(.12*GR))/Math.tan(12*R)+arm*Math.PI/2,sp=GR*(.015+.03*u)*gs()*.9;const x=Math.cos(th)*r+Math.cos(th+1.5708)*sp,z=Math.sin(th)*r+Math.sin(th+1.5708)*sp;add(x,gs()*GR*.008,z,rnd()<.14?[1,.55,.65]:[.65,.78,1])}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.setAttribute("col",new THREE.Float32BufferAttribute(C,3));
+ const m=new THREE.ShaderMaterial({uniforms:{sz:{value:12000},sc:galU.sc,A:galU.a},transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,
+  vertexShader:"attribute vec3 col;varying vec3 vC;uniform float sz;uniform float sc;void main(){vC=col;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(sz*sc/-mv.z,1.3,22.);gl_Position=projectionMatrix*mv;}",
+  fragmentShader:"varying vec3 vC;uniform float A;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d)*A;gl_FragColor=vec4(vC*a,a);}"});
+ const pts=new THREE.Points(g,m);pts.frustumCulled=false;gal.add(pts)}
+const galLbl=document.createElement("div");galLbl.className="lbl";galLbl.textContent="You are here: the Sun, 26,000 light years from the centre";galLbl.style.cssText+=";display:none;border-color:#ffd35c";LBL.appendChild(galLbl);
+const _gx=new THREE.Vector3(),_gy=new THREE.Vector3(),_gz=new THREE.Vector3(),_gm=new THREE.Matrix4();
+function galaxyUpdate(){if(!A)return;const gast=A.SiderealTime(new Date());_gx.set(...SK.ll(-28.936,266.405-gast*15,1));_gy.set(...SK.ll(27.128,192.859-gast*15,1));_gy.sub(_gx.clone().multiplyScalar(_gx.dot(_gy))).normalize();_gz.crossVectors(_gx,_gy);_gm.makeBasis(_gx,_gy,_gz);gal.quaternion.setFromRotationMatrix(_gm);gal.position.copy(_gx).multiplyScalar(SUNX);
+  const far=Math.min(1,Math.max(0,(dist-3e4)/6e5));galU.a.value=.22+.2*far;
+  const show=dist>2e5&&!vf;galLbl.style.display=show?"block":"none";if(show){const v=new THREE.Vector3(0,0,0).project(cam),rr=renderer.domElement.getBoundingClientRect();galLbl.style.left=((v.x+1)/2*rr.width)+"px";galLbl.style.top=((1-v.y)/2*rr.height)+"px"}}
+
+/* ---------- stand on another world and look back at Earth ---------- */
+function setVF(n){const sel=$("vfrom");if(sel)sel.value=n;if(!n){if(vf){cam.fov=40;cam.updateProjectionMatrix()}vf=null;return}
+  on.space=true;cosmos.visible=true;const b=$("chips").querySelector('[data-k="space"]');if(b)b.setAttribute("aria-pressed","true");
+  vf={n,yaw:0,pitch:0};cam.fov=n==="Moon"?60:8;COS=placeCosmos(new Date())||COS;
+  $("probe").innerHTML=`<b style="font-family:Sora;font-size:18px">The view from ${esc(n)}</b><p class="mut" style="font-size:13px;margin:6px 0 0">${n==="Moon"?"Earth hangs in the Moon's sky and never moves. It is about four times the width of the full Moon is from here.":"Earth is a bright blue-white dot, the same view as the Pale Blue Dot photograph Voyager 1 took from 6 billion km. Planet directions are real for today; distances are squeezed to fit. Scroll or pinch to zoom the view like a telescope."}</p>`}
+document.addEventListener("change",e=>{if(e.target.id==="vfrom")setVF(e.target.value)});
+$("zin").onclick=()=>{if(vf){cam.fov=Math.max(1,cam.fov*.7)}else tgtDist=Math.max(1.25,tgtDist/1.8)};$("zout").onclick=()=>{if(vf){cam.fov=Math.min(90,cam.fov/.7)}else tgtDist=Math.min(MAXD,tgtDist*1.8)};
+
+/* ---------- Atlantis: candidate sites, with the honest story ---------- */
+const ATL=[["Santorini, Greece",36.39,25.46,"A volcanic eruption around 1600 BC buried the Minoan town of Akrotiri under ash and collapsed the island into a flooded caldera. The most popular scientific candidate for a real event behind Plato's tale: a rich island civilisation destroyed in a day. The dates don't match Plato's 9,000 years."],
+ ["Richat Structure, Mauritania",21.12,-11.40,"A 40 km wide ringed 'eye' in the Sahara, whose concentric rings resemble Plato's description of Atlantis. Geologists say it is an eroded dome of rock, not a city, and it is 500 km inland."],
+ ["Spartel Bank, Strait of Gibraltar",35.93,-6.50,"A sunken island just outside the 'Pillars of Heracles' (Gibraltar), above water about 12,000 years ago when sea level was about 100 m lower. Plato placed Atlantis beyond the Pillars. No ruins have been found."],
+ ["Doñana marshes, Spain",37.00,-6.40,"A 2011 documentary claimed ring-like features in the marshes were Atlantis. Archaeologists disputed it."],
+ ["Bimini Road, Bahamas",25.77,-79.28,"A line of flat limestone blocks under shallow water, once claimed as a drowned road. Geologists find natural beachrock fractures."]];
+G.atlantis=new THREE.Group();{const P=[],C=[];for(const a of ATL){P.push(...SK.ll(a[1],a[2],1.014));C.push(.3,.85,1)}const o=pts(P,C,.07);G.atlantis.add(o)}
+scene.add(G.atlantis);G.atlantis.visible=SK.norse();SK.onNorse(v=>{G.atlantis.visible=v});
+function flyTo(la,lo,d){setVF("");focusT.set(0,0,0);tgt.el=la;tgt.az=lo;tgtDist=d}
+function atlantisCard(i){const a=ATL[i];flyTo(a[1],a[2],1.9);mark.position.copy(V3(a[1],a[2],1.003));mark.lookAt(0,0,0);mark.visible=true;$("probe").innerHTML=`<b style="font-family:Sora;font-size:18px;color:#6cd8ff">Atlantis? ${esc(a[0])}</b><p style="font-size:13px;margin:8px 0">${esc(a[3])}</p><p class="mut" style="font-size:12px">The story comes from two dialogues of Plato, <i>Timaeus</i> and <i>Critias</i>, written about 360 BC. Most historians think he invented it as a moral tale. No site has ever been proven.</p>`}
+(function(){const m=document.getElementById("myth")||(paintMyth(),document.getElementById("myth"));const row=document.createElement("div");row.className="norse";row.style.cssText="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;max-height:0;overflow:hidden;transition:max-height .25s";row.innerHTML=`<button class="btn" type="button" id="goserp" style="font-size:12px;padding:5px 9px">Find the serpent ↘</button>`+ATL.map((a,i)=>`<button class="btn atl" type="button" data-i="${i}" style="font-size:12px;padding:5px 9px">Atlantis? ${esc(a[0].split(",")[0])}</button>`).join("");{const sc=document.querySelector('.hud.scale .card');const tg=document.createElement('button');tg.type='button';tg.className='btn norse';tg.style.cssText='font-size:12px;padding:5px 9px;margin-top:6px';tg.textContent='Myths and mysteries ▾';tg.onclick=()=>{const o=row.style.maxHeight!=='0px'&&row.style.maxHeight!=='';row.style.maxHeight=o?'0px':'260px'};sc.appendChild(tg);sc.appendChild(row)}row.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="goserp"){flyTo(-62,-26,2.5);$("probe").innerHTML=`<b style="font-family:Sora;font-size:18px;color:#5dffa8">Jörmungandr</b><p style="font-size:13px;margin:8px 0">The only unbroken ring of open sea round the whole world is the Southern Ocean, so that is where the serpent lies. Its path bends round the South Sandwich Islands and keeps clear of Cape Horn and Antarctica. In the myth Thor hooked it on an ox-head, and at Ragnarök it will rise from the sea.</p>`}else atlantisCard(+b.dataset.i)}})();
 /* probe */
 const ray=new THREE.Raycaster();
 function probe(e){const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);const hit=ray.intersectObject(earth)[0];if(!hit)return;
@@ -215,35 +262,37 @@ function probe(e){const r=renderer.domElement.getBoundingClientRect();ray.setFro
   $("probe").innerHTML=`<b style="font-family:Sora;font-size:18px">${Math.abs(la).toFixed(1)}°${la>=0?"N":"S"}, ${Math.abs(lo).toFixed(1)}°${lo>=0?"E":"W"}</b><div class="kv">${rows.map(r=>`<span class="mut">${esc(r[0])}</span><b>${esc(r[1])}</b>`).join("")}</div>${ne.q&&ne.d<1500?`<div class="mut" style="font-size:13px;margin-top:8px">${esc(ne.q[1])}</div>`:""}${ng.g&&ng.d<1500?`<div style="font-size:13px;margin-top:8px"><b style="color:#ff5a5a">${esc(ng.g[1])} alert</b> <span class="mut">${esc(ng.g[2])}, ${Math.round(ng.d).toLocaleString()} km away (GDACS)</span></div>`:""}<div class="mut" style="font-size:12px;margin-top:10px">Follow the thread</div><div class="thread">${[["sky.html","Sky here"],["quake.html","Quakes"],["deeptime.html","Plate history"],["aurora.html","Aurora"],["sea.html","Sea"]].map(([u,n])=>`<a class="btn" href="${SK.link(u,la,lo,"Probe point")}">${n} →</a>`).join("")}</div><button class="btn" id="setme" type="button" style="margin-top:10px;width:100%">Make this my location</button>`;
   $("setme").onclick=()=>SK.setLoc({name:"Probe point",lat:+la.toFixed(2),lon:+lo.toFixed(2)})}
 /* camera */
-let az=SK.loc().lon,el=30,dist=3.3,tgtDist=3.3,focus=new THREE.Vector3(),focusT=new THREE.Vector3();const tgt={az,el};let drag=null,auto=true,last=0;
-document.querySelector(".scale .row").onclick=e=>{const b=e.target.closest("button");if(!b)return;tgtDist=+b.dataset.z;focusT.set(0,0,0);if(tgtDist>100)tgt.el=Math.min(tgt.el,35)};
+const MAXD=3e7;let vf=null;let az=SK.loc().lon,el=30,dist=3.3,tgtDist=3.3,focus=new THREE.Vector3(),focusT=new THREE.Vector3();const tgt={az,el};let drag=null,auto=true,last=0;
+document.querySelector(".scale .row").onclick=e=>{const b=e.target.closest("button");if(!b)return;setVF("");tgtDist=+b.dataset.z;focusT.set(0,0,0);if(tgtDist>1e6)tgt.el=62;else if(tgtDist>100)tgt.el=Math.min(tgt.el,35)};
 stage.addEventListener("pointerdown",e=>{if(e.target.closest(".pe"))return;drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};auto=false;last=Date.now()});
-addEventListener("pointermove",e=>{if(!drag)return;tgt.az-=(e.clientX-drag.x)*.22;tgt.el=Math.max(-85,Math.min(85,tgt.el+(e.clientY-drag.y)*.22));drag.x=e.clientX;drag.y=e.clientY;last=Date.now()});
+addEventListener("pointermove",e=>{if(!drag)return;if(vf){const k=cam.fov/40*.2;vf.yaw-=(e.clientX-drag.x)*k;vf.pitch=Math.max(-85,Math.min(85,vf.pitch+(e.clientY-drag.y)*k));drag.x=e.clientX;drag.y=e.clientY;last=Date.now();return}tgt.az-=(e.clientX-drag.x)*.22;tgt.el=Math.max(-85,Math.min(85,tgt.el+(e.clientY-drag.y)*.22));drag.x=e.clientX;drag.y=e.clientY;last=Date.now()});
 addEventListener("pointerup",e=>{if(drag&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5){if(!pickSpace(e))probe(e)}drag=null});
 function pickSpace(e){const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
   if(G.neo.visible){const h=ray.intersectObjects(G.neo.children)[0];if(h){const n=h.object.userData;$("probe").innerHTML=`<b style="font-family:Sora;font-size:20px;color:#ff9a3d">Asteroid ${esc(n[0])}</b><div class="kv"><span class="mut">Closest approach</span><b>${esc(n[1])}</b><span class="mut">Miss distance</span><b>${Math.round(n[2]*AUkm).toLocaleString()} km</b><span class="mut">Moon distances</span><b>${(n[2]*AUkm/384400).toFixed(1)}×</b><span class="mut">Speed</span><b>${n[3].toFixed(1)} km/s</b><span class="mut">Size guess</span><b>${n[4]?Math.round(1329/Math.sqrt(.14)*Math.pow(10,-n[4]/5)*1000)+" m":"–"}</b></div><div class="mut" style="font-size:12px;margin-top:6px">NASA JPL close-approach data. Miss distance is to scale; direction is schematic.</div>`;return true}}
   if(G.ufo.visible){const h=ray.intersectObjects(G.ufo.children,true)[0];if(h){const w=((D.space||{}).wind||[]).at(-1);$("probe").innerHTML=`<b style="font-family:Sora;font-size:20px;color:#5dffa8">Unidentified flying object</b><p class="mut" style="font-size:14px;margin:6px 0 0">It's surveying ${["your recycling habits","the cheese reserves of Europe","why humans name satellites after cartoon characters","the queue at Stansted"][Math.random()*4|0]}. Its shields are rated for solar wind up to ${w?Math.round(w[1]*3):1200} km/s, so it isn't worried today. Switch "Silly on" off in the top bar to hide it.</p>`;return true}}
   for(const n in bodyObj){if(!cosmos.visible)break;const h=ray.intersectObject(bodyObj[n])[0];if(h){bodyCard(n);return true}}
   return false}
-stage.addEventListener("wheel",e=>{e.preventDefault();tgtDist=Math.max(1.25,Math.min(9000,tgtDist*(1+Math.sign(e.deltaY)*.14)));if(tgtDist<20)focusT.set(0,0,0)},{passive:false});
-let pinchD=null;stage.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinchD)tgtDist=Math.max(1.25,Math.min(9000,tgtDist*pinchD/d));pinchD=d}},{passive:true});stage.addEventListener("touchend",()=>pinchD=null);
+stage.addEventListener("wheel",e=>{e.preventDefault();if(vf){cam.fov=Math.max(1,Math.min(90,cam.fov*(1+Math.sign(e.deltaY)*.1)));return}tgtDist=Math.max(1.25,Math.min(MAXD,tgtDist*(1+Math.sign(e.deltaY)*.14)));if(tgtDist<20)focusT.set(0,0,0)},{passive:false});
+let pinchD=null;stage.addEventListener("touchmove",e=>{if(e.touches.length===2){drag=null;const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinchD){if(vf)cam.fov=Math.max(1,Math.min(90,cam.fov*pinchD/d));else tgtDist=Math.max(1.25,Math.min(MAXD,tgtDist*Math.pow(pinchD/d,1.6)))}pinchD=d}},{passive:true});stage.addEventListener("touchend",()=>pinchD=null);
 if(location.hash==="#waves"){on.wind=false}
 function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<h&&!size.d){dist=tgtDist=4.6;size.d=1}}
 new ResizeObserver(size).observe(stage);size();
 let lt=performance.now();
-function frame(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;if(G.serpent.visible&&!SK.reducedMotion){G.serpent.rotateOnAxis(G.serpent.userData.axis,-dt*.03)}if(auto&&!SK.reducedMotion&&dist<20)tgt.az+=dt*2;if(!auto&&Date.now()-last>10000)auto=true;
+function frame(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;if(auto&&!SK.reducedMotion&&dist<20)tgt.az+=dt*2;if(!auto&&Date.now()-last>10000)auto=true;
   az+=(tgt.az-az)*Math.min(1,dt*4);el+=(tgt.el-el)*Math.min(1,dt*4);dist*=Math.pow(tgtDist/dist,Math.min(1,dt*3));focus.lerp(focusT,Math.min(1,dt*3));
-  cam.position.copy(V3(el,az,dist)).add(focus);cam.lookAt(focus);cam.near=Math.max(.005,dist*.002);cam.updateProjectionMatrix();
+  if(vf&&bodyObj[vf.n]){const bp=bodyObj[vf.n].position,toE=bp.clone().negate().normalize();cam.position.copy(bp).addScaledVector(toE,BODY[vf.n][1]*1.08);cam.up.set(0,1,0);cam.lookAt(0,0,0);cam.rotateY(vf.yaw*R);cam.rotateX(vf.pitch*R);cam.near=.2;cam.far=4e6;cam.updateProjectionMatrix()}
+  else{cam.position.copy(V3(el,az,dist)).add(focus);cam.lookAt(focus);cam.near=Math.max(.005,dist*.002);cam.far=Math.max(60000,dist*4);cam.updateProjectionMatrix()}
+  starPts.visible=!(dist>30000&&!vf);galaxyUpdate(dt);
   const now=new Date(),s=SK.sun(now);sunU.value.copy(V3(s.lat,s.lon));
   if(t-lastCos>2000||!lastCos){COS=placeCosmos(now)||{};placeStars(now);lastCos=t}
   if(on.sats)stepSats(now);
   if(G.ufo.visible){const tt=t/1000;ufos.forEach(u=>{const q=u.userData;if(q.moon){const m=bodyObj.Moon.position;u.position.set(m.x+Math.cos(tt*.6)*.6,m.y+.35,m.z+Math.sin(tt*.6)*.6);u.scale.setScalar(2.5)}else{const a=tt*q.s+q.ph;u.position.set(Math.cos(a)*q.r,Math.sin(a*1.3+q.tilt)*.5,Math.sin(a)*q.r);u.lookAt(0,0,0);u.rotateX(-Math.PI/2)}u.children[2].material.opacity=.12+.1*Math.sin(tt*6+q.ph)})}
   const vv=new THREE.Vector3(),rr=renderer.domElement.getBoundingClientRect();
-  const km=Math.max(0,cam.position.length()-1)*RE;$("dist").textContent=dist>110?"out in the Solar System":km<1e6?Math.round(km).toLocaleString()+" km":(km/1e6).toFixed(2)+" million km";$("distn").textContent=dist>110?"(planet directions real, distances squeezed to fit)":"from Earth's centre";
-  {const e=earthLbl;vv.set(0,0,0).project(cam);const show=dist>18&&vv.z<1;e.style.display=show?"block":"none";if(show){e.style.left=((vv.x+1)/2*rr.width)+"px";e.style.top=((1-vv.y)/2*rr.height)+"px"}}
+  const km=Math.max(0,cam.position.length()-1)*RE;if(vf){$("dist").textContent="Standing on "+vf.n;$("distn").textContent="drag to look around, scroll or pinch to zoom the view";}else if(dist>1.5e5){const ly=dist/50;$("dist").textContent=(ly>=1000?Math.round(ly).toLocaleString():ly.toFixed(0))+" light years";$("distn").textContent="from the Sun. The Milky Way is drawn in its true shape, not to the planets' scale";}else{$("dist").textContent=dist>110?"out in the Solar System":km<1e6?Math.round(km).toLocaleString()+" km":(km/1e6).toFixed(2)+" million km";$("distn").textContent=dist>110?"(planet directions real, distances squeezed to fit)":"from Earth's centre";}
+  {const e=earthLbl;vv.set(0,0,0).project(cam);const show=(dist>18||vf)&&vv.z<1&&dist<3e5;e.style.display=show?"block":"none";if(show){e.style.left=((vv.x+1)/2*rr.width)+"px";e.style.top=((1-vv.y)/2*rr.height)+"px"}}
   for(const n in labelEls){const e=labelEls[n];if(!cosmos.visible){e.style.display="none";continue}vv.copy(bodyObj[n].position);const dcam=vv.distanceTo(cam.position);vv.project(cam);const show=vv.z<1&&Math.abs(vv.x)<1.05&&Math.abs(vv.y)<1.05&&!(n==="Moon"&&(dist<8||dist>400))&&dcam>BODY[n][1]*3;e.style.display=show?"block":"none";if(show){e.style.left=((vv.x+1)/2*rr.width)+"px";e.style.top=((1-vv.y)/2*rr.height)+"px"}}
   if(G.curtain.visible)G.curtain.userData.mat.uniforms.t.value=t/1000;if(!SK.reducedMotion){if(on.waves)G.waves.userData.step(dt);if(on.wind)G.wind.userData.step(dt)}
-  renderer.render(scene,cam);requestAnimationFrame(frame)}
+  renderer.autoClear=false;renderer.clear();gcam.position.copy(cam.position);gcam.quaternion.copy(cam.quaternion);gcam.fov=cam.fov;gcam.aspect=cam.aspect;gcam.updateProjectionMatrix();galU.sc.value=renderer.domElement.height/(2*Math.tan(cam.fov*R/2));renderer.render(gScene,gcam);renderer.clearDepth();renderer.render(scene,cam);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 }
 </script></body></html>
