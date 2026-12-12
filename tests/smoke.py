@@ -39,7 +39,7 @@ def main():
                 try:
                     pg.goto(f"http://127.0.0.1:{PORT}/{name}", wait_until="load", timeout=45000)
                     pg.wait_for_timeout(2500)
-                    if not pg.query_selector(".skbar"):
+                    if not pg.query_selector(".skbar") and not pg.query_selector("html[data-nonav]"):
                         errs.append("navigation bar missing (core.js did not run)")
                 except Exception as e:  # a page that never loads is a failure too
                     errs.append("load: " + str(e)[:200])

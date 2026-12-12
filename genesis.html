@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-nonav><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yggdrasil: Genesis</title>
+<meta name="description" content="A skippable 8-bit story of everything, from one pixel to the World Tree.">
+<link rel="stylesheet" href="core.css">
+<style>
+/* VOICE: a deadpan 8-bit computer booting the universe. PICTURE: one pixel grows into galaxies, a star, Earth, then the World Tree. */
+html,body{height:100%;margin:0;background:var(--yg-void);overflow:hidden}
+#stage{position:fixed;inset:0;display:grid;place-items:center}
+canvas{width:min(100vw,177.7vh);height:min(56.25vw,100vh);image-rendering:pixelated;background:var(--yg-void)}
+#cap{position:fixed;left:0;right:0;bottom:18vh;text-align:center;font:600 clamp(14px,3.2vw,26px)/1.3 "Courier New",monospace;letter-spacing:.08em;color:var(--yg-starlight);text-shadow:0 0 12px var(--yg-aurora);padding:0 5vw;min-height:2.6em}
+#sub{position:fixed;left:0;right:0;bottom:12vh;text-align:center;font:12px "Courier New",monospace;color:var(--yg-aurora);opacity:.8}
+#ctl{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:5}
+#ctl button,#go{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--yg-aurora);background:#090D1Dcc;color:var(--yg-starlight);cursor:pointer;font:600 14px "Courier New",monospace}
+#go{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);background:var(--yg-aurora);color:var(--yg-void);display:none}
+.tree a{color:var(--yg-aurora)}
+</style></head><body>
+<div id="stage"><canvas id="c" width="160" height="90" aria-label="An eight-bit animation of the universe forming"></canvas></div>
+<div id="cap" role="status" aria-live="polite"></div><div id="sub"></div>
+<div id="ctl"><button type="button" id="skip">Skip</button><button type="button" id="again">Replay</button></div>
+<a id="go" href="index.html" role="button" style="text-decoration:none;display:none;align-items:center">Enter Yggdrasil</a>
+<script>
+(function(){
+const cv=document.getElementById("c"),x=cv.getContext("2d"),cap=document.getElementById("cap"),sub=document.getElementById("sub"),go=document.getElementById("go");
+const C={void:"#090D1D",neb:"#142B46",aur:"#36D9C5",vio:"#A58BFF",sol:"#FFB86B",life:"#C6F27B",cor:"#F38BA8",star:"#DCE8F5"};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* Each stage: seconds, caption, small print, draw(t 0..1). Honest science in the small print. */
+const rnd=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();
+const STARS=Array.from({length:140},()=>[rnd()*160|0,rnd()*90|0,rnd()]);
+const GAL=Array.from({length:18},()=>[rnd()*160,rnd()*90,2+rnd()*5,rnd()*6.28]);
+function px(a,b,c){x.fillStyle=c;x.fillRect(a|0,b|0,1,1)}
+function clear(){x.fillStyle=C.void;x.fillRect(0,0,160,90)}
+const ST=[
+ [3,"INITIALISING...","TIME: UNDEFINED. We cannot simulate before the Planck epoch.",t=>{clear();if((t*8|0)%2)px(80,45,C.star)}],
+ [5,"LET THERE BE... EVERYTHING?","The Big Bang: space itself expanded. It was not an explosion in space.",t=>{clear();const r=t*t*70;for(let i=0;i<220;i++){const a=i*2.399,d=Math.sqrt(i/220)*r;px(80+Math.cos(a)*d,45+Math.sin(a)*d*.56,i%5?C.sol:C.star)}}],
+ [5,"SOME ASSEMBLY REQUIRED.","Gas and dark matter clumped into galaxies over hundreds of millions of years.",t=>{clear();STARS.forEach(s=>px(s[0],s[1],s[2]>.8?C.star:C.neb));GAL.forEach(g=>{const n=Math.floor(g[2]*8*t);for(let k=0;k<n;k++){const a=g[3]+k*.5,d=k*.28;px(g[0]+Math.cos(a)*d,g[1]+Math.sin(a)*d*.5,k%3?C.vio:C.aur)}})}],
+ [4,"SOLAR SYSTEM: FOUND","Eight planets. One star. Several problems.",t=>{clear();STARS.forEach(s=>px(s[0],s[1],C.neb));for(let r=0;r<8;r++){const R=10+r*9;for(let a=0;a<6.28;a+=.09)px(80+Math.cos(a)*R,45+Math.sin(a)*R*.5,"#142B46");const ang=t*(8-r)*.7+r;px(80+Math.cos(ang)*R,45+Math.sin(ang)*R*.5,r==2?C.aur:C.star)}for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)if(a*a+b*b<6)px(80+a,45+b,C.sol)}],
+ [5,"APPARENTLY, THIS IS HOME.","About 4.5 billion years old, with liquid water and life.",t=>{clear();STARS.forEach(s=>px(s[0],s[1],C.neb));const R=8+t*22;for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){const d=a*a+b*b;if(d<R*R){const l=Math.sin(a*.4+t*3)*Math.cos(b*.5)>0.15;px(80+a,45+b*.9,l?C.life:C.aur)}}}],
+ [5,"WELCOME TO YGGDRASIL.","Real data now. The trees below are made from it.",t=>{clear();STARS.forEach(s=>px(s[0],s[1],s[2]>.9?C.star:C.neb));const h=Math.min(1,t*1.4)*60;for(let y=0;y<h;y++){const w=y<8?3:1;for(let k=-w;k<=w;k++)px(80+k,86-y,"#7a5a3a")}if(t>.4){const g=Math.min(1,(t-.4)*2);for(let i=0;i<260*g;i++){const a=i*2.399,d=Math.sqrt(i/260)*34;px(80+Math.cos(a)*d,28+Math.sin(a)*d*.8,[C.life,C.aur,C.vio,C.sol,C.cor][i%5])}}}]
+];
+let raf,t0,idx,done;
+function stage(i){idx=i;t0=performance.now();const s=ST[i];cap.textContent=s[1];sub.textContent=s[2]}
+function end(){done=true;cancelAnimationFrame(raf);ST[ST.length-1][3](1);cap.textContent="WELCOME TO YGGDRASIL.";sub.textContent="Please don't break physics.";go.style.display="inline-flex";try{localStorage.setItem("ygg-genesis","1")}catch(e){}}
+function loop(now){if(done)return;const s=ST[idx],t=Math.min(1,(now-t0)/(s[0]*1000));s[3](reduce?1:t);if(t>=1){if(idx+1<ST.length)stage(idx+1);else return end()}raf=requestAnimationFrame(loop)}
+function start(){done=false;go.style.display="none";cancelAnimationFrame(raf);if(reduce)return end();stage(0);raf=requestAnimationFrame(loop)}
+document.getElementById("skip").onclick=end;document.getElementById("again").onclick=start;
+addEventListener("keydown",e=>{if(e.key==="Escape"||e.key==="Enter")end()});
+start();
+})();
+</script></body></html>

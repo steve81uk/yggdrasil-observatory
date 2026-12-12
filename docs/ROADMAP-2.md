@@ -1,0 +1,73 @@
+# Yggdrasil 2.0 roadmap (saved 12 Dec 2026)
+
+Everything from the four review documents, condensed so nothing is lost. Tick items off as they ship.
+
+## 0. Principles
+- Four certainty levels on every claim: **Known** (observed), **Thought** (supported, not settled), **Possible** (testable hypothesis), **Imagined** (speculative, labelled).
+- Rendering is not simulation. Physics comes from a validated model, visuals come second.
+- Every question can become an experiment. Say "we don't know" and name the observation that would help.
+- Correlation is never shown as cause.
+- Beautiful never disguises poor data: source, observed at, retrieved at, resolution, units, status, method, confidence, licence.
+- Colour code: teal observed, amber forecast, violet simulated, grey historical, coral warning. Never colour alone.
+- No React migration. Do not copy Sköll source (internal licence); reuse patterns only.
+
+## 1. Mímir, the Discovery Engine
+- Question Engine: pick disciplines, gather evidence, choose a model, run, compare, present.
+- Investigation card: Hypothesis, plausibility level, environments, major unknowns, next experiment.
+- Example investigations: life without sunlight; exploded planet (asteroid belt as formation experiment, vary Jupiter); life on a hypothetical belt planet; Chicxulub and survival (impact did not create life, it changed conditions); Big Bang stages; Carrington reconstruction and a modern equivalent; Krakatoa, Tunguska, St Helens, Chicxulub replays.
+- Fidelity selector: Educational, Scientific, Research.
+- Explain this chart action on every chart.
+
+## 2. Reality Engine (shared)
+Physics (gravity, collisions, orbits, fluids), Biology (evolution, ecosystems), Environment (climate, ocean, geology), Cosmology (expansion, galaxies, planet formation). Three.js for live, Blender for cinematic, same dataset for both. Heavy work in Python, WASM or workers.
+
+## 3. New systems
+Mímir Discovery, Reality Engine, Cosmic Origins, Exobiology Lab, Historical Replay, Future Worlds. Order: framework, solar system lab, historical replay, cosmic origins, exobiology, Mímir automation.
+
+## 4. GENESIS (8-bit opening) and THE WORLD TREE (hub)
+- Stages: black pixel, INITIALISING, TIME: UNDEFINED, expansion, galaxies, Solar System found, Earth, arrival at Yggdrasil.
+- Humour lines: "Loading existence...", "Storage requirements increasing.", "Some assembly required.", "Eight planets. One star. Several problems.", "Life support: apparently enabled.", "Welcome. Please don't break physics."
+- Pixels turn into 3D at Earth. Skippable and replayable. 60 to 90 seconds.
+- World Tree branches: Sun, Earth, Cosmos, Origins, Unknown, Archives, Laboratory. Tree grows as modules grow. Roots are origins, trunk is shared knowledge, branches are fields.
+- Palette: Void #090D1D, Nebula #142B46, Aurora #36D9C5, Violet #A58BFF, Solar #FFB86B, Life #C6F27B, Coral #F38BA8, Starlight #DCE8F5.
+
+## 5. Companions with jobs
+Mímir (archivist), Tock (physics), Neri (oceans), Cirrus (weather), Zyra (xenobiology), Sol (exploration). One character, three forms: pixel, 3D (GLB), hologram. React to real conditions. Open missions from live events (new comet, geomagnetic storm, ocean anomaly, weather system, new exoplanet).
+
+## 6. EARTH ALIVE
+Layers: clouds, wind, pressure, temperature, SST, currents, sea ice, quakes, volcanoes, fires, vegetation, soil moisture, air quality, lightning, solar radiation. Each with timestamp, source, resolution, freshness. Zoom global, regional, local, below the surface.
+
+## 7. THALASSA (ocean)
+Surface (SST, waves, currents, tides, sea level, surge, chlorophyll), underwater (bathymetry, vents, temperature, salinity, oxygen, ecosystems), circulation (Gulf Stream, AMOC, El Nino, upwelling). Follow a parcel of water.
+
+## 8. Forecast Lab
+Observe, assimilate, numerical prediction, ensemble, post-process, verify. Compare ECMWF, GFS, ICON, blend. Record every prediction and verify later. Open-Meteo free tier is non-commercial; ECMWF open data is CC BY 4.0.
+
+## 9. Planetary Connections Engine
+Ocean heat to evaporation to rain; volcano aerosols to sunlight; solar activity to upper atmosphere. Show relationships, never assert cause from correlation.
+
+## 10. Question library and ideas board
+Cosmic: cosmic web, habitable moons, black hole approach. Earth: field reversal, Earth in 250 My, deep ocean life. Weather and ocean: current collapse, jet stream shift, hurricane before it forms. Ideas: Earth X-Ray, Sky Machine, Follow the Journey, Time Traveller, What-If Machine, Knowledge Constellation, Discovery Archaeology. Observatories: Biology, Geological Archive, Humanity, Energy, Water Cycle, Invisible Universe, Moving Planet.
+
+## 11. Visual identity (Project Aurora)
+Cosmic naturalism. Design tokens file, one icon family, type, buttons, cards, chart theme, map theme, motion timing, responsive layout. Eight-bit only for Genesis, companions and missions. Chart kit: time series, heatmaps, vector fields, contours, scatter, flows, small multiples, forecast fan charts, depth-time diagrams, event fingerprints. Libraries: ECharts, MapLibre, deck.gl, Cesium (only where needed), Three.js. Module page template: what am I looking at, what is happening, what does the data show, how has it changed, what next, what can I investigate. Living backgrounds, soft optional sound.
+
+## 12. Time Machine and Compare Worlds
+One timeline across modules (1859, 1883, 66 Ma, +100 My). Earth now vs ice age, Mars now vs early, actual vs forecast, actual vs simulated belt.
+
+## 13. Foundation fixes (priority 1)
+- Radar aircraft Greenwich default.
+- Android offline server.url and release keystore (never commit keys).
+- Feed validation: freshness and range per provider; lazy-load big datasets.
+- Feed-count doc drift.
+- Scientific reference tests; smoke tests.
+- Typed data contracts, provider adapters, event bus.
+- Licence notes: SILSO CC BY-NC; Open-Meteo non-commercial.
+- Design Observatory (dev gallery) and visual regression screenshots.
+- Quality dashboard: freshness, success rate, completeness, load time, mobile perf, forecast accuracy, visual consistency, accessibility, traceability.
+
+## 14. Done so far (12 Dec)
+Hazards sim, ships and ducks, worldwide outbreak, friends, units chooser, many-tradition lore, hub settings, daily Midgard finds.
+
+## 15. Daily Discovery
+One event a day: what happened, why it matters, what we know, what is unknown, which companion explains, an experiment.

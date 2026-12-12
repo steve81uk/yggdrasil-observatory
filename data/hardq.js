@@ -1,4 +1,4 @@
-/* The Riddle Contest: hard questions, plain answers. Written for Yggdrasil in a data dad's voice.
+/* The Riddle Contest: hard questions, plain answers. Written for Yggdrasil in a plain, friendly voice.
    Every answer is our own wording, checked against the named sources. Confidence: est = established, lik = likely, deb = debated, unk = nobody knows.
    "wolf" lines are Wolfgang's jokes and only show with Silly on. */
 window.SKOLL_HARDQ=[

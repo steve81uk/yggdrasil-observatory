@@ -8,7 +8,7 @@ const GROUPS=[["Earth","Midgard",[["planet.html","Planet","the living globe, tod
 ["What if","Ragnarök",[["ragnarok.html","Ragnarök lab","impacts, superstorms, supervolcanoes"],["outbreak.html","Outbreak","zombies, anywhere you click"],["hazards.html","Worldwide effects","tsunami, smoke, plastic, dust"]]],
 ["Play","Valhalla",[["flight.html","Bifröst Flight","fly the real solar system, invaders, tube"],["drift.html","Neon Drift","midnight city, speed = solar wind"],["lab.html","Mímir's Lab","glass charts and real analysis"],["studio.html","Mission Rehearsal","block out a launch or fly-by shot by shot"]]]];
 const MODS=[["index.html","Hub"],["world.html","World"],["mimir.html","Ask Mímir"],["riddles.html","Riddles"]].concat(...GROUPS.map(g=>g[2]));
-const PLACES=[["Greenwich",51.4769,-0.0005],["England",51.4769,-0.0005],["Edinburgh",55.953,-3.189],["Shetland",60.39,-1.2],["Helsinki",60.17,24.94],["Reykjavík",64.146,-21.942],["Tromsø",69.649,18.956],["Tokyo",35.68,139.69],["New York",40.71,-74.0]];
+const PLACES=[["Greenwich",51.4769,-0.0005],["Edinburgh",55.953,-3.189],["Shetland",60.39,-1.2],["Helsinki",60.17,24.94],["Reykjavík",64.146,-21.942],["Tromsø",69.649,18.956],["Tokyo",35.68,139.69],["New York",40.71,-74.0]];
 const SK=window.SK={R,PLACES,data:window.SKOLL_DATA||{},land:window.SKOLL_LAND||[]};
 let loc={name:"Greenwich",lat:51.4769,lon:-0.0005};
 try{const s=JSON.parse(localStorage.getItem("skoll-loc"));if(s&&isFinite(s.lat))loc=s}catch(e){}
@@ -396,4 +396,13 @@ function openPrefs(){let d=document.getElementById("skprefs");if(d){d.classList.
 SK.openPrefs=openPrefs;
 function addBtn(){const bar=document.querySelector(".skbar");if(!bar||bar.querySelector(".skprefb"))return!!bar;const b=document.createElement("button");b.type="button";b.className="skfriendb skprefb";b.setAttribute("aria-label","Settings: units and myths");b.title="Units and myths";b.textContent="⚙";b.onclick=e=>{e.stopPropagation();openPrefs()};bar.appendChild(b);return true}
 let n=0;const t=setInterval(()=>{if(addBtn()||++n>40)clearInterval(t)},100);
+})();
+
+/* Certainty and provenance helpers */
+(function(){
+const T={known:["✔","What we know"],thought:["◐","What we think"],possible:["?","What might be possible"],imagined:["✦","What we are imagining"]};
+SK.cert=k=>{const t=T[k]||T.thought;return `<span class="cert ${k in T?k:"thought"}" title="How sure are we?">${t[0]} ${t[1]}</span>`};
+const S={obs:"Observed",fc:"Forecast",sim:"Simulated",hist:"Historical",warn:"Warning"};
+SK.src=k=>`<span class="src ${k in S?k:"obs"}">${S[k]||S.obs}</span>`;
+SK.prov=o=>{const r=[["Source",o.source],["Observed at",o.observed],["Retrieved at",o.retrieved],["Resolution",o.res],["Units",o.units],["Status",o.status],["Method",o.method],["Confidence",o.conf],["Licence",o.licence]].filter(x=>x[1]);return `<dl class="prov">${r.map(x=>`<dt>${SK.esc(x[0])}</dt><dd>${SK.esc(String(x[1]))}</dd>`).join("")}</dl>`};
 })();

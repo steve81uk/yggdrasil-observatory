@@ -73,7 +73,7 @@ label.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 
   </div>
   <aside class="side">
     <div>
-      <div class="kick" id="where">England, tonight</div>
+      <div class="kick" id="where">Your sky, tonight</div>
       <h2 id="verdict">Checking the sky…</h2>
       <p id="vsub"></p>
     </div>
@@ -179,7 +179,7 @@ table.m th{color:var(--mut);font-weight:400;font-size:13px}
 const SNAP=(window.SKOLL_DATA&&SKOLL_DATA.space)||null;
 const DAY=SKOLL_TEX.day,NIGHT=SKOLL_TEX.night;SK.nav("aurora.html","#5dffa8");
 const API="https://services.swpc.noaa.gov/";
-const PLACES=[["England",51.4769,-0.0005],["Edinburgh",55.953,-3.189],["Shetland",60.39,-1.2],["Reykjavík",64.146,-21.942],["Tromsø",69.649,18.956],["Fairbanks",64.838,-147.716]];
+const PLACES=[["Edinburgh",55.953,-3.189],["Shetland",60.39,-1.2],["Reykjavík",64.146,-21.942],["Tromsø",69.649,18.956],["Fairbanks",64.838,-147.716]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const R=Math.PI/180;
