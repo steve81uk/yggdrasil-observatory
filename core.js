@@ -70,6 +70,7 @@ SK.panzoom=(el,BW,BH,onChange,opt={})=>{const st={z:1,k:1,tx:0,ty:0,W:0,H:0,move
 /* nav */
 function paintLoc(){const b=document.getElementById("sklocb");if(b)b.textContent="Location: "+loc.name}
 SK.nav=(cur,accent)=>{
+  if(window.self!==window.top){document.documentElement.classList.add("skembed");if(accent)document.documentElement.style.setProperty("--acc",accent);return}
   if(accent)document.documentElement.style.setProperty("--acc",accent);
   const bar=document.createElement("nav");bar.className="skbar";bar.setAttribute("aria-label","Sköll Earth OS modules");
   bar.innerHTML=`<a class="brand" href="index.html" title="Yggdrasil: the tree that joins every world">Yggdrasil <b>ᛉ</b></a><a class="m" href="index.html"${cur==="index.html"?' aria-current="page"':""}>Hub</a><a class="m" href="world.html"${cur==="world.html"?' aria-current="page"':""}>World</a><a class="m" href="mimir.html"${cur==="mimir.html"?' aria-current="page"':""}>Ask Mímir</a><a class="m" href="riddles.html"${cur==="riddles.html"?' aria-current="page"':""}>Riddles</a>`+GROUPS.map((g,i)=>{const here=g[2].find(m=>m[0]===cur);return`<button type="button" class="m grp" data-g="${i}" aria-expanded="false"${here?' aria-current="page"':""}>${g[0]}${here?`: ${here[1]}`:""} <span aria-hidden="true">▾</span></button>`}).join("")+`<span class="loc"><button id="sksilly" type="button" aria-pressed="${silly}" title="Turn the jokes, UFOs and ducks on or off">${silly?"Silly on":"Actual only"}</button> <button id="sklocb" type="button"></button></span>`;

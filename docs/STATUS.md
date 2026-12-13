@@ -8,3 +8,8 @@
 - Added three chambers to tree.html (Aurora Compass, Tsunami Chain, Day-Night Relay), the Midgard tube tag in world.html, sw.js ygg-v32. data/land.js now loads on tree.html.
 - Tests: node wstest 26 passes; Playwright scripts for each chamber with the clock stepped (no page errors); smoke and visual refreshed.
 - To resume: git pull, check CI for the latest push, run tests/smoke.py and tests/visual.py, then pick from NEXT.md.
+
+## Restart note, 13 Dec 2026 (explorer and tabs)
+- world.html: closable hint boxes, arrow fix, Friend button, explorer customiser, reader sheet. worldfriends.js: findFriend. core.js: embed mode for nav. core.css: toast close. tree.html: four part groups. sw.js ygg-v33.
+- Tests: node wstest 26 passes; Playwright on world (custom look, two variants, hint close, friend toast) and tree (group switching) with no page errors; smoke and visual refreshed.
+- To resume: git pull, check CI, then pick from NEXT.md.

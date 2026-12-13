@@ -14,7 +14,7 @@
 body{overflow:hidden}
 #c{position:fixed;left:0;right:0;top:53px;width:100%;height:calc(100vh - 53px);height:calc(100dvh - 53px);display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{overscroll-behavior:none}
-.hud{position:fixed;z-index:5}
+.hud{position:fixed;z-index:5}.shut{display:none!important}
 .tl{left:16px;top:69px;width:min(320px,calc(100% - 32px))}
 .tl h1{font-size:28px}
 .kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px;margin-top:8px}.kv b{font-family:"JetBrains Mono";font-weight:500}
@@ -47,23 +47,23 @@ body.lefty #tb{right:auto;left:max(14px,env(safe-area-inset-left))}
 body.touch #tb{display:grid}body.touch .keys{display:none}body.touch #hint{display:block}
 @media(max-width:480px){.qt{display:none!important}#prompt{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 160px)!important;left:50%!important;transform:translateX(-50%)!important;width:min(260px,calc(100vw - 40px))!important;text-align:center!important}.tl{width:min(230px,calc(100vw - 120px))!important}}
 body.sky .tl,body.sky .qt,body.sky .mm,body.sky #prompt,body.sky .lbl{display:none!important}body.sky #skyhud{display:block}
-#photo{position:fixed;inset:53px 0 0 0;z-index:9;display:none;place-items:center;background:rgba(0,0,0,.6)}
+#rd{position:fixed;inset:53px 0 0 0;z-index:14;background:#05070df5;display:flex;flex-direction:column}#rd[hidden]{display:none}.rdh{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.rdh b{flex:1;font-family:Sora;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rdh .btn{min-height:40px;padding:0 12px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center}#rdf{flex:1;border:0;width:100%;background:#05070d}#photo{position:fixed;inset:53px 0 0 0;z-index:9;display:none;place-items:center;background:rgba(0,0,0,.6)}
 @media (pointer:coarse){.keys{display:none}}
 @media(max-width:700px){.mm{width:92px;height:92px;top:64px;right:10px}.tl{left:10px;top:64px;width:min(250px,calc(100vw - 120px))}.tl h1{font-size:20px}.qt{right:10px;top:166px;width:150px;font-size:12px}.lbl{font-size:11px;padding:2px 7px}#prompt{bottom:auto;top:122px;min-width:0;width:min(240px,calc(100vw - 130px));left:10px;transform:none;text-align:left;padding:8px 12px}#prompt b{font-size:15px}}
-#cc .card{max-height:calc(100dvh - 70px)!important;display:flex;flex-direction:column}#cc .ccbody{overflow:auto;flex:1;min-height:0}#cc .ccfoot{position:sticky;bottom:0;padding-top:10px;background:linear-gradient(transparent,rgba(8,12,22,.95) 30%)}
+#cc .card{max-height:min(40dvh,calc(100dvh - 120px))!important;display:flex;flex-direction:column}#cc .ccbody{overflow:auto;flex:1;min-height:0}#cc .ccfoot{position:sticky;bottom:0;padding-top:10px;background:linear-gradient(transparent,rgba(8,12,22,.95) 30%)}
 body.clean .hud,body.clean .lbl,body.clean .skbar{visibility:hidden}
 </style></head><body>
 <canvas id="c" aria-label="Explorable 3D world"></canvas>
-<div class="hud tl card"><h1>Midgard</h1><div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="mut" style="font-size:13px">Playing as <b id="hname" style="color:var(--ink)"></b></span><button class="btn pe" id="chb" type="button" style="min-height:34px;padding:0 12px;font-size:13px">Character</button><button class="btn pe on" id="batlas" type="button" style="min-height:34px;padding:0 12px;font-size:13px">Atlas</button></div><div class="mut" style="font-size:13px" id="where"></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn pe" id="bgeo" type="button" style="min-height:34px;padding:0 10px;font-size:13px">📍 My real sky</button><button class="btn pe" id="bsky2" type="button" style="min-height:34px;padding:0 10px;font-size:13px">✦ Sky mode</button><button class="btn pe" id="bhint" type="button" style="min-height:34px;padding:0 10px;font-size:13px">ᚺ Hint</button><button class="btn pe" id="bset" type="button" style="min-height:34px;padding:0 10px;font-size:13px" aria-expanded="false">⚙ Controls</button></div><div id="setp" style="display:none;margin-top:8px;font-size:13px"><label class="mut" style="display:flex;align-items:center;gap:8px">Look speed <input id="sens" type="range" min=".4" max="2.5" step=".1" value="1" style="flex:1;accent-color:var(--acc)"></label><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="inv"> Invert up and down</label><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="lefty"> Left-handed (joystick on the right)</label><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="nobuzz"> No vibration</label></div><div class="stars" id="stars" title="Storm stars: geomagnetic activity, Kp out of 9"></div><div class="kv" id="wx"></div></div>
+<div class="hud tl card"><h1>Midgard</h1><div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="mut" style="font-size:13px">Playing as <b id="hname" style="color:var(--ink)"></b></span><button class="btn pe" id="chb" type="button" style="min-height:34px;padding:0 12px;font-size:13px">Character</button><button class="btn pe on" id="batlas" type="button" style="min-height:34px;padding:0 12px;font-size:13px">Atlas</button></div><div class="mut" style="font-size:13px" id="where"></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn pe" id="bgeo" type="button" style="min-height:34px;padding:0 10px;font-size:13px">📍 My real sky</button><button class="btn pe" id="bsky2" type="button" style="min-height:34px;padding:0 10px;font-size:13px">✦ Sky mode</button><button class="btn pe" id="bhint" type="button" style="min-height:34px;padding:0 10px;font-size:13px">ᚺ Hint</button><button class="btn pe" id="bfriend" type="button" style="min-height:34px;padding:0 10px;font-size:13px">🐾 Friend</button><button class="btn pe" id="bset" type="button" style="min-height:34px;padding:0 10px;font-size:13px" aria-expanded="false">⚙ Controls</button></div><div id="setp" style="display:none;margin-top:8px;font-size:13px"><label class="mut" style="display:flex;align-items:center;gap:8px">Look speed <input id="sens" type="range" min=".4" max="2.5" step=".1" value="1" style="flex:1;accent-color:var(--acc)"></label><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="inv"> Invert up and down</label><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="lefty"> Left-handed (joystick on the right)</label><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="nobuzz"> No vibration</label><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="hints"> Show hint boxes (tap one to close it)</label></div><div class="stars" id="stars" title="Storm stars: geomagnetic activity, Kp out of 9"></div><div class="kv" id="wx"></div></div>
 <div class="hud mm card"><canvas id="mm" aria-label="Minimap"></canvas></div>
 <div class="hud qt card"><b style="font-family:Sora">Journey log</b><div id="quest" class="mut" style="margin-top:4px"></div></div>
 <div class="hud card" id="prompt"></div>
 <div class="hud keys card">WASD or arrows to walk · Space jump · drag to look · click the ground to walk there · E enter · K sky mode · H hint · G glow · P photo</div>
-<div id="labels"></div><div class="hud card pe" id="info" role="dialog"></div>
-<div id="cc" style="position:fixed;inset:53px 0 0 0;z-index:12;display:none;place-items:center;background:rgba(3,4,8,.55);backdrop-filter:blur(4px)"><div class="card" style="width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow:auto">
-<div class="ccbody"><h2 style="font-size:24px">Your wanderer</h2><p class="mut" style="margin:4px 0 10px;font-size:14px">Pick a look and a companion. It's saved on this device.</p>
+<div id="rd" role="dialog" aria-label="Reader" hidden><div class="rdh"><b id="rdt"></b><a id="rdo" class="btn" target="_blank" rel="noopener">Open full page</a><button class="btn" id="rdx" type="button" aria-label="Close reader">✕</button></div><iframe id="rdf" title="Page inside Midgard" loading="lazy"></iframe></div><div id="labels"></div><div class="hud card pe" id="info" role="dialog"></div>
+<div id="cc" style="position:fixed;inset:53px 0 0 0;z-index:12;display:none;place-items:end center;background:transparent;pointer-events:none"><div class="card" style="pointer-events:auto;width:min(460px,calc(100vw - 24px));max-height:min(52vh,calc(100vh - 120px));overflow:auto;margin-bottom:8px">
+<div class="ccbody"><h2 style="font-size:24px">Your wanderer</h2><p class="mut" style="margin:4px 0 10px;font-size:14px">Mix any build, hair, outfit and extras you like. They are separate choices, and none of them is tied to a gender. Saved on this device only.</p>
 <label class="mut" style="font-size:13px">Name<br><input id="ccn" maxlength="18" style="width:100%;min-height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(5,7,13,.6);padding:0 10px;margin-top:4px"></label>
-<div class="cc" data-k="cloak" data-t="Cloak"></div><div class="cc" data-k="skin" data-t="Skin"></div><div class="cc" data-k="hat" data-t="Head"></div><div class="cc" data-k="gem" data-t="Staff gem"></div><div class="cc" data-k="pet" data-t="Companion"></div>
+<div class="cc" data-k="build" data-t="Build"></div><div class="cc" data-k="skin" data-t="Skin tone"></div><div class="cc" data-k="hair" data-t="Hair style"></div><div class="cc" data-k="hairc" data-t="Hair colour"></div><div class="cc" data-k="outfit" data-t="Outfit shape"></div><div class="cc" data-k="cloak" data-t="Outfit colour"></div><div class="cc" data-k="hat" data-t="Head"></div><div class="cc" data-k="face" data-t="Face"></div><div class="cc" data-k="back" data-t="Back and neck"></div><div class="cc" data-k="carry" data-t="Carrying"></div><div class="cc" data-k="gem" data-t="Accent colour (gem, cape, umbrella)"></div><div class="cc" data-k="pet" data-t="Companion"></div><div class="cc" data-k="wear" data-t="Companion wear (uses your outfit colour)"></div>
 </div><div class="ccfoot" style="display:flex;gap:8px"><button class="btn on" id="ccok" type="button" style="flex:1">Done</button><button class="btn" id="ccr" type="button">Random</button></div></div></div>
 <style>.cc{margin-top:12px}.cc .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.cc button{min-width:44px;min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.12);cursor:pointer;background:rgba(11,16,25,.6);font-size:13px;padding:0 10px}.cc button[aria-pressed=true]{border-color:#fff}</style>
 <div id="joy"><i></i></div><div id="walkto"></div>
@@ -150,24 +150,53 @@ function issLook(d){if(!issRec)return null;const pv=satellite.propagate(issRec,d
 const issNext=issOmm?SCI.passes(issOmm,SK.loc(),24)[0]:null;
 /* ---------- the wanderer and Sköll the wolf (original designs) ---------- */
 /* ---------- build your own wanderer and companion (original designs) ---------- */
-const DEF={name:"Wanderer",cloak:0x2f6f8f,skin:0xf2c9a0,hat:"hood",gem:0x5dffa8,pet:"wolf",petc:0x9aa3ad};
+const DEF={name:"Wanderer",cloak:0x2f6f8f,skin:0xf2c9a0,hat:"hood",gem:0x5dffa8,pet:"wolf",petc:0x9aa3ad,build:"standard",outfit:"cloak",hair:"none",hairc:0x2a1a10,face:"none",back:"none",carry:"staff",wear:"none"};
 let CFG={...DEF};try{Object.assign(CFG,JSON.parse(localStorage.getItem("midgard-hero")||"{}"))}catch(e){}
-function wanderer(c){const g=new THREE.Group();const cloak=toon(c.cloak),skin=toon(c.skin),dark=toon(0x2a2430),gold=toon(0xffc857);
-  const body=inked(new THREE.ConeGeometry(.55,1.5,10),cloak);body.position.y=.95;const head=inked(new THREE.SphereGeometry(.34,14,10),skin);head.position.y=1.85;g.add(body,head);
-  if(c.hat==="hood"){const h=inked(new THREE.SphereGeometry(.4,14,10,0,Math.PI*2,0,Math.PI*.6),cloak);h.position.y=1.92;h.rotation.x=-.3;g.add(h)}
-  if(c.hat==="wide"){const b=inked(new THREE.CylinderGeometry(.75,.75,.06,20),toon(0x3a2c24));b.position.y=2.1;const t=inked(new THREE.ConeGeometry(.32,.7,14),toon(0x3a2c24));t.position.y=2.45;g.add(b,t)}
-  if(c.hat==="helm"){const h=inked(new THREE.SphereGeometry(.37,14,10,0,Math.PI*2,0,Math.PI*.55),toon(0x9aa0a6));h.position.y=1.92;g.add(h);for(const s of[-1,1]){const horn=inked(new THREE.ConeGeometry(.08,.45,8),toon(0xf2ead8));horn.position.set(s*.38,2.15,0);horn.rotation.z=-s*.9;g.add(horn)}}
-  if(c.hat==="leaves"){for(let i=0;i<9;i++){const a=i/9*6.28,l=inked(new THREE.SphereGeometry(.12,6,5),toon(0x4fb866));l.position.set(Math.cos(a)*.33,2.08,Math.sin(a)*.33);g.add(l)}}
-  if(c.hat==="crown"){const cr=inked(new THREE.CylinderGeometry(.3,.3,.18,10,1,true),toon(0xffc857));cr.position.y=2.15;g.add(cr)}
+function wanderer(c){const g=new THREE.Group(),B=new THREE.Group();const cloak=toon(c.cloak),skin=toon(c.skin),dark=toon(0x2a2430),gold=toon(0xffc857),hairM=toon(c.hairc==null?0x2a1a10:c.hairc),acc=toon(c.gem);
+  /* build, outfit and hair are three separate choices; none of them is tied to another or to a gender */
+  const BU=({slim:[.85,1.04],standard:[1,1],broad:[1.2,1],round:[1.25,.94],tall:[1,1.2],small:[.92,.84]})[c.build]||[1,1];B.scale.set(BU[0],BU[1],BU[0]);
+  let body;if(c.outfit==="tunic"){body=inked(new THREE.CylinderGeometry(.38,.5,1.0,10),cloak);body.position.y=1.15;const belt=new THREE.Mesh(new THREE.TorusGeometry(.44,.05,6,14),gold);belt.rotation.x=Math.PI/2;belt.position.y=1.0;B.add(belt)}
+  else if(c.outfit==="robe"){body=inked(new THREE.ConeGeometry(.66,1.7,12),cloak);body.position.y=.85}
+  else{body=inked(new THREE.ConeGeometry(.55,1.5,10),cloak);body.position.y=.95}
+  const head=inked(new THREE.SphereGeometry(.34,14,10),skin);head.position.y=1.85;B.add(body,head);
+  const cap=(r,ph,y=1.87)=>{const h=inked(new THREE.SphereGeometry(r,14,10,0,Math.PI*2,0,Math.PI*ph),hairM);h.position.y=y;h.rotation.x=-.25;return h};
+  const H=c.hair;
+  if(H==="short")B.add(cap(.37,.55));
+  if(H==="long"){B.add(cap(.37,.55));const t=inked(new THREE.SphereGeometry(.3,10,8),hairM);t.scale.set(1.05,1.9,.55);t.position.set(0,1.55,-.2);B.add(t)}
+  if(H==="bun"){B.add(cap(.37,.5));const t=inked(new THREE.SphereGeometry(.15,10,8),hairM);t.position.set(0,2.2,-.12);B.add(t)}
+  if(H==="curly"){for(let i=0;i<10;i++){const a=i/10*6.28,l=inked(new THREE.SphereGeometry(.13,8,6),hairM);l.position.set(Math.cos(a)*.3,2.0+(i%2)*.1,Math.sin(a)*.3);B.add(l)}const t=inked(new THREE.SphereGeometry(.28,10,8),hairM);t.position.set(0,2.05,-.03);B.add(t)}
+  if(H==="ponytail"){B.add(cap(.37,.55));const t=inked(new THREE.ConeGeometry(.1,.6,7),hairM);t.position.set(0,1.72,-.42);t.rotation.x=Math.PI+.35;B.add(t)}
+  if(H==="spiky"){B.add(cap(.37,.5));for(let i=0;i<6;i++){const a=i/6*6.28,s=inked(new THREE.ConeGeometry(.07,.3,6),hairM);s.position.set(Math.cos(a)*.2,2.16,Math.sin(a)*.2);s.rotation.z=-Math.cos(a)*.5;s.rotation.x=Math.sin(a)*.5;B.add(s)}}
+  if(c.hat==="hood"){const h=inked(new THREE.SphereGeometry(.4,14,10,0,Math.PI*2,0,Math.PI*.6),cloak);h.position.y=1.92;h.rotation.x=-.3;B.add(h)}
+  if(c.hat==="wide"){const b=inked(new THREE.CylinderGeometry(.75,.75,.06,20),toon(0x3a2c24));b.position.y=2.1;const t=inked(new THREE.ConeGeometry(.32,.7,14),toon(0x3a2c24));t.position.y=2.45;B.add(b,t)}
+  if(c.hat==="helm"){const h=inked(new THREE.SphereGeometry(.37,14,10,0,Math.PI*2,0,Math.PI*.55),toon(0x9aa0a6));h.position.y=1.92;B.add(h);for(const s of[-1,1]){const horn=inked(new THREE.ConeGeometry(.08,.45,8),toon(0xf2ead8));horn.position.set(s*.38,2.15,0);horn.rotation.z=-s*.9;B.add(horn)}}
+  if(c.hat==="leaves"){for(let i=0;i<9;i++){const a=i/9*6.28,l=inked(new THREE.SphereGeometry(.12,6,5),toon(0x4fb866));l.position.set(Math.cos(a)*.33,2.08,Math.sin(a)*.33);B.add(l)}}
+  if(c.hat==="crown"){const cr=inked(new THREE.CylinderGeometry(.3,.3,.18,10,1,true),toon(0xffc857));cr.position.y=2.15;B.add(cr)}
+  if(c.hat==="beanie"){const h=inked(new THREE.SphereGeometry(.4,14,10,0,Math.PI*2,0,Math.PI*.5),acc);h.position.y=1.93;h.rotation.x=-.2;const p=inked(new THREE.SphereGeometry(.1,8,6),toon(0xf4efe6));p.position.y=2.34;B.add(h,p)}
+  if(c.hat==="band"){const h=new THREE.Mesh(new THREE.TorusGeometry(.35,.05,6,16),acc);h.rotation.x=Math.PI/2;h.position.y=2.0;B.add(h)}
+  const eyeM=new THREE.MeshBasicMaterial({color:0x1b1620});for(const x of[-.12,.12]){const ey=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),eyeM);ey.position.set(x,1.9,.31);B.add(ey)}
+  const nose=inked(new THREE.ConeGeometry(.05,.14,6),skin);nose.rotation.x=Math.PI/2;nose.position.set(0,1.83,.38);B.add(nose);
+  if(c.face==="glasses"){for(const x of[-.12,.12]){const r=new THREE.Mesh(new THREE.TorusGeometry(.085,.017,6,14),eyeM);r.position.set(x,1.9,.33);B.add(r)}const br=new THREE.Mesh(new THREE.BoxGeometry(.08,.02,.02),eyeM);br.position.set(0,1.91,.34);B.add(br)}
+  if(c.face==="goggles"){for(const x of[-.14,.14]){const r=new THREE.Mesh(new THREE.TorusGeometry(.1,.03,6,14),gold);r.position.set(x,2.06,.28);r.rotation.x=-.3;B.add(r)}const s=new THREE.Mesh(new THREE.TorusGeometry(.36,.025,6,18),dark);s.rotation.x=Math.PI/2;s.position.y=2.04;B.add(s)}
+  if(c.face==="beard"){const t=inked(new THREE.SphereGeometry(.22,10,8),hairM);t.scale.set(1,.9,.7);t.position.set(0,1.62,.2);B.add(t)}
+  if(c.face==="moustache"){const t=inked(new THREE.BoxGeometry(.24,.05,.06),hairM);t.position.set(0,1.76,.35);B.add(t)}
+  if(c.back==="cape"){const capeM=toon(c.gem);capeM.side=THREE.DoubleSide;const cp=inked(new THREE.CylinderGeometry(.34,.62,1.25,10,1,true,Math.PI*.55,Math.PI*.9),capeM);cp.position.set(0,1.05,-.2);B.add(cp)}
+  if(c.back==="scarf"){const st=inked(new THREE.BoxGeometry(.16,.8,.05),acc);st.position.set(.2,1.25,-.3);st.rotation.x=.12;B.add(st)}
   const scarf=new THREE.Mesh(new THREE.TorusGeometry(.3,.09,6,14),gold);scarf.rotation.x=Math.PI/2;scarf.position.y=1.58;
   const legs=[-.17,.17].map(x=>{const l=inked(new THREE.CylinderGeometry(.09,.09,.6,6),dark);l.position.set(x,.3,0);return l});
-  const staff=inked(new THREE.CylinderGeometry(.04,.04,2,6),toon(0x8a5a32));staff.position.set(.55,1,.1);const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:c.gem}));gem.position.set(.55,2.05,.1);
-  const eyeM=new THREE.MeshBasicMaterial({color:0x1b1620});for(const x of[-.12,.12]){const ey=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),eyeM);ey.position.set(x,1.9,.31);g.add(ey)}
-  const nose=inked(new THREE.ConeGeometry(.05,.14,6),skin);nose.rotation.x=Math.PI/2;nose.position.set(0,1.83,.38);g.add(nose);
-  const pack=inked(new THREE.BoxGeometry(.5,.62,.3),toon(0x8a5a32));pack.position.set(0,1.15,-.42);const roll=inked(new THREE.CylinderGeometry(.13,.13,.6,8),toon(0xd9c9a0));roll.rotation.z=Math.PI/2;roll.position.set(0,1.55,-.45);g.add(pack,roll);
+  const pack=inked(new THREE.BoxGeometry(.5,.62,.3),toon(0x8a5a32));pack.position.set(0,1.15,-.42);const roll=inked(new THREE.CylinderGeometry(.13,.13,.6,8),toon(0xd9c9a0));roll.rotation.z=Math.PI/2;roll.position.set(0,1.55,-.45);B.add(pack,roll);
+  /* what the wanderer carries; "gem" is whatever spins or glows */
+  let gem=new THREE.Object3D();const K=c.carry||"staff";
+  if(K==="staff"){const staff=inked(new THREE.CylinderGeometry(.04,.04,2,6),toon(0x8a5a32));staff.position.set(.55,1,.1);gem=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:c.gem}));gem.position.set(.55,2.05,.1);B.add(staff,gem)}
+  if(K==="lantern"){const pole=inked(new THREE.CylinderGeometry(.03,.03,1.3,6),toon(0x8a5a32));pole.position.set(.6,1.2,.15);const cage=inked(new THREE.CylinderGeometry(.14,.14,.3,8),dark);cage.position.set(.6,1.9,.15);gem=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:c.gem}));gem.position.set(.6,1.9,.15);B.add(pole,cage,gem)}
+  if(K==="book"){const bk=inked(new THREE.BoxGeometry(.34,.06,.26),toon(0x8a3f2f));bk.position.set(.5,1.1,.38);bk.rotation.x=-.5;const pg=new THREE.Mesh(new THREE.BoxGeometry(.3,.04,.22),toon(0xf4efe6));pg.position.set(.5,1.13,.38);pg.rotation.x=-.5;B.add(bk,pg)}
+  if(K==="umbrella"){const pole=inked(new THREE.CylinderGeometry(.03,.03,1.6,6),toon(0x4a3a2c));pole.position.set(.6,1.0,.1);const can=inked(new THREE.ConeGeometry(.7,.35,14),acc);can.position.set(.6,1.95,.1);B.add(pole,can)}
+  if(K==="rod"){const rod=inked(new THREE.CylinderGeometry(.02,.03,2.3,6),toon(0x8a5a32));rod.position.set(.5,1.5,.6);rod.rotation.x=-.95;B.add(rod)}
+  if(K==="telescope"){const t1=inked(new THREE.CylinderGeometry(.06,.08,.5,8),gold);t1.position.set(.45,1.5,.4);t1.rotation.x=-1.25;const t2=inked(new THREE.CylinderGeometry(.05,.06,.3,8),dark);t2.position.set(.45,1.58,.72);t2.rotation.x=-1.25;B.add(t1,t2)}
+  B.add(scarf,...legs);
   const sh=new THREE.Shape();sh.moveTo(0,1.15);sh.lineTo(.62,0);sh.lineTo(.22,.1);sh.lineTo(.22,-.55);sh.lineTo(-.22,-.55);sh.lineTo(-.22,.1);sh.lineTo(-.62,0);sh.closePath();
-  const arrow=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:0x5dffa8,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));arrow.rotation.x=-Math.PI/2;arrow.scale.setScalar(1.5);arrow.position.set(0,.3,3.4);g.add(arrow);
-  g.add(scarf,...legs,staff,gem);g.userData={legs,gem,arrow};return g}
+  const arrow=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:0x5dffa8,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));arrow.rotation.x=Math.PI/2;arrow.scale.setScalar(1.5);arrow.position.set(0,.3,3.4);g.add(arrow);
+  g.add(B);g.userData={legs,gem,arrow};return g}
 function wolf(c,fox){const g=new THREE.Group(),fur=toon(fox?0xe0782f:c.petc),dk=toon(fox?0x3a2418:0x5d6670),wh=toon(0xf4efe6);const b=inked(new THREE.SphereGeometry(.5,12,8),fur);b.scale.set(1.5,.75,.8);b.position.y=.6;
   const h=inked(new THREE.SphereGeometry(.3,12,8),fur);h.position.set(.78,.85,0);const sn=inked(new THREE.ConeGeometry(.14,.35,8),fox?wh:dk);sn.rotation.z=-Math.PI/2;sn.position.set(1.08,.8,0);
   const ears=[-.12,.12].map(z=>{const e=inked(new THREE.ConeGeometry(.08,fox?.28:.22,6),dk);e.position.set(.72,1.12,z);return e});const tail=inked(new THREE.ConeGeometry(fox?.2:.12,fox?.8:.7,8),fur);tail.rotation.z=Math.PI/2.6;tail.position.set(-.85,.75,0);
@@ -177,7 +206,10 @@ function wolf(c,fox){const g=new THREE.Group(),fur=toon(fox?0xe0782f:c.petc),dk=
 function raven(){const g=new THREE.Group(),bk=toon(0x1d2230);const b=inked(new THREE.SphereGeometry(.25,10,8),bk);b.scale.set(1.6,.8,.8);const h=inked(new THREE.SphereGeometry(.15,10,8),bk);h.position.set(.35,.1,0);const bill=inked(new THREE.ConeGeometry(.05,.2,6),toon(0x3a3f4c));bill.rotation.z=-Math.PI/2;bill.position.set(.55,.08,0);
   const wings=[-1,1].map(s=>{const wg=inked(new THREE.BoxGeometry(.5,.04,.6),bk);wg.position.set(0,.05,s*.35);return wg});const tail=inked(new THREE.BoxGeometry(.35,.03,.2),bk);tail.position.set(-.45,0,0);
   g.add(b,h,bill,...wings,tail);g.rotation.y=-Math.PI/2;const w=new THREE.Group();w.add(g);w.userData={legs:[],tail,wings,fly:true};return w}
-const makePet=c=>c.pet==="none"?new THREE.Group():c.pet==="raven"?raven():wolf(c,c.pet==="fox");
+function petWear(w,c){const k=c.wear;if(!k||k==="none"||!w.children[0])return w;const g=w.children[0],col=toon(c.cloak),rv=c.pet==="raven",neck=rv?[.3,.08,0]:[.58,.78,0],head=rv?[.35,.27,0]:[.78,1.12,0];
+  if(k==="collar"||k==="bandana"){const t=new THREE.Mesh(new THREE.TorusGeometry(rv?.13:.25,k==="bandana"?.07:.04,6,14),col);t.rotation.y=Math.PI/2;t.position.set(...neck);g.add(t);if(k==="bandana"){const tl=inked(new THREE.BoxGeometry(.06,.3,.06),col);tl.position.set(neck[0]-.08,neck[1]-.18,.12);g.add(tl)}}
+  if(k==="hat"){const h=inked(new THREE.ConeGeometry(rv?.08:.12,rv?.16:.28,8),col);h.position.set(...head);g.add(h)}return w}
+const makePet=c=>c.pet==="none"?new THREE.Group():petWear(c.pet==="raven"?raven():wolf(c,c.pet==="fox"),c);
 let hero=wanderer(CFG),pup=makePet(CFG);if(!pup.userData.legs)pup.userData={legs:[],tail:new THREE.Object3D()};scene.add(hero,pup);
 function rebuild(){scene.remove(hero,pup);hero=wanderer(CFG);pup=makePet(CFG);shadowize(hero);shadowize(pup);if(!pup.userData.legs)pup.userData={legs:[],tail:new THREE.Object3D()};scene.add(hero,pup);try{localStorage.setItem("midgard-hero",JSON.stringify(CFG))}catch(e){}$("hname").textContent=CFG.name}
 /* ---------- landmarks: each one opens a module ---------- */
@@ -259,9 +291,13 @@ const treeG=new THREE.ConeGeometry(.9,2.6,7),trunkG=new THREE.CylinderGeometry(.
 const COLL=[],FADE=[];
 let infoT=0,infoS=null;const INFO=$("info");
 function showInfo(s,el,sticky){infoS=s;const r=el.getBoundingClientRect();const live=s.tag?`<div class="live">Live: ${esc(s.tag)}</div>`:"";
-  INFO.innerHTML=`<b>${esc(s.n)}</b><span class="mut" style="font-size:12px">${esc(KIND[s.h]||"")}</span><div style="margin-top:4px">${esc(DESC[s.h]||"")}</div>${live}<div class="bt"><button class="btn pe" type="button" id="iwalk">Walk there</button><button class="btn pe" type="button" id="iclose">Close</button></div>`;
+  INFO.innerHTML=`<b>${esc(s.n)}</b><span class="mut" style="font-size:12px">${esc(KIND[s.h]||"")}</span><div style="margin-top:4px">${esc(DESC[s.h]||"")}</div>${live}<div class="bt"><button class="btn pe" type="button" id="iread">Read here</button><button class="btn pe" type="button" id="iwalk">Walk there</button><button class="btn pe" type="button" id="iclose">Close</button></div>`;
   INFO.style.display="block";const w=INFO.offsetWidth,h=INFO.offsetHeight;INFO.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+"px";INFO.style.top=Math.max(60,Math.min(innerHeight-h-8,r.bottom+8))+"px";
-  $("iwalk").onclick=()=>{autoT=s.up.clone();autoT.run=true;SK.sfx("pop");hideInfo()};$("iclose").onclick=hideInfo;clearTimeout(infoT);infoT=setTimeout(hideInfo,sticky?14000:6000)}
+  $("iwalk").onclick=()=>{autoT=s.up.clone();autoT.run=true;SK.sfx("pop");hideInfo()};$("iclose").onclick=hideInfo;$("iread").onclick=()=>{hideInfo();openReader(s.h,s.n)};clearTimeout(infoT);infoT=setTimeout(hideInfo,sticky?14000:6000)}
+/* pages open inside the world, so there is no need to leave Midgard to read the same facts */
+function openReader(h,n){$("rdt").textContent=n||h;$("rdo").href=h;$("rdf").src=h;$("rd").hidden=false;SK.sfx("open")}
+function closeReader(){$("rd").hidden=true;$("rdf").src="about:blank";SK.sfx("close")}
+$("rdx").onclick=closeReader;addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("rd").hidden)closeReader()});
 function hideInfo(){INFO.style.display="none";infoS=null;clearTimeout(infoT)}
 INFO.addEventListener("pointerenter",()=>clearTimeout(infoT));INFO.addEventListener("pointerleave",()=>{infoT=setTimeout(hideInfo,3000)});INFO.addEventListener("pointerdown",e=>e.stopPropagation());
 cv.addEventListener("pointerdown",()=>{if(INFO.style.display==="block")hideInfo()},true);
@@ -383,7 +419,12 @@ function tapWalk(x,y){const r=cv.getBoundingClientRect(),v=new THREE.Vector2((x-
 $("act").onclick=()=>enter();
 $("bset").onclick=()=>{const o=$("setp").style.display==="none";$("setp").style.display=o?"block":"none";$("bset").setAttribute("aria-expanded",o)};
 $("sens").value=CTL.sens;$("inv").checked=CTL.inv;$("lefty").checked=CTL.lefty;$("nobuzz").checked=CTL.nobuzz;ctlSave();
-$("sens").oninput=()=>{CTL.sens=+$("sens").value;ctlSave()};["inv","lefty","nobuzz"].forEach(k=>$(k).onchange=()=>{CTL[k]=$(k).checked;ctlSave()});/* hold the jump button to charge a higher leap */
+$("sens").oninput=()=>{CTL.sens=+$("sens").value;ctlSave()};["inv","lefty","nobuzz"].forEach(k=>$(k).onchange=()=>{CTL[k]=$(k).checked;ctlSave()});/* hint boxes close when tapped; the switch in Controls brings them back */
+{const boxes=[".keys","#hint",".qt"].map(q=>document.querySelector(q));
+ const setH=on=>{CTL.hints=on;boxes.forEach(b=>b.classList.toggle("shut",!on));$("hints").checked=on;ctlSave()};
+ boxes.forEach(b=>{b.style.pointerEvents="auto";b.style.cursor="pointer";b.title="Tap to close. Bring it back in Controls.";b.addEventListener("click",()=>setH(false))});
+ $("hints").onchange=()=>setH($("hints").checked);setH(CTL.hints!==false)}
+/* hold the jump button to charge a higher leap */
 {let j0=0;$("bjump").addEventListener("pointerdown",e=>{e.preventDefault();j0=performance.now();$("bjump").style.transform="scale(.9)"});$("bjump").addEventListener("pointerup",()=>{$("bjump").style.transform="";if(alt<=.01){const c=Math.min(1,(performance.now()-j0)/900);vy=7+c*9;SK.buzz(15+c*30);SK.sfx("jump")}})}$("bphoto").onclick=()=>photo();
 let near=null;const ray=new THREE.Raycaster();
 function visit(s){VIS.add(s.h);try{localStorage.setItem("midgard-visited",JSON.stringify([...VIS]))}catch(e){}}
@@ -533,8 +574,8 @@ if(SHADOWS)GROVE.pillars.forEach(p=>shadowize(p.g,1));
 /* the loop never dies: one bad frame is reported once and the world keeps running */
 function frame(now){try{if(window.SKPORTAL){last=now}else step(now)}catch(err){if(!frame.err){frame.err=1;console.error(err);SK.toast("Something in Midgard hiccuped ("+esc(err.message)+"). It keeps running.",6000)}}requestAnimationFrame(frame)}
 /* character creator */
-const OPT={cloak:[0x2f6f8f,0x7a2f3f,0x3f6f3a,0x5a3f8f,0xc9822f,0x2a2a33,0xd8d8e0],skin:[0xf2c9a0,0xe0ac7e,0xb97a4f,0x8a5636,0x5a3a26,0xf6dccb],hat:["hood","wide","helm","leaves","crown","none"],gem:[0x5dffa8,0x6cb8ff,0xff6a3d,0xffd35c,0xff3df2],pet:["wolf","fox","raven","none"]};
-const LAB={hood:"Hood",wide:"Wide hat",helm:"Horned helm",leaves:"Leaf crown",crown:"Gold crown",none:"None",wolf:"Wolf",fox:"Fox",raven:"Raven"};
+const OPT={cloak:[0x2f6f8f,0x7a2f3f,0x3f6f3a,0x5a3f8f,0xc9822f,0x2a2a33,0xd8d8e0],skin:[0xf2c9a0,0xe0ac7e,0xb97a4f,0x8a5636,0x5a3a26,0xf6dccb],hat:["hood","wide","helm","leaves","crown","beanie","band","none"],build:["slim","standard","broad","round","tall","small"],outfit:["cloak","tunic","robe"],hair:["none","short","long","bun","curly","ponytail","spiky"],hairc:[0x2a1a10,0x0f0f12,0x8a5a32,0xd8b45c,0xb5402b,0xc8c8d0,0x5a3f8f,0x2f9d8f],face:["none","glasses","goggles","beard","moustache"],back:["none","cape","scarf"],carry:["staff","lantern","book","umbrella","rod","telescope","none"],wear:["none","collar","bandana","hat"],gem:[0x5dffa8,0x6cb8ff,0xff6a3d,0xffd35c,0xff3df2],pet:["wolf","fox","raven","none"]};
+const LAB={slim:"Slim",standard:"Standard",broad:"Broad",round:"Round",tall:"Tall",small:"Small",cloak:"Cloak",tunic:"Tunic",robe:"Robe",short:"Short",long:"Long",bun:"Bun",curly:"Curly",ponytail:"Ponytail",spiky:"Spiky",beanie:"Beanie",band:"Headband",glasses:"Glasses",goggles:"Goggles",beard:"Beard",moustache:"Moustache",cape:"Cape",scarf:"Long scarf",staff:"Staff",lantern:"Lantern",book:"Book",umbrella:"Umbrella",rod:"Fishing rod",telescope:"Telescope",collar:"Collar",bandana:"Bandana",hat:"Tiny hat",hood:"Hood",wide:"Wide hat",helm:"Horned helm",leaves:"Leaf crown",crown:"Gold crown",none:"None",wolf:"Wolf",fox:"Fox",raven:"Raven"};
 function ccPaint(){document.querySelectorAll(".cc").forEach(d=>{const k=d.dataset.k;d.innerHTML=`<span class="mut" style="font-size:13px">${d.dataset.t}</span><div class="row">${OPT[k].map(v=>typeof v==="number"?`<button type="button" data-v="${v}" aria-pressed="${CFG[k]===v}" style="background:#${v.toString(16).padStart(6,"0")}" aria-label="${d.dataset.t} colour"></button>`:`<button type="button" data-v="${v}" aria-pressed="${CFG[k]===v}">${LAB[v]}</button>`).join("")}</div>`;
   d.onclick=e=>{const b=e.target.closest("button");if(!b)return;CFG[k]=typeof OPT[k][0]==="number"?+b.dataset.v:b.dataset.v;rebuild();ccPaint()}});$("ccn").value=CFG.name}
 $("chb").onclick=()=>{ccPaint();$("cc").style.display="grid"};$("ccok").onclick=()=>{CFG.name=($("ccn").value||"Wanderer").slice(0,18);rebuild();$("cc").style.display="none"};

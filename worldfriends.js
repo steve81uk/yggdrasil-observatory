@@ -145,5 +145,16 @@ const ba=$("batlas");if(ba){ba.insertAdjacentHTML("afterend",'<button class="btn
 addEventListener("keydown",e=>{if(e.key==="Escape")trayToggle(false)});
 for(const r of LS("midgard-built",[]).slice(0,MAXP)){try{if(Z.PROPS.some(p=>p[0]===r.k)){const u=new V3().fromArray(r.u).normalize();if(gnd(u)-R>.4)addProp(r.k,u,r.y||0)}}catch(e){}}
 
+/* ---------- find a friend: the nearest one you have not met, with a walk-there offer ---------- */
+function nearestFriend(){let best=null,bd=1e9;for(const n of NP){if(FRI.has(n.id))continue;const d=up.distanceTo(n.u)*R;if(d<bd){bd=d;best=n}}
+  if(!best)for(const n of NP){const d=up.distanceTo(n.u)*R;if(d<bd){bd=d;best=n}}return best&&{n:best,d:bd}}
+function findFriend(){const r=nearestFriend();if(!r){SK.toast("No friends are about right now.",3000);return}
+  const n=r.n,met=FRI.has(n.id);SK.sfx&&SK.sfx("chime",{i:3});
+  SK.toast(`<b>${E(n.c.name)}</b> ${met?"(a friend already)":"(not met yet)"} is about <b>${Math.round(r.d)} m</b> ${WP.dirWords(n.u)}.<br><button class="btn" id="fwalk" type="button" style="min-height:36px;margin-top:6px">Walk there</button>`,7000);
+  setTimeout(()=>{const b=document.getElementById("fwalk");if(b)b.onclick=()=>{autoT=n.u.clone();autoT.run=false;b.closest(".sktoast")&&b.closest(".sktoast").click()}},60)}
+{const b=$("bfriend");if(b)b.onclick=findFriend}
+/* one gentle nudge the first time, because friends are easy to miss on a small screen */
+if(!LS("midgard-friendnudge",false)){SV("midgard-friendnudge",true);setTimeout(()=>{const r=nearestFriend();if(r&&!busy())SK.toast(`Friends live in Midgard. <b>${E(r.n.c.name)}</b> is about ${Math.round(r.d)} m ${WP.dirWords(r.n.u)}. The <b>🐾 Friend</b> button always shows the nearest.`,7000)},9000)}
+
 window.WF={abil:ABIL,use,AB,cd:CD,placed:()=>PLACED.map(p=>p.k),place,addProp,build:trayToggle,mount:()=>MOUNT&&MOUNT.id,models:()=>NP.filter(n=>n.m3&&n.m3.visible).length,ping:()=>!!PING};
 })();

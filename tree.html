@@ -43,7 +43,7 @@ h1{font:700 28px Sora;margin:4px 0 0}h2{font:700 19px Sora;margin:0 0 8px}h3{fon
 .res{display:flex;flex-wrap:wrap;gap:8px}
 .res div{flex:1 1 120px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#070b13}
 .res b{display:block;font:700 22px Sora}.res span{font-size:12px;color:var(--mut)}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tgrp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.tgrp button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:#0b1019;cursor:pointer;font-size:15px;font-weight:600;line-height:1.1;padding:4px 2px}.tgrp button small{display:block;font-weight:400;font-size:11px;opacity:.7;margin-top:2px}.tgrp button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.tabs button.off{display:none}.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:#0b1019;cursor:pointer;font-size:15px}
 .tabs button[aria-selected=true]{background:var(--acc);color:#041016;border-color:var(--acc);font-weight:600}
@@ -105,16 +105,22 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
  </section>
 
  <section class="card" aria-label="Chambers">
+  <div class="tgrp" role="group" aria-label="Parts of the tree">
+   <button type="button" data-grp="roots" aria-pressed="true">Roots <small>ground and sea</small></button>
+   <button type="button" data-grp="trunk" aria-pressed="false">Trunk <small>orbit and power</small></button>
+   <button type="button" data-grp="canopy" aria-pressed="false">Canopy <small>sun and sky</small></button>
+   <button type="button" data-grp="tree" aria-pressed="false">Tree <small>water</small></button>
+  </div>
   <div class="tabs" role="tablist" aria-label="Chambers">
-   <button role="tab" aria-selected="true" data-tab="bridge" id="tb-bridge">Quake Bridge</button>
-   <button role="tab" aria-selected="false" data-tab="skiff" id="tb-skiff">Solar Skiff</button>
-   <button role="tab" aria-selected="false" data-tab="lantern" id="tb-lantern">Aurora Lanterns</button>
-   <button role="tab" aria-selected="false" data-tab="tower" id="tb-tower">Transpiration Tower</button>
-   <button role="tab" aria-selected="false" data-tab="compass" id="tb-compass">Aurora Compass</button>
-   <button role="tab" aria-selected="false" data-tab="tsunami" id="tb-tsunami">Tsunami Chain</button>
-   <button role="tab" aria-selected="false" data-tab="relay" id="tb-relay">Day-Night Relay</button>
-   <button role="tab" aria-selected="false" data-tab="iss" id="tb-iss">Space Station</button>
-   <button role="tab" aria-selected="false" data-tab="tide" id="tb-tide">Tide Gate</button>
+   <button role="tab" aria-selected="true" data-tab="bridge" data-g="roots" id="tb-bridge">Quake Bridge</button>
+   <button role="tab" aria-selected="false" data-tab="skiff" data-g="canopy" id="tb-skiff">Solar Skiff</button>
+   <button role="tab" aria-selected="false" data-tab="lantern" data-g="canopy" id="tb-lantern">Aurora Lanterns</button>
+   <button role="tab" aria-selected="false" data-tab="tower" data-g="tree" id="tb-tower">Transpiration Tower</button>
+   <button role="tab" aria-selected="false" data-tab="compass" data-g="canopy" id="tb-compass">Aurora Compass</button>
+   <button role="tab" aria-selected="false" data-tab="tsunami" data-g="roots" id="tb-tsunami">Tsunami Chain</button>
+   <button role="tab" aria-selected="false" data-tab="relay" data-g="trunk" id="tb-relay">Day-Night Relay</button>
+   <button role="tab" aria-selected="false" data-tab="iss" data-g="trunk" id="tb-iss">Space Station</button>
+   <button role="tab" aria-selected="false" data-tab="tide" data-g="roots" id="tb-tide">Tide Gate</button>
   </div>
 
   <div class="panel" id="p-bridge" role="tabpanel" aria-labelledby="tb-bridge">
@@ -154,7 +160,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <div class="row"><label>Air humidity <input type="range" id="towHum" min="0" max="100" value="60" aria-label="Air humidity"> <b id="towHumV">60%</b></label><button class="btn" id="towBrake">Hold: close leaf pores</button><button class="btn go" id="towGo">Grow</button></div>
    <div class="verdict" id="towVerd" aria-live="polite"></div>
    <p class="note" id="towRef"></p>
-   <p class="note"><b>Model note.</b> Real: water is pulled up under tension by evaporation, drier air pulls harder, taller trees carry about 0.01 MPa per metre of extra tension from gravity, and a bubble breaks the chain. Real trees have thousands of pipes, and loss grows smoothly along a curve (P12, P50, P88), not at one line. Game choices: three pipes, the humidity slider (a tree cannot change the weather, only its leaf pores), and the speed. Many trees can refill some pipes, but only near zero tension, with living cells and water nearby, and how well depends on the species. The values for the two trees are illustrative, not measured species.</p>
+   <p class="note"><b>Model note.</b> Real: water is pulled up under tension by evaporation, drier air pulls harder, taller trees carry about 0.01 MPa per metre of extra tension from gravity, and a bubble breaks the chain. Real trees have thousands of pipes, and loss grows smoothly along a curve (P12, P50, P88), not at one line, and the P50 a paper reports depends on the method used to measure it (optical, centrifuge and others can disagree). Game choices: three pipes, the humidity slider (a tree cannot change the weather, only its leaf pores), and the speed. Many trees can refill some pipes, but only near zero tension, with living cells and water nearby, and how well depends on the species. The values for the two trees are illustrative, not measured species.</p>
   </div>
 
   <div class="panel" id="p-compass" role="tabpanel" aria-labelledby="tb-compass" hidden>
@@ -175,7 +181,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <canvas class="stage" id="tsuCv" width="1000" height="440" aria-label="World map with an expanding tsunami wave and ten coastal towns"></canvas>
    <div class="chips" id="tsuList" role="group" aria-label="Towns to warn"></div>
    <div class="verdict" id="tsuVerd" aria-live="polite">Press Start the wave. One second of play is 40 minutes of wave time.</div>
-   <p class="note"><b>Model note.</b> Real: a tsunami in deep water travels at the square root of gravity times depth, about 700 km/h in 4 km of ocean, and distance is measured along the great circle. Simplified: one fixed depth, straight lines even through land (real waves bend, slow in shallow seas and are blocked by coasts), no wave height, and a flat 3 hour relay delay per town, a game rule that stands for one team confirming and alerting one coast at a time. Times are teaching numbers, never a forecast. A town closer than 3 hours gets no time for a bell here. In real life the shaking itself is the warning: go uphill at once. A USGS tsunami flag only marks a large oceanic quake and is not a warning. Real warnings come from national warning centres.</p>
+   <p class="note"><b>Model note.</b> Real: a tsunami in deep water travels at the square root of gravity times depth, about 700 km/h in 4 km of ocean, and distance is measured along the great circle. Simplified: one fixed depth, straight lines even through land (real waves bend, slow in shallow seas and are blocked by coasts), no wave height, and a flat 3 hour relay delay per town, a game rule that stands for one team confirming and alerting one coast at a time. The 3 hour delay is far slower than real life: warning centres usually send a first message within about 5 minutes from seismic data alone, then confirm with deep-ocean pressure buoys and sea-level gauges and refine the forecast. Times here are teaching numbers, never a forecast. A town closer than 3 hours gets no time for a bell here. In real life the shaking itself is the warning: go uphill at once. A USGS tsunami flag only marks a large oceanic quake and is not a warning. Real warnings come from national warning centres.</p>
   </div>
 
   <div class="panel" id="p-relay" role="tabpanel" aria-labelledby="tb-relay" hidden>
@@ -304,10 +310,12 @@ function graph(){
 
 /* ---------------- tabs ---------------- */
 let TAB="bridge";
-function tab(n){TAB=n;for(const b of document.querySelectorAll(".tabs button"))b.setAttribute("aria-selected",b.dataset.tab===n);for(const p of document.querySelectorAll(".panel"))p.hidden=p.id!=="p-"+n;
+const LASTG={};
+function tab(n){TAB=n;const gb=document.querySelector('.tabs button[data-tab="'+n+'"]'),gg=gb&&gb.dataset.g;LASTG[gg]=n;for(const b of document.querySelectorAll(".tabs button")){b.setAttribute("aria-selected",b.dataset.tab===n);b.classList.toggle("off",b.dataset.g!==gg)}for(const g of document.querySelectorAll(".tgrp button"))g.setAttribute("aria-pressed",g.dataset.grp===gg);for(const p of document.querySelectorAll(".panel"))p.hidden=p.id!=="p-"+n;
   if(n!=="skiff")skiff.run=false;if(n!=="lantern")lan.run=false;if(n!=="tower")tow.run=false;if(n!=="tsunami")tsu.run=false;if(n!=="relay")rl.run=false;drawAll()}
+document.querySelector(".tgrp").addEventListener("click",e=>{const g=e.target.closest("[data-grp]");if(!g)return;tab(LASTG[g.dataset.grp]||document.querySelector('.tabs button[data-g="'+g.dataset.grp+'"]').dataset.tab)});
 document.querySelector(".tabs").addEventListener("click",e=>{if(e.target.dataset.tab)tab(e.target.dataset.tab)});
-document.querySelector(".tabs").addEventListener("keydown",e=>{const bs=[...document.querySelectorAll(".tabs button")],i=bs.indexOf(document.activeElement);if(i<0||!/Arrow(Left|Right)/.test(e.key))return;const n=bs[(i+(e.key==="ArrowRight"?1:bs.length-1))%bs.length];n.focus();tab(n.dataset.tab)});
+document.querySelector(".tabs").addEventListener("keydown",e=>{const bs=[...document.querySelectorAll(".tabs button:not(.off)")],i=bs.indexOf(document.activeElement);if(i<0||!/Arrow(Left|Right)/.test(e.key))return;const n=bs[(i+(e.key==="ArrowRight"?1:bs.length-1))%bs.length];n.focus();tab(n.dataset.tab)});
 function drawAll(){if(!EFF)return;({bridge:bridgeDraw,skiff:skiffDraw,lantern:lanDraw,tower:towDraw,compass:cpDraw,tsunami:tsuDraw,relay:rlDraw,iss:issDraw,tide:tideDraw})[TAB]()}
 for(const b of document.querySelectorAll("[data-reh]"))b.onclick=()=>setMode(b.dataset.reh);
 $("live").onclick=()=>setMode("live");$("archive").onclick=()=>{if(SOIL&&SOIL.quake)setMode("archive");else SK.toast("The soil has no quake saved yet. Come back tomorrow.")};
@@ -712,7 +720,7 @@ $("rlLoad").oninput=()=>{$("rlLoadV").textContent=$("rlLoad").value+"%"};
 $("rlGo").onclick=()=>{rlLoop.l=performance.now();rlStart()};
 
 /* ---------------- start ---------------- */
-issInit();
+issInit();tab("bridge");
 for(const k of ["bM","bD"])$(k).oninput();
 load(false).then(()=>{bridgeSrc();bridgeDraw();if(new URLSearchParams(location.search).get("tab"))tab(new URLSearchParams(location.search).get("tab"))});
 setInterval(()=>{if(document.hidden)return;window.__issNow=issNow();if(TAB==="iss")issDraw();else issText()},2000);

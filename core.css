@@ -77,7 +77,7 @@ html.skquake body{animation:skq .18s 8;box-shadow:inset 0 0 160px rgba(255,60,30
  .sktoast{bottom:max(12px,env(safe-area-inset-bottom));font-size:14px;padding:10px 14px}
  .skzoom{bottom:max(12px,env(safe-area-inset-bottom));right:10px}
 }
-.sktoast{pointer-events:none}.sktoast a,.sktoast button{pointer-events:auto}
+.sktoast{pointer-events:auto;padding-right:38px}.sktoast::after{content:"\2715";position:absolute;top:8px;right:12px;font-size:14px;opacity:.6}
 
 /* realm menus: glass with a pointer spotlight, staggered arrival, rune glyphs and a live number per item */
 .skmenu{min-width:300px;padding:10px;transform-origin:var(--ox,40px) -8px;transform:translateY(-6px) scale(.96);transition:opacity .18s,transform .22s cubic-bezier(.2,.9,.3,1.2)}

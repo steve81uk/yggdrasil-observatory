@@ -38,3 +38,7 @@
 ## 12 Dec 2026, night: three more chambers
 - Done: Aurora Compass, Tsunami Warning Chain, Day-Night Relay, Midgard tube tag. See docs/ROADMAP-2.md section 25d.
 - Next: feed-driven Midgard sky, abilities that read the tubes, Atlas links from the tree, real-device beta test (phone, pad, TV) and Android signing (these need you).
+
+## 13 Dec 2026
+- Done: closable hints, Friend finder, explorer customiser, Read here sheet, four-part tree tabs. See docs/ROADMAP-2.md 25e.
+- Next: 3D mirror preview in the creator, companion outfits beyond one item, more stats on landmark cards, test on a real phone and TV.

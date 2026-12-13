@@ -155,3 +155,14 @@ Decisions, not built on purpose:
 - Day-Night Relay: the next 93 minutes of the station's real light and shadow (ORB.track at 60 s steps, cylinder shadow), a battery that charges in sunlight and drains with a science slider, safe mode at 10 percent until 25 percent. Rates are made-up. If the orbit data is missing or over 10 days old it uses a typical lap and says so. The planned link to pooling was dropped: there is no real science that ties a solar-wind pooling number to station battery charge, so the game would have been inventing physics.
 - Midgard link: world.html loads orbit.js and worldstate.js and the World Tree landmark tag now reads the tubes ("xylem N, phloem N"). Nothing is sent anywhere. sw.js is ygg-v32.
 - Not built: Magnetic Shield (overlaps Aurora Lanterns), Cavitation Snap as a separate game (the tower already covers it), Midgard sky tint.
+
+### 25e. Less tabs, more world, a new explorer (13 Dec 2026)
+- Hint boxes in Midgard (key help, touch hint, Journey log) close when tapped. Controls has a switch to bring them back. Toasts now close on tap too (a global pointer-events rule had made that handler dead).
+- The green ground arrow pointed back at the explorer (shape mapped to -z). Fixed to point away.
+- Find a friend: a Friend button in the Midgard card names the nearest friend not yet met, its distance and direction, with a Walk there button, plus a one-time nudge. Friends were always there, but easy to miss.
+- Explorer customiser: build (slim, standard, broad, round, tall, small), skin tone, hair style (7) and colour (8), outfit shape (cloak, tunic, robe) and colour, head (beanie and band added), face (glasses, goggles, beard, moustache), back (cape, scarf), carried item (staff, lantern, book, umbrella, rod, telescope), accent colour, companion wear (collar, bandana, tiny hat). Every choice is separate and none is tied to a gender. Saved on the device only. Old saves load with defaults.
+- Read here: landmark cards can open the real page inside Midgard in a closable reader. core.js hides the nav bar when a page is embedded.
+- tree.html: ten chamber tabs became four parts of the tree (Roots, Trunk, Canopy, Tree), each showing only its own chambers, and remembering the last one used.
+- Wording: Tsunami note now says real centres send a first message in about 5 minutes; Tower note says P50 depends on the measuring method.
+- Not built: a 3D mirror preview in the creator, companion outfits beyond one item, hair physics. tree.html stays on 2D canvas because the chambers are diagrams, not scenes; Midgard is already full three.js.
+- sw.js is ygg-v33.
