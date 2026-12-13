@@ -119,6 +119,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <button role="tab" aria-selected="false" data-tab="compass" data-g="canopy" id="tb-compass">Aurora Compass</button>
    <button role="tab" aria-selected="false" data-tab="tsunami" data-g="roots" id="tb-tsunami">Tsunami Chain</button>
    <button role="tab" aria-selected="false" data-tab="relay" data-g="trunk" id="tb-relay">Day-Night Relay</button>
+   <button role="tab" aria-selected="false" data-tab="shield" data-g="canopy" id="tb-shield">Magnetic Shield</button>
    <button role="tab" aria-selected="false" data-tab="iss" data-g="trunk" id="tb-iss">Space Station</button>
    <button role="tab" aria-selected="false" data-tab="tide" data-g="roots" id="tb-tide">Tide Gate</button>
   </div>
@@ -192,6 +193,16 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
    <div class="row"><label>Science load <input type="range" id="rlLoad" min="0" max="100" value="40" aria-label="Science load"> <b id="rlLoadV">40%</b></label><button class="btn" id="rlGo">Start the orbit</button><b id="rlStat"></b></div>
    <div class="verdict" id="rlVerd" aria-live="polite">Press Start the orbit. The orbit shown is the station's real light and shadow schedule for the next lap.</div>
    <p class="note"><b>Model note.</b> Real: the light and shadow stretches come from the station's latest public orbit data and the Earth's shadow, treated as a simple cylinder. Simplified: the charge and drain rates are made-up percent-per-minute numbers, not the station's real power budget, and the solar array angle, the real battery management and the half-light edge of the shadow are reduced to one number. One second of play is about two and a third minutes.</p>
+  </div>
+
+  <div class="panel" id="p-shield" role="tabpanel" aria-labelledby="tb-shield" hidden>
+   <h3>Magnetic Shield: keep the satellites out of the wind</h3>
+   <p class="note">Earth's magnetic field holds the solar wind back at a boundary called the magnetopause, about 10 Earth radii out on the sunward side when the Sun is calm. Gusts of wind push it inward, and a southward magnetic field in the wind (negative Bz) lets it in more easily. A satellite caught outside the boundary is hit by the raw solar wind. Put satellites in safe mode when the boundary comes near them, and wake them when it relaxes.</p>
+   <div class="chips"><span class="chip" id="mgNow"></span><span class="chip" id="mgSrc"></span></div>
+   <canvas class="stage" id="mgCv" width="1000" height="380" aria-label="Earth, its magnetic boundary on the sunward side, and three satellites in orbit"></canvas>
+   <div class="row"><button class="btn" id="mgB0" aria-pressed="false">GPS, 4.2: awake</button><button class="btn" id="mgB1" aria-pressed="false">Weather sat, 6.6: awake</button><button class="btn" id="mgB2" aria-pressed="false">Probe, 10: awake</button><button class="btn" id="mgGo">Start the storm</button><b id="mgStat"></b></div>
+   <div class="verdict" id="mgVerd" aria-live="polite">Press Start the storm. The boundary distance now comes from the live wind and field.</div>
+   <p class="note"><b>Model note.</b> Real: the boundary uses the Shue 1997 formula with the live solar wind speed, density and Bz (and the Kp-linked values in rehearsal modes). Simplified: the gusts are scaled up to storm size so the lesson fits in 45 seconds, because in reality the boundary only reached the 6.6 radius weather-satellite orbit in the very biggest storms, like October 2003. The orbits are circles drawn in one plane, and the speeds, damage rates and points are game balance, not real satellite data. Safe mode is real practice: operators do put satellites in safe mode when a storm is forecast.</p>
   </div>
 
   <div class="panel" id="p-iss" role="tabpanel" aria-labelledby="tb-iss" hidden>
@@ -312,11 +323,11 @@ function graph(){
 let TAB="bridge";
 const LASTG={};
 function tab(n){TAB=n;const gb=document.querySelector('.tabs button[data-tab="'+n+'"]'),gg=gb&&gb.dataset.g;LASTG[gg]=n;for(const b of document.querySelectorAll(".tabs button")){b.setAttribute("aria-selected",b.dataset.tab===n);b.classList.toggle("off",b.dataset.g!==gg)}for(const g of document.querySelectorAll(".tgrp button"))g.setAttribute("aria-pressed",g.dataset.grp===gg);for(const p of document.querySelectorAll(".panel"))p.hidden=p.id!=="p-"+n;
-  if(n!=="skiff")skiff.run=false;if(n!=="lantern")lan.run=false;if(n!=="tower")tow.run=false;if(n!=="tsunami")tsu.run=false;if(n!=="relay")rl.run=false;drawAll()}
+  if(n!=="skiff")skiff.run=false;if(n!=="lantern")lan.run=false;if(n!=="tower")tow.run=false;if(n!=="tsunami")tsu.run=false;if(n!=="relay")rl.run=false;if(n!=="shield")mg.run=false;drawAll()}
 document.querySelector(".tgrp").addEventListener("click",e=>{const g=e.target.closest("[data-grp]");if(!g)return;tab(LASTG[g.dataset.grp]||document.querySelector('.tabs button[data-g="'+g.dataset.grp+'"]').dataset.tab)});
 document.querySelector(".tabs").addEventListener("click",e=>{if(e.target.dataset.tab)tab(e.target.dataset.tab)});
 document.querySelector(".tabs").addEventListener("keydown",e=>{const bs=[...document.querySelectorAll(".tabs button:not(.off)")],i=bs.indexOf(document.activeElement);if(i<0||!/Arrow(Left|Right)/.test(e.key))return;const n=bs[(i+(e.key==="ArrowRight"?1:bs.length-1))%bs.length];n.focus();tab(n.dataset.tab)});
-function drawAll(){if(!EFF)return;({bridge:bridgeDraw,skiff:skiffDraw,lantern:lanDraw,tower:towDraw,compass:cpDraw,tsunami:tsuDraw,relay:rlDraw,iss:issDraw,tide:tideDraw})[TAB]()}
+function drawAll(){if(!EFF)return;({bridge:bridgeDraw,skiff:skiffDraw,lantern:lanDraw,tower:towDraw,compass:cpDraw,tsunami:tsuDraw,relay:rlDraw,shield:mgDraw,iss:issDraw,tide:tideDraw})[TAB]()}
 for(const b of document.querySelectorAll("[data-reh]"))b.onclick=()=>setMode(b.dataset.reh);
 $("live").onclick=()=>setMode("live");$("archive").onclick=()=>{if(SOIL&&SOIL.quake)setMode("archive");else SK.toast("The soil has no quake saved yet. Come back tomorrow.")};
 $("refresh").onclick=()=>{$("refresh").disabled=true;load(true).finally(()=>{$("refresh").disabled=false})};
@@ -718,6 +729,39 @@ function rlDraw(){
   $("rlStat").textContent=(rl.run||rl.done)?`Battery ${Math.round(rl.batt)}%${rl.safe?" SAFE MODE":""}  Science ${Math.round(rl.score)}`:"Ready"}
 $("rlLoad").oninput=()=>{$("rlLoadV").textContent=$("rlLoad").value+"%"};
 $("rlGo").onclick=()=>{rlLoop.l=performance.now();rlStart()};
+
+/* ================= MAGNETIC SHIELD ================= */
+const MG_T=45, MG_RE=22, MG_CX=330, MG_CY=190;   // seconds of play, pixels per Earth radius, Earth centre
+const MG_SATS=[{n:"GPS",r:4.2,w:1.6,pts:1},{n:"Weather sat",r:6.6,w:.9,pts:2},{n:"Probe",r:10,w:.55,pts:3}];
+const mg={run:false,t:0,sats:MG_SATS.map(x=>({...x,a:Math.random()*6.28,safe:false,hp:100,lost:false,got:0})),score:0,raf:0,done:false,base:{n:5,v:400,bz:0,kp:2},gusts:[],hist:[]};
+function mgBase(){const c=(EFF&&EFF.canopy)||{};return{n:c.n==null?5:c.n,v:c.v==null?400:c.v,bz:c.bz==null?0:c.bz,kp:c.kp==null?2:c.kp,live:c.v!=null}}
+const mgPd=(n,v)=>1.6726e-6*n*v*v;   // dynamic pressure in nPa
+function mgGust(t){let g=1;for(const q of mg.gusts)g+=q.a*Math.exp(-(((t-q.t)/q.w)**2));return g}
+function mgR0(pd,bz){return (10.22+1.29*Math.tanh(.184*(bz+8.14)))*Math.pow(Math.max(pd,.05),-1/6.6)}   // Shue 1997 subsolar distance, Earth radii
+function mgRmp(th,pd,bz){const al=(.58-.007*bz)*(1+.024*Math.log(Math.max(pd,.05)));return mgR0(pd,bz)*Math.pow(2/(1+Math.cos(th)),al)}
+function mgNow(){const b=mg.base,g=mg.run||mg.done?mgGust(mg.t):1,pd=mgPd(b.n,b.v)*g;return{pd,bz:b.bz,r0:mgR0(pd,b.bz)}}
+function mgInit(){mg.base=mgBase();const P0=Math.max(.3,mgPd(mg.base.n,mg.base.v)),pk=38+5*mg.base.kp,ga=f=>Math.max(0,pk*f/P0-1);mg.gusts=[{t:10,a:ga(.6),w:2.2},{t:22,a:ga(1),w:2.8},{t:34,a:ga(.7),w:2}];
+  const s=mg.base.live?"Live wind "+Math.round(mg.base.v)+" km/s, Bz "+mg.base.bz.toFixed(1)+" nT":"Typical wind (no live reading)";$("mgSrc").textContent=s;const r=mgR0(mgPd(mg.base.n,mg.base.v),mg.base.bz);$("mgNow").textContent="Calm boundary "+r.toFixed(1)+" Earth radii out"}
+function mgStart(){mgInit();mg.sats.forEach(x=>{x.a=Math.random()*6.28;x.safe=false;x.hp=100;x.lost=false;x.got=0});Object.assign(mg,{run:true,t:0,score:0,done:false,hist:[]});mgBtns();$("mgVerd").className="verdict";$("mgVerd").textContent="The storm is coming. Watch the boundary curve and the satellites that sit outside it.";if(!mg.raf)mg.raf=requestAnimationFrame(mgLoop)}
+function mgExposed(x,pd,bz){const th=Math.abs(((x.a+Math.PI)%(2*Math.PI))-Math.PI);return x.r>mgRmp(th,pd,bz)}   // angle 0 is toward the Sun
+function mgStep(dt){if(!mg.run)return;const k=mgNow();mg.t+=dt;
+  for(const x of mg.sats){x.a+=x.w*dt;if(x.lost)continue;const ex=mgExposed(x,k.pd,k.bz);x.ex=ex;if(!x.safe){x.got+=x.pts*dt;mg.score+=x.pts*dt;if(ex){x.hp-=30*dt;if(x.hp<=0){x.hp=0;x.lost=true}}}}
+  mg.hist.push([mg.t,k.r0]);
+  if(mg.t>=MG_T){mg.run=false;mg.done=true;const lost=mg.sats.filter(x=>x.lost).map(x=>x.n),pts=Math.round(mg.score),g=Math.round(pts/10);V.spark+=g;V.best.shield=Math.max(V.best.shield||0,pts);WS.vault.save(V);paint();
+    const minR=Math.min(...mg.hist.map(h=>h[1]));$("mgVerd").textContent=`Storm over. Science ${pts}. The boundary was squeezed in to ${minR.toFixed(1)} Earth radii. ${lost.length?"Lost: "+lost.join(", ")+".":"No satellite was lost."} Banked ${g} spark.`}}
+function mgLoop(now){mg.raf=0;const dt=Math.min(.05,(now-(mgLoop.l||now))/1000);mgLoop.l=now;mgStep(dt);mgDraw();if(mg.run&&TAB==="shield")mg.raf=requestAnimationFrame(mgLoop)}
+function mgBtns(){mg.sats.forEach((x,i)=>{const b=$("mgB"+i);b.setAttribute("aria-pressed",x.safe);b.textContent=`${x.n}, ${x.r}: ${x.lost?"lost":x.safe?"safe mode":"awake"}`;b.disabled=x.lost})}
+function mgDraw(){const cv=$("mgCv"),X=cv.getContext("2d"),W=cv.width,H=cv.height;if(!mg.hist.length&&!mg.run)mgInit();const k=mgNow();
+  X.clearRect(0,0,W,H);X.fillStyle="#04070d";X.fillRect(0,0,W,H);
+  const px=(r,th)=>[MG_CX+r*MG_RE*Math.cos(th),MG_CY-r*MG_RE*Math.sin(th)];
+  X.strokeStyle="#ffb54733";X.lineWidth=2;for(let y=30;y<H;y+=42){const o=(performance.now()/6+y*7)%90;for(let x=W;x>40;x-=90){const ax=x-o,th=Math.atan2(MG_CY-y,ax-MG_CX),rr=Math.hypot(ax-MG_CX,y-MG_CY)/MG_RE;if(rr<mgRmp(Math.min(Math.abs(th),2.6),k.pd,k.bz)+.4)continue;X.beginPath();X.moveTo(ax,y);X.lineTo(ax-24,y);X.stroke()}}   // solar wind arrows
+  X.strokeStyle="#36D9C5";X.lineWidth=3;X.beginPath();let first=true;for(let d=-2.6;d<=2.6;d+=.05){const r=Math.min(mgRmp(Math.abs(d),k.pd,k.bz),30),[x,y]=px(r,d);if(first){X.moveTo(x,y);first=false}else X.lineTo(x,y)}X.stroke();
+  X.strokeStyle="#7ac8ff55";X.lineWidth=1.5;for(const L of [2,3.2,4.6]){X.beginPath();first=true;for(let d=-3.05;d<=3.05;d+=.05){const r=L*Math.sin(d)**2,[x,y]=px(Math.abs(r),Math.PI/2-d);if(first){X.moveTo(x,y);first=false}else X.lineTo(x,y)}X.stroke()}
+  X.fillStyle="#2b6cc4";X.beginPath();X.arc(MG_CX,MG_CY,MG_RE,0,7);X.fill();X.fillStyle="#e8eefb";X.font="600 18px Sora,sans-serif";X.fillText("Sun this way",W-170,24);X.fillStyle="#36D9C5";X.fillText("Magnetopause "+k.r0.toFixed(1)+" Re",px(k.r0,0)[0]-80,H-16);
+  for(const x of mg.sats){X.strokeStyle="#ffffff1a";X.lineWidth=1;X.beginPath();X.arc(MG_CX,MG_CY,x.r*MG_RE,0,7);X.stroke();const [sx,sy]=px(x.r,x.a);X.fillStyle=x.lost?"#444":x.safe?"#9fb0cc":x.ex&&mg.run?"#ff6b6b":"#5dffa8";X.fillRect(sx-9,sy-9,18,18);X.fillStyle="#e8eefb";X.font="16px Sora,sans-serif";X.fillText(x.n,sx+12,sy+5);if(!x.lost){X.fillStyle="#000a";X.fillRect(sx-14,sy+13,28,5);X.fillStyle=x.hp>50?"#5dffa8":"#ff6b6b";X.fillRect(sx-14,sy+13,28*x.hp/100,5)}}
+  const T=Math.max(0,Math.ceil(MG_T-mg.t));$("mgStat").textContent=(mg.run||mg.done)?`${mg.run?T+" s left. ":""}Science ${Math.round(mg.score)}`:"Ready";mgBtns()}
+mg.sats.forEach((x,i)=>{$("mgB"+i).onclick=()=>{if(x.lost)return;x.safe=!x.safe;mgBtns();mgDraw()}});
+$("mgGo").onclick=()=>{mgLoop.l=performance.now();mgStart()};
 
 /* ---------------- start ---------------- */
 issInit();tab("bridge");

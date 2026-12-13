@@ -175,3 +175,4 @@ Decisions, not built on purpose:
 - Companion outfits: three slots mixed freely (neck: collar, bandana, bell; head: tiny hat, bow, flowers; back: pack, cape). Old saved "hat" setting still works. Checked on wolf, fox and raven in the mirror.
 - Daily Discovery day streak: counts consecutive local days, shows best run, stored in localStorage only (ygg-streak).
 - Daily quest (worldfriends.js): feed picks the place (Kp 4 or more: aurora, quake M5 or more in 2 days: quake, else sea), the day picks one of your met friends' abilities, completion stored per day in midgard-dq. Event ygg-ability fires from use().
+- Magnetic Shield chamber: real Shue 1997 magnetopause from live speed, density and Bz; gusts scaled to storm size (stated in the model note); GPS, weather satellite and probe go to safe mode. Best score stored as V.best.shield.
