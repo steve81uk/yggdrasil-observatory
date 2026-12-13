@@ -173,3 +173,4 @@ Decisions, not built on purpose:
 - Found while checking: the Midgard sky already follows the feeds (Kp aurora, real cloud, rain, snow, fog, storms), so "feed-driven sky" is done and is removed from the next list.
 - Laptop copy brought up to date by hand on 13 Dec (the old copy was at ygg-v25).
 - Companion outfits: three slots mixed freely (neck: collar, bandana, bell; head: tiny hat, bow, flowers; back: pack, cape). Old saved "hat" setting still works. Checked on wolf, fox and raven in the mirror.
+- Daily Discovery day streak: counts consecutive local days, shows best run, stored in localStorage only (ygg-streak).
