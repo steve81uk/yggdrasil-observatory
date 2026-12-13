@@ -25,6 +25,6 @@
 
 ## Restart note, 13 Dec 2026 (mirror, laptop sync)
 - world.html: front-view mirror canvas in the explorer creator (second WebGL renderer, runs only while the card is open); landmark cards show distance and visited. sw.js ygg-v37.
-- Laptop F:\Skoll\observatory refreshed from origin/main by copying files (old copy was ygg-v25, backed up in the cloud workspace). The .github/workflows files on the laptop are still old because remote writes to them are blocked. Cambridge default kept in the laptop core.js only.
+- Laptop F:\Skoll\observatory refreshed from origin/main by copying files (old copy was ygg-v25, backed up in the cloud workspace). The .github/workflows files on the laptop are still old because remote writes to them are blocked. The home location default is kept in the laptop core.js only.
 - To resume: git pull, check CI, run tests/smoke.py and tests/visual.py, then pick from NEXT.md.
 
