@@ -17,3 +17,8 @@
 ## Restart note, 13 Dec 2026 (refresh reliability)
 - Scheduled data refresh had stopped after 01:15 UTC (GitHub drops some scheduled runs), so the site showed 12 h old data. Ran a manual dispatch (REST: gh api -X POST repos/OWNER/REPO/actions/workflows/pages.yml/dispatches -f ref=main; plain gh workflow run fails here because it uses GraphQL).
 - pages.yml: cron now 11,31,51 past each hour, queue instead of cancel, layout check skipped on scheduled runs. core.js: pages older than 2 h ask for a newer feeds.js and reload once. sw.js ygg-v34.
+
+## Restart note, 13 Dec 2026 (service worker fix)
+- Found: sw.js listed data/astronomy.js twice, so cache.addAll rejected and the service worker never installed (checked with Playwright: installing then redundant). Install now adds files one by one and skips failures (sw.js ygg-v36).
+- Pages, scripts and styles are now network first (6 s timeout, then the saved copy), so a new push shows on the next open. big vendor/ and data/ files stay cache first. core.js reloads once when a new worker takes over.
+- Tests: Playwright confirmed install, activate, control, and that a hung server still serves the page from the saved copy after 6 s.

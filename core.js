@@ -124,7 +124,7 @@ SK.nav=(cur,accent)=>{
   setTimeout(()=>SK.panels(),0);
   /* installable app: manifest + offline shell, only when served over http(s) (GitHub Pages), not from a double-clicked file */
   if(!document.querySelector('link[rel=manifest]')){const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.appendChild(l);const t=document.createElement("meta");t.name="theme-color";t.content="#05070d";document.head.appendChild(t);const i=document.createElement("link");i.rel="icon";i.href="icons/icon-192.png";document.head.appendChild(i)}
-  if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!sessionStorage.getItem("ygg-swreload")){sessionStorage.setItem("ygg-swreload","1");location.reload()}})}
 };
 /* ---- phones and tablets: panels that tuck away, sensors, haptics ---- */
 SK.compact=()=>matchMedia("(max-width:760px), (pointer:coarse)").matches;
