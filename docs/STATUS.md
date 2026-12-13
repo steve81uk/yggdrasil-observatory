@@ -22,3 +22,9 @@
 - Found: sw.js listed data/astronomy.js twice, so cache.addAll rejected and the service worker never installed (checked with Playwright: installing then redundant). Install now adds files one by one and skips failures (sw.js ygg-v36).
 - Pages, scripts and styles are now network first (6 s timeout, then the saved copy), so a new push shows on the next open. big vendor/ and data/ files stay cache first. core.js reloads once when a new worker takes over.
 - Tests: Playwright confirmed install, activate, control, and that a hung server still serves the page from the saved copy after 6 s.
+
+## Restart note, 13 Dec 2026 (mirror, laptop sync)
+- world.html: front-view mirror canvas in the explorer creator (second WebGL renderer, runs only while the card is open); landmark cards show distance and visited. sw.js ygg-v37.
+- Laptop F:\Skoll\observatory refreshed from origin/main by copying files (old copy was ygg-v25, backed up in the cloud workspace). The .github/workflows files on the laptop are still old because remote writes to them are blocked. Cambridge default kept in the laptop core.js only.
+- To resume: git pull, check CI, run tests/smoke.py and tests/visual.py, then pick from NEXT.md.
+

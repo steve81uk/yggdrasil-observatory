@@ -166,3 +166,10 @@ Decisions, not built on purpose:
 - Wording: Tsunami note now says real centres send a first message in about 5 minutes; Tower note says P50 depends on the measuring method.
 - Not built: a 3D mirror preview in the creator, companion outfits beyond one item, hair physics. tree.html stays on 2D canvas because the chambers are diagrams, not scenes; Midgard is already full three.js.
 - sw.js is ygg-v33.
+
+### 25f. Mirror and landmark stats (13 Dec 2026, afternoon)
+- Creator mirror: a small second canvas in the explorer card shows the wanderer and companion from the front, swaying, and updates on every change. Tested at phone size with Playwright.
+- Landmark cards now say how far away the place is and whether you have visited it.
+- Found while checking: the Midgard sky already follows the feeds (Kp aurora, real cloud, rain, snow, fog, storms), so "feed-driven sky" is done and is removed from the next list.
+- Laptop copy brought up to date by hand on 13 Dec (the old copy was at ygg-v25).
+

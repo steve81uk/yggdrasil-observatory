@@ -42,3 +42,7 @@
 ## 13 Dec 2026
 - Done: closable hints, Friend finder, explorer customiser, Read here sheet, four-part tree tabs. See docs/ROADMAP-2.md 25e.
 - Next: 3D mirror preview in the creator, companion outfits beyond one item, more stats on landmark cards, test on a real phone and TV.
+
+## 13 Dec 2026, afternoon
+- Done: creator mirror preview, distance and visited line on landmark cards (sw ygg-v37). Midgard sky was already feed-driven.
+- Next: companion outfits beyond one item, feed-driven quests that need an ability, abilities that read the tubes, Magnetic Shield chamber, challenge zones, real phone, pad and TV beta test and Android signing (these two need you). Laptop: use git clone or pull, not hand copying.
