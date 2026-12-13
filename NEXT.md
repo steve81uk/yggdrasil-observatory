@@ -49,4 +49,5 @@
 - Done: Daily Discovery shows a day-streak chip kept on the device (sw ygg-v39). Lore already shows on quake and aurora via the page friend.
 - Done: Daily quest in the journey log. Live Kp, quakes or seas pick the landmark, a followed friend's ability must be used within 40 steps (sw ygg-v40).
 - Done: Magnetic Shield chamber in tree.html (Shue 1997 boundary from live wind, density and Bz; satellites to safe mode; sw ygg-v41). Canvas unit labels were already converted by the fillText wrapper.
+- Done: version chip on every page bar (v number, ⟳ when a newer build is published, tap for details and Update now). sw ygg-v42.
 - Next: abilities that read the tubes, challenge zones, real phone, pad and TV beta test and Android signing (these two need you). Laptop: use git clone or pull, not hand copying.

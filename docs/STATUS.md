@@ -33,3 +33,7 @@
 - Live sw ygg-v39. Companion wears neck, head and back items together (checked on wolf, fox, raven). Daily Discovery has a day-streak chip (localStorage only).
 - Laptop F:\Skoll\observatory matched to the repo for world.html, sw.js, discover.html, NEXT.md and docs (core.js keeps the laptop Home location). Laptop git cannot fetch from GitHub, workflows and screenshots there are older.
 - Next: feed-driven quests needing an ability, abilities that read the tubes, Magnetic Shield chamber, challenge zones, stone skimming on 3D water, friends' quizzes, canvas unit labels, ash arrival times. Real phone, pad and TV test and Android signing need the owner.
+
+## Restart note: shield, quest, version chip
+- Live: daily quest (Midgard), Magnetic Shield chamber (tree.html), version chip in the bar (sw ygg-v42).
+- Left to build: abilities that read the tubes, challenge zones, stone skimming on 3D water, friends' quizzes, ash arrival times (needs an open data source). Left for the owner: real phone, pad and TV test, Android signing, run F:\Skoll\sync-ygg.ps1 on the laptop.

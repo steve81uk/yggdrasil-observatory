@@ -419,6 +419,24 @@ function addBtn(){const bar=document.querySelector(".skbar");if(!bar||bar.queryS
 let n=0;const t=setInterval(()=>{if(addBtn()||++n>40)clearInterval(t)},100);
 })();
 
+/* Version chip: shows which build this device is running, and whether a newer one is waiting. */
+(function(){
+const V=SK.ver={cur:null,latest:null,made:0};let chip=null;
+const num=t=>{const m=/ygg-v(\d+)/.exec(t||"");return m?+m[1]:null};
+async function look(){try{if(window.caches){const k=(await caches.keys()).map(num).filter(x=>x!=null);if(k.length)V.cur=Math.max(...k)}}catch(e){}
+ try{const r=await fetch("sw.js?v="+Date.now(),{cache:"no-store"});if(r.ok)V.latest=num(await r.text())}catch(e){}
+ V.made=(SK.data&&SK.data.made)||0;paint()}
+const stale=()=>V.cur!=null&&V.latest!=null&&V.latest>V.cur;
+function paint(){if(!chip)return;const c=V.cur||V.latest;chip.textContent=c?"v"+c+(stale()?" ⟳":""):"v?";chip.title=stale()?"A newer version is ready. Tap to update.":"Version "+(c||"unknown")+". Tap for details.";chip.style.borderColor=stale()?"#ffd35c":""}
+async function refresh(){try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}catch(e){}try{for(const k of await caches.keys())await caches.delete(k)}catch(e){}try{sessionStorage.removeItem("ygg-freshen")}catch(e){}location.reload()}
+function dlg(){let d=document.getElementById("skver");if(d)d.remove();d=document.createElement("div");d.id="skver";d.className="skdlg on";
+ const when=V.made?SK.ago(V.made):"unknown";const st=V.latest==null?"Could not check for updates (offline?).":stale()?"A newer version is ready: v"+V.latest+".":"You are on the latest version.";
+ d.innerHTML=`<form style="width:min(420px,94vw)"><div style="display:flex;align-items:center"><h3 style="flex:1">Version</h3><button type="button" class="go" data-close style="background:#0b1019;color:var(--ink);border:1px solid var(--line);min-height:44px">Close</button></div><p style="margin:8px 0"><b>This device: v${V.cur||"?"}</b><br>Newest published: v${V.latest||"?"}<br>Data on this page: ${SK.esc(when)}</p><p class="mut" style="margin:0 0 10px">${SK.esc(st)}</p><button type="button" class="go" data-upd style="min-height:44px">Update and reload now</button></form>`;
+ document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close]"))d.remove();else if(e.target.closest("[data-upd]"))refresh()})}
+function add(){const bar=document.querySelector(".skbar");if(!bar)return false;if(bar.querySelector(".skverb"))return true;chip=document.createElement("button");chip.type="button";chip.className="skfriendb skverb";chip.style.cssText="flex:none;font-size:12px;padding:0 10px";chip.setAttribute("aria-label","App version");chip.onclick=e=>{e.stopPropagation();look().then(dlg);dlg()};bar.appendChild(chip);paint();return true}
+let n=0;const t=setInterval(()=>{if(add()||++n>40)clearInterval(t);if(chip&&!V.latest&&!V.tried){V.tried=1;look()}},100);
+})();
+
 /* Certainty and provenance helpers */
 (function(){
 const T={known:["✔","What we know"],thought:["◐","What we think"],possible:["?","What might be possible"],imagined:["✦","What we are imagining"]};
