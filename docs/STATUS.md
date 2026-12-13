@@ -13,3 +13,7 @@
 - world.html: closable hint boxes, arrow fix, Friend button, explorer customiser, reader sheet. worldfriends.js: findFriend. core.js: embed mode for nav. core.css: toast close. tree.html: four part groups. sw.js ygg-v33.
 - Tests: node wstest 26 passes; Playwright on world (custom look, two variants, hint close, friend toast) and tree (group switching) with no page errors; smoke and visual refreshed.
 - To resume: git pull, check CI, then pick from NEXT.md.
+
+## Restart note, 13 Dec 2026 (refresh reliability)
+- Scheduled data refresh had stopped after 01:15 UTC (GitHub drops some scheduled runs), so the site showed 12 h old data. Ran a manual dispatch (REST: gh api -X POST repos/OWNER/REPO/actions/workflows/pages.yml/dispatches -f ref=main; plain gh workflow run fails here because it uses GraphQL).
+- pages.yml: cron now 11,31,51 past each hour, queue instead of cancel, layout check skipped on scheduled runs. core.js: pages older than 2 h ask for a newer feeds.js and reload once. sw.js ygg-v34.
