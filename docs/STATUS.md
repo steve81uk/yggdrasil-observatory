@@ -28,3 +28,8 @@
 - Laptop F:\Skoll\observatory refreshed from origin/main by copying files (old copy was ygg-v25, backed up in the cloud workspace). The .github/workflows files on the laptop are still old because remote writes to them are blocked. The home location default is kept in the laptop core.js only.
 - To resume: git pull, check CI, run tests/smoke.py and tests/visual.py, then pick from NEXT.md.
 
+
+## Restart note: companion outfits, streak, laptop sync
+- Live sw ygg-v39. Companion wears neck, head and back items together (checked on wolf, fox, raven). Daily Discovery has a day-streak chip (localStorage only).
+- Laptop F:\Skoll\observatory matched to the repo for world.html, sw.js, discover.html, NEXT.md and docs (core.js keeps the laptop Home location). Laptop git cannot fetch from GitHub, workflows and screenshots there are older.
+- Next: feed-driven quests needing an ability, abilities that read the tubes, Magnetic Shield chamber, challenge zones, stone skimming on 3D water, friends' quizzes, canvas unit labels, ash arrival times. Real phone, pad and TV test and Android signing need the owner.
