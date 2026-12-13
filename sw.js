@@ -1,5 +1,5 @@
 /* Yggdrasil service worker: the app shell works offline; live data is fetched fresh when online. */
-const V = "ygg-v39";
+const V = "ygg-v40";
 const SHELL = ["./", "index.html", "world.html", "mimir.html", "riddles.html", "planet.html", "deeptime.html", "sea.html", "quake.html", "radar.html",
   "aurora.html", "links.html", "sky.html", "orbit.html", "voyage.html", "ragnarok.html", "outbreak.html", "hazards.html", "drift.html", "drift86.html", "studio.html", "flight.html", "lab.html", "credits.html", "tree.html", "worldstate.js", "orbit.js", "genesis.html", "earth.html", "thalassa.html", "forecast.html", "discover.html", "reality.html", "connections.html", "compare.html", "xray.html", "constellation.html", "skymachine.html", "quality.html", "companions.html", "companions.js", "creatures.html", "creatures.js", "reader.html", "worldplus.js", "worldfriends.js", "creatures3d.js", "menagerie.html", "unicornbus.html", "skim.html", "protect.html", "satview.html", "accretion.html", "slingshot.html", "data/astronomy.js",
   "core.js", "core.css", "sci.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",

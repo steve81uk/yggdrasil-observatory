@@ -47,4 +47,5 @@
 - Done: creator mirror preview, distance and visited line on landmark cards (sw ygg-v37). Midgard sky was already feed-driven.
 - Done later: companion can wear a neck item (collar, bandana, bell), a head item (tiny hat, bow, flowers) and a back item (pack, cape) together (sw ygg-v38).
 - Done: Daily Discovery shows a day-streak chip kept on the device (sw ygg-v39). Lore already shows on quake and aurora via the page friend.
-- Next: feed-driven quests that need an ability, abilities that read the tubes, Magnetic Shield chamber, challenge zones, real phone, pad and TV beta test and Android signing (these two need you). Laptop: use git clone or pull, not hand copying.
+- Done: Daily quest in the journey log. Live Kp, quakes or seas pick the landmark, a followed friend's ability must be used within 40 steps (sw ygg-v40).
+- Next: abilities that read the tubes, Magnetic Shield chamber, challenge zones, real phone, pad and TV beta test and Android signing (these two need you). Laptop: use git clone or pull, not hand copying.

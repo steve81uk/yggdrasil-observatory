@@ -71,7 +71,7 @@ const ABIL={
 function use(id){const a=ABIL[id];if(!a||busy())return;const now=performance.now();
  if(typeof ride!=="undefined"&&ride){toast("Hop off your vehicle first.");return}
  if(CD[id]&&CD[id].until>now){toast(`${E(a.n)} needs ${Math.ceil((CD[id].until-now)/1000)} more seconds.`,1400);return}
- if(a.fn()===false)return;CD[id]={until:now+a.cd*1000,total:a.cd*1000};SK.sfx&&SK.sfx("pop");SK.buzz&&SK.buzz(40)}
+ if(a.fn()===false)return;CD[id]={until:now+a.cd*1000,total:a.cd*1000};SK.sfx&&SK.sfx("pop");SK.buzz&&SK.buzz(40);try{dispatchEvent(new CustomEvent("ygg-ability",{detail:{id}}))}catch(e){}}
 
 const css=document.createElement("style");css.textContent=`#abil{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 156px);z-index:6;display:none;flex-direction:column;gap:8px}
 body:not(.touch) #abil{bottom:18px}body.lefty #abil{right:auto;left:max(14px,env(safe-area-inset-left))}
@@ -155,6 +155,22 @@ function findFriend(){const r=nearestFriend();if(!r){SK.toast("No friends are ab
 {const b=$("bfriend");if(b)b.onclick=findFriend}
 /* one gentle nudge the first time, because friends are easy to miss on a small screen */
 if(!LS("midgard-friendnudge",false)){SV("midgard-friendnudge",true);setTimeout(()=>{const r=nearestFriend();if(r&&!busy())SK.toast(`Friends live in Midgard. <b>${E(r.n.c.name)}</b> is about ${Math.round(r.d)} m ${WP.dirWords(r.n.u)}. The <b>🐾 Friend</b> button always shows the nearest.`,7000)},9000)}
+
+/* ---------- daily quest: the live data picks the place, a friend's ability does the job ---------- */
+const DQK="midgard-dq",dayKey=()=>{const t=new Date();return t.getFullYear()+"-"+(t.getMonth()+1)+"-"+t.getDate()};
+function dqPlan(){const D=SK.data||{},now=Date.now(),kp=((D.space&&D.space.kp)||[]).filter(r=>r[2]!=="p"),k=kp.length?kp[kp.length-1][1]:0,
+ Q=(D.quakes||[]).filter(q=>now-q[4]<2*864e5).sort((a,b)=>b[0]-a[0])[0];
+ let h,why;if(k>=4){h="aurora.html";why=`Earth's magnetic field is stirred up right now (Kp ${k.toFixed(1)}).`}else if(Q&&Q[0]>=5){h="quake.html";why=`A magnitude ${Q[0].toFixed(1)} earthquake happened in the last two days.`}else{h="sea.html";why="The seas never stop moving, and today's wave data is fresh."}
+ const site=SITES.find(s=>s.h===h);const mine=[...FRI].filter(i=>ABIL[i]).sort(),n=[...dayKey()].reduce((a,c)=>a+c.charCodeAt(0),0);
+ return{site,why,id:mine.length?mine[n%mine.length]:null}}
+function dqState(){let o=LS("midgard-dq",{});if(o.d!==dayKey())o={d:dayKey(),done:false};return o}
+function dqHTML(){try{const P=dqPlan(),st=dqState();if(!P.site)return"";
+ if(!P.id)return`<div style="margin-top:8px;padding:8px;border-radius:10px;background:rgba(255,255,255,.07);font-size:12.5px"><b style="color:#7fd6ff">Daily quest</b><br>Meet a zodiac friend and follow them to unlock quests.</div>`;
+ const a=ABIL[P.id],c=C.list.find(x=>x.id===P.id),nm=c?c.name:P.id,d=Math.round(up.distanceTo(P.site.up)*R);
+ return`<div style="margin-top:8px;padding:8px;border-radius:10px;background:rgba(255,255,255,.07);font-size:12.5px"><b style="color:#7fd6ff">Daily quest</b> ${st.done?"✅ done":""}<br>${E(P.why)} Go to <b>${E(P.site.n)}</b> and use <b>${E(a.n)}</b> (${E(nm)}) within 40 steps.${st.done?"":`<br><span class="mut">${d<=40?"You are in range. Follow "+E(nm)+" and use the ability.":d+" steps away, "+E(WP.dirWords(P.site.up))+"."}</span>`}</div>`}catch(e){return""}}
+const _qq=quest;quest=function(){_qq();try{const q=$("quest");if(q&&!q.querySelector(".dq"))q.insertAdjacentHTML("beforeend",`<div class="dq">${dqHTML()}</div>`)}catch(e){}};
+addEventListener("ygg-ability",ev=>{try{const P=dqPlan(),st=dqState();if(st.done||!P.site||ev.detail.id!==P.id)return;if(up.distanceTo(P.site.up)*R>40)return;SV("midgard-dq",{d:dayKey(),done:true});toast(`<b>Daily quest complete.</b> ${E(P.site.n)} and ${E(ABIL[P.id].n)}, done.`,5000);SK.sfx&&SK.sfx("rune");quest()}catch(e){}});
+setInterval(()=>{try{quest()}catch(e){}},30000);try{quest()}catch(e){}
 
 window.WF={abil:ABIL,use,AB,cd:CD,placed:()=>PLACED.map(p=>p.k),place,addProp,build:trayToggle,mount:()=>MOUNT&&MOUNT.id,models:()=>NP.filter(n=>n.m3&&n.m3.visible).length,ping:()=>!!PING};
 })();
