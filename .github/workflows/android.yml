@@ -29,7 +29,7 @@ jobs:
         run: |
           mkdir -p android-app/www
           cp *.html *.js *.css manifest.webmanifest android-app/www/
-          cp -r data icons android-app/www/
+          cp -r data icons vendor android-app/www/
       - name: Install Capacitor
         working-directory: android-app
         run: npm install --no-audit --no-fund
