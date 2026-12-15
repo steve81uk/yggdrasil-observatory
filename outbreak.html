@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Outbreak</title>
 <meta name="claude:search" content="A tongue-in-cheek zombie outbreak simulation across Europe: an agent-based model where patient zero starts at your chosen place, real aircraft and ships carry the infection to new places, zombies get faster on the real night side of the planet and stronger when the solar wind is fast. Visitors restart, change speed and read a running horror narration. Pandemic board game meets live flight radar.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: B-movie trailer narrated by a deadpan civil servant.
@@ -172,7 +171,7 @@ $("cure").onclick=()=>{curing=1;$("cure").classList.add("on");say("A cure has be
 SK.onLoc(()=>{zero=null;hist.length=0;restart()});
 window.OB={start(la,lo){const [x,y]=pr(la,lo);const c=nearestCity(x,y);zero={x,y,name:"near "+c[0],la,lo};hist.length=0;restart()},local:()=>LOCAL,story:()=>STORY,log:()=>log,speed:v=>speed=v};
 {const m=location.hash.match(/at=(-?[\d.]+),(-?[\d.]+)/);if(m){const [x,y]=pr(+m[1],+m[2]);if(onLand(x,y)){window.OB.start(+m[1],+m[2])}else restart()}else restart()}
-function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!W||!A.length){requestAnimationFrame(frame);return}
+function frame(now){if(window.SKPORTAL){requestAnimationFrame(frame);return}const dt=Math.min(.1,(now-last)/1000);last=now;if(!W||!A.length){requestAnimationFrame(frame);return}
   const nz=step(dt*speed*.6),k=PZ.k,u=1/PZ.z;
   ctx.setTransform(DP,0,0,DP,0,0);ctx.fillStyle="#05070d";ctx.fillRect(0,0,W,H);
   ctx.setTransform(DP*k,0,0,DP*k,DP*PZ.tx,DP*PZ.ty);

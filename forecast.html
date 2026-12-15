@@ -3,12 +3,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Forecast Lab</title>
 <meta name="claude:search" content="Compare three weather models side by side for your place, see how much they disagree, record a prediction, and later check which model was closer.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: Cirrus the meteorologist, careful about what is known. PICTURE: three forecast lines, a shaded spread, a score table that fills in over days. */
 main{max-width:980px;margin:0 auto;padding:16px max(2vw,12px) 60px;display:grid;gap:14px}
 h1{font:700 26px Sora;margin:6px 0 0}h2{font:700 18px Sora;margin:0 0 6px}
+canvas[hidden]{display:none}
 canvas{width:100%;height:300px;display:block;border-radius:12px;background:#08111f}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
 .btn{min-height:44px;padding:0 16px}
@@ -16,11 +16,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 8px;b
 </style></head><body>
 <main>
  <div><h1>Forecast Lab</h1><p class="mut" style="margin:4px 0 0">Three weather models, one place. They start from the same real observations but disagree about the future, and that disagreement is information. <span id="where"></span></p></div>
- <section class="card"><h2>Next 3 days: temperature <span id="tags"></span></h2><canvas id="cv" aria-label="Line chart comparing three weather model temperature forecasts"></canvas><div class="key" id="key"></div><p id="spread" style="margin:8px 0 0;font-size:14px"></p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="rec" type="button">Record these predictions for tomorrow</button><button class="btn" id="chk" type="button">Check my old predictions</button></div><p id="msg" class="mut" style="font-size:13px;margin:6px 0 0"></p><div id="prov"></div></section>
+ <section class="card"><h2>Next 3 days: temperature <span id="tags"></span></h2><canvas hidden id="cv" aria-label="Line chart comparing three weather model temperature forecasts"></canvas><div class="key" id="key"></div><p id="spread" style="margin:8px 0 0;font-size:14px"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="rec" disabled type="button">Record these predictions for tomorrow</button><button class="btn" id="retry" hidden>Try again</button><button class="btn" id="chk" type="button">Check my old predictions</button></div><p id="msg" class="mut" style="font-size:13px;margin:6px 0 0"></p><div id="prov"></div></section>
  <section class="card"><h2>Scoreboard <span class="cert thought">◐ What we think</span></h2><div id="score" style="font-size:14px">No predictions checked yet. Record some today and come back tomorrow.</div>
   <p class="mut" style="font-size:12px;margin:8px 0 0">Honest limits: the "observed" value is Open-Meteo's analysis for that hour, a model estimate of what really happened, not a thermometer. A few checks prove little; trust the table after a couple of weeks. A model being close once is not a reason to think it caused anything or will be right again.</p></section>
- <section class="card"><h2>How to read this</h2><p style="margin:0;font-size:14px">When the lines sit close together, the atmosphere is easy to predict and the forecast is dependable. When they fan out, small errors at the start have grown, and the honest answer is a range. The shaded band is the gap between the highest and lowest model, and it is not a probability.</p></section>
+ <section class="card"><h2>How to read this</h2><p style="margin:0;font-size:14px">When the lines sit close together, the models agree. They can still share a bias. When they fan out, small errors at the start have grown, and the honest answer is a range. The shaded band is the gap between the highest and lowest model, and it is not a probability.</p></section>
 </main>
 <script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
 <script>
@@ -29,10 +29,15 @@ const $=id=>document.getElementById(id),MS=[["ecmwf_ifs025","ECMWF IFS","#36D9C5
 const L=SK.loc();$("where").textContent=`Showing ${L.name}. Your place goes to Open-Meteo to fetch this, and nowhere else.`;
 let DATA=null;
 const url=(extra)=>`https://api.open-meteo.com/v1/forecast?latitude=${L.lat.toFixed(2)}&longitude=${L.lon.toFixed(2)}&hourly=temperature_2m&timezone=UTC${extra}`;
-async function get(u){const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
-async function load(){try{const j=await get(url("&models="+MS.map(m=>m[0]).join(",")+"&forecast_days=3"));DATA=j;draw();$("msg").textContent="Loaded "+new Date().toUTCString()+"."}catch(e){$("msg").textContent="Could not reach Open-Meteo just now ("+e.message+"). Your saved predictions are still below."}}
+async function get(u){return SK.live(u)}
+$("retry").onclick=load;
+async function load(){
+ $("retry").hidden=true;
+ $("msg").textContent="Requesting three forecasts from Open-Meteo…";
+ try{const j=await get(url("&models="+MS.map(m=>m[0]).join(",")+"&forecast_days=3"));if(!j.hourly?.time?.length||!MS.some(m=>j.hourly["temperature_2m_"+m[0]]?.some(Number.isFinite)))throw Error("No hourly temperatures");
+ DATA=j;$("cv").hidden=false;$("rec").disabled=false;draw();$("msg").textContent="Loaded "+new Date().toUTCString()+"."}catch(e){$("retry").hidden=false;$("msg").textContent="Could not reach Open-Meteo just now ("+e.message+"). Your saved predictions are still below."}}
 function series(){const h=DATA.hourly,t=h.time;return MS.map(m=>({m,v:h["temperature_2m_"+m[0]]||[]}))}
-function draw(){const cv=$("cv"),dp=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=300;cv.width=w*dp;cv.height=h*dp;const c=cv.getContext("2d");c.setTransform(dp,0,0,dp,0,0);const S=series(),t=DATA.hourly.time,n=t.length;
+function draw(){const cv=$("cv"),dp=SK.pixelRatio()*SK.uiScale(),w=cv.clientWidth,h=300;cv.width=w*dp;cv.height=h*dp;const c=cv.getContext("2d");c.setTransform(dp,0,0,dp,0,0);const S=series(),t=DATA.hourly.time,n=t.length;
  const all=S.flatMap(s=>s.v).filter(x=>x!=null);if(!all.length)return;const lo=Math.floor(Math.min(...all))-1,hi=Math.ceil(Math.max(...all))+1,px=i=>40+i/(n-1)*(w-56),py=v=>h-26-(v-lo)/(hi-lo)*(h-44);
  c.strokeStyle="#1c2433";c.fillStyle="#8b97ab";c.font="11px Inter";for(let v=lo;v<=hi;v+=Math.max(1,Math.round((hi-lo)/5))){c.beginPath();c.moveTo(40,py(v));c.lineTo(w-16,py(v));c.stroke();c.fillText(v+"°",8,py(v)+4)}
  for(let i=0;i<n;i+=24){c.fillText(t[i].slice(5,10),px(i)-14,h-8);c.beginPath();c.moveTo(px(i),10);c.lineTo(px(i),h-26);c.stroke()}

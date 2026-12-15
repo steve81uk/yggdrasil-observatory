@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Neon Drift: Midnight · Yggdrasil</title>
 <meta name="claude:search" content="A night-time neon city driving game: rain-wet streets that mirror the signs, sodium streetlights, traffic with glowing tail lights. Your top speed follows the real solar wind, the underglow follows the real Kp index, the sky turns magenta when the real interplanetary field points south, and the shop signs carry the names of real satellites overhead.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: 2 a.m., rain on the windscreen, the city humming. Cool, a little dangerous, never grim.
@@ -12,7 +11,7 @@
    COLOUR and TYPE: indigo night, magenta and cyan neon, sodium amber. Sora and JetBrains Mono.
    LAYOUT: full screen; speedo bottom right, score top centre, live data top left (tucks away), start card centre. */
 body{overflow:hidden;--acc:#ff3df2}
-#c{position:fixed;left:0;right:0;top:53px;width:100%;height:calc(100vh - 53px);height:calc(100dvh - 53px);display:block;touch-action:none;background:#05040c}
+#c{position:fixed;left:0;right:0;top:var(--bar-h);width:100%;height:calc(100vh - var(--bar-h));height:calc(100dvh - var(--bar-h));display:block;touch-action:none;background:#05040c}
 .hud{position:fixed;z-index:5}
 #sc{left:50%;top:64px;transform:translateX(-50%);text-align:center;pointer-events:none}
 #sc .big{color:#fff;text-shadow:0 0 16px #ff3df2,0 0 40px #ff3df288}
@@ -24,8 +23,8 @@ body{overflow:hidden;--acc:#ff3df2}
 #msg{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:min(440px,calc(100vw - 24px))}
 #msg h2{font-size:clamp(28px,6vw,40px);color:#ff3df2;text-shadow:0 0 22px #ff3df2aa}
 #ev{left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:#cfd8ff;white-space:nowrap;pointer-events:none;text-shadow:0 1px 4px #000}
-#lines{position:fixed;inset:53px 0 0 0;z-index:4;pointer-events:none;width:100%;height:calc(100% - 53px)}
-#touch{position:fixed;inset:53px 0 0 0;z-index:3;display:none}
+#lines{position:fixed;inset:var(--bar-h) 0 0 0;z-index:4;pointer-events:none;width:100%;height:calc(100% - var(--bar-h))}
+#touch{position:fixed;inset:var(--bar-h) 0 0 0;z-index:3;display:none}
 body.touch #touch{display:block}
 #tbn{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:6;display:none;gap:10px}
 #tbn button{width:64px;height:64px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,8,22,.5);color:#fff;font:700 13px Sora;touch-action:none}
@@ -56,12 +55,14 @@ const south=BZ<0?Math.min(1,-BZ/8):0;
 $("live").innerHTML=`<b style="font-family:Sora">Tonight's space weather</b><br>Solar wind <b>${Math.round(VW)} km/s</b> → top speed <b>${TOP} km/h</b><br>Kp <b>${KP.toFixed(1)}</b> → underglow ${KP>=5?"storm violet":KP>=3?"teal":"cyan"}<br>Bz <b>${BZ.toFixed(1)} nT</b> ${BZ<0?"south: the sky glows magenta":"north: clear indigo"}`;
 let best=0;try{best=+localStorage.getItem("ygg-midnight-best")||0}catch(e){}$("best").textContent=best?"Best "+Math.round(best).toLocaleString()+" km":"";
 /* ---------- renderer: filmic tone, bloom, fog ---------- */
-const cv=$("c"),coarse=matchMedia("(pointer:coarse)").matches;let PR=Math.min(devicePixelRatio,coarse?1.25:1.6);
+const cv=$("c"),coarse=matchMedia("(pointer:coarse)").matches;const ratio=()=>SK.pixelRatio(coarse?1.25:1.6);let PR=ratio();
 const ren=new THREE.WebGLRenderer({canvas:cv,antialias:!coarse,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;ren.outputEncoding=THREE.sRGBEncoding;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,.1,700);
 const FOG=new THREE.Color().setHSL(.74-south*.08,.55,.05+south*.03);scene.background=FOG;scene.fog=new THREE.FogExp2(FOG,.0105);
-let comp=null,bloom=null;try{comp=new THREE.EffectComposer(ren);comp.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.95,.55,.62);comp.addPass(bloom)}catch(e){comp=null}
-function size(){const W=cv.clientWidth,H=cv.clientHeight;ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();if(comp){comp.setSize(W,H);bloom.setSize(W/2,H/2)}const L=$("lines");L.width=W;L.height=H}addEventListener("resize",size);
+let comp=null,bloom=null;try{if(SK.bloomOK()){comp=new THREE.EffectComposer(ren);comp.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.95,.55,.62);comp.addPass(bloom)}}catch(e){comp=null}
+function size(){const W=cv.clientWidth,H=cv.clientHeight;ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();if(comp){comp.setSize(W,H);bloom.setSize(W/2,H/2)}const L=$("lines");L.width=W;L.height=H}addEventListener("resize",()=>{
+  PR=ratio();ren.setPixelRatio(PR);if(comp)comp.setPixelRatio(PR);size()
+});
 scene.add(new THREE.HemisphereLight(0x5a4aa8,0x0a0612,.55));
 /* sky glow behind the skyline */
 {const g=new THREE.Mesh(new THREE.PlaneGeometry(900,220),new THREE.ShaderMaterial({fog:false,depthWrite:false,transparent:true,uniforms:{c:{value:new THREE.Color().setHSL(.85-south*.05,.9,.35+south*.1)}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"uniform vec3 c;varying vec2 v;void main(){gl_FragColor=vec4(c,pow(1.-v.y,2.2)*.75);}"}));g.position.set(0,60,-420);scene.add(g)}
@@ -170,9 +171,9 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAll+=dt;
   SK.bed("engine").set(run?Math.min(1,speed/TOP):.15);SK.bed("rain").set(.6);
   // HUD
   $("speedo").firstChild.nodeValue=Math.round(speed);$("ni").style.width=Math.round(nitro*100)+"%";$("score").textContent=Math.round(dist).toLocaleString()+" km";
-  fpsN++;fpsT+=dt;if(fpsT>2.5){const f=fpsN/fpsT;if(f<32&&PR>.75){PR=Math.max(.75,PR-.2);ren.setPixelRatio(PR);size()}if(f<24&&comp){comp=null}fpsN=0;fpsT=0}
+  fpsN++;fpsT+=dt;if(fpsT>2.5){const f=fpsN/fpsT;if(!SK.ultra&&f<32&&PR>.75){PR=Math.max(.75,PR-.2);ren.setPixelRatio(PR);if(comp)comp.setPixelRatio(PR);size()}if(f<24&&comp){comp=null}fpsN=0;fpsT=0}
   if(comp)comp.render();else ren.render(scene,cam)}
-function frame(now){try{step(now)}catch(e){if(!frame.e){frame.e=1;console.error(e);SK.toast("Drive hiccup: "+esc(e.message),5000)}}requestAnimationFrame(frame)}
+function frame(now){if(window.SKPORTAL){requestAnimationFrame(frame);return}try{step(now)}catch(e){if(!frame.e){frame.e=1;console.error(e);SK.toast("Drive hiccup: "+esc(e.message),5000)}}requestAnimationFrame(frame)}
 cam.position.set(0,2.6,7.5);requestAnimationFrame(frame);
 window.DRIVE={start,state:()=>({run,dist,speed,x})};
 </script></body></html>

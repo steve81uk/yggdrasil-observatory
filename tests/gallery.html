@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yggdrasil · 4K gallery</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#020711;color:#edf9ff;font:500 clamp(14px,1.1vw,30px) system-ui}
+img{display:block;width:100vw;height:100dvh;object-fit:contain;touch-action:pinch-zoom;user-select:none}
+nav{position:fixed;bottom:max(env(safe-area-inset-bottom),2%);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.4em;border:1px solid #b9f4ff45;border-radius:1.25em;background:#041224ed;padding:.5em;max-width:98vw;box-shadow:0 .5em 2em #0008;transition:opacity .25s}
+nav.idle:not(:hover,:focus-visible){opacity:0;pointer-events:none}
+button,select{font:inherit;color:inherit;background:#15273e;border:none;padding:.75em .95em;border-radius:.85em;cursor:pointer;min-height:44px}
+button:hover,select:hover{color:#73f6df}
+button:focus-visible,select:focus-visible{outline:2px solid #73f6df}
+select{max-width:38vw;width:17em;color:#73f6df}
+#count{white-space:nowrap;font-variant-numeric:tabular-nums;margin:0 .4em}
+@media(max-width:600px){#count{display:none}button,select{padding:.5em}}
+</style>
+<img id="photo" alt="" draggable="false">
+<nav aria-label="4K gallery">
+  <button id="prev" aria-label="Previous image">←</button>
+  <select id="views" aria-label="Choose a destination"></select>
+  <span id="count" aria-live="polite"></span>
+  <button id="next" aria-label="Next image">→</button>
+  <button id="screen">Fullscreen</button>
+</nav>
+<script>
+const pages=/*PAGES*/[];
+const nav=document.querySelector("nav"),photo=document.querySelector("#photo");
+const menu=document.querySelector("#views"),screenButton=document.querySelector("#screen");
+let current=0,timer,start;
+pages.forEach(([file,name],i)=>menu.add(new Option(name,i)));
+function show(){
+  nav.classList.remove("idle");
+  clearTimeout(timer);
+  timer=setTimeout(()=>{if(!nav.querySelector(":focus-visible"))nav.classList.add("idle")},3200);
+}
+function visit(i){
+  current=(i+pages.length)%pages.length;
+  const [file,title]=pages[current];
+  menu.value=current;
+  photo.src=file;photo.alt=title;
+  document.title=title+" · Yggdrasil 4K";
+  document.querySelector("#count").textContent=(current+1)+" / "+pages.length;
+  show();
+}
+menu.onchange=()=>visit(+menu.value);
+document.querySelector("#prev").onclick=()=>visit(current-1);
+document.querySelector("#next").onclick=()=>visit(current+1);
+if(!document.fullscreenEnabled)screenButton.hidden=true;
+screenButton.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.onfullscreenchange=()=>{screenButton.textContent=document.fullscreenElement?"Exit":"Fullscreen";show()};
+document.onkeydown=event=>{
+  if(event.target===menu)return;
+  if(event.key==="ArrowRight")visit(current+1);
+  if(event.key==="ArrowLeft")visit(current-1);
+  if(event.key==="Home")visit(0);
+  if(event.key==="End")visit(pages.length-1);
+  if(event.key==="f"&&!event.ctrlKey&&!event.metaKey&&!screenButton.hidden)screenButton.click();
+};
+document.onpointermove=event=>{if(event.pointerType==="mouse")show()};
+document.onfocusin=show;
+photo.onpointerdown=event=>{start=event.clientX};
+photo.onpointerup=event=>{
+  if(Math.abs(event.clientX-start)>48)visit(current+(event.clientX<start?1:-1));
+  else if(nav.classList.contains("idle"))show();
+  else nav.classList.add("idle");
+};
+visit(0);
+</script>
+</html>

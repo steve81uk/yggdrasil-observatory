@@ -8,7 +8,7 @@ import glob, http.server, os, sys, threading, functools
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PORT = 8765
+PORT = int(os.getenv("YGG_TEST_PORT","8765"))
 # network noise from third-party services is not a page bug
 IGNORE = ("Failed to load resource", "net::ERR", "429", "favicon", "Service worker", "WebGL", "GPU stall")
 
@@ -28,7 +28,7 @@ def main():
     srv = serve()
     bad = {}
     with sync_playwright() as pw:
-        b = pw.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+        b = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
         for name in pages:
             for vp in ({"width": 1280, "height": 800}, {"width": 412, "height": 915}):
                 ctx = b.new_context(viewport=vp, service_workers="block")

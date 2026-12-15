@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Bifröst Flight · Yggdrasil</title>
 <meta name="claude:search" content="An arcade space flight game across the real solar system: planets sit where they really are today, you can scrub time to move them, throttle up or crawl, do barrel rolls, dodge an asteroid field named after the real asteroids passing Earth this week, or defend Earth from a 3D invader fleet made of real satellites.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: 1983 vector arcade cabinet that learned real orbital mechanics.
@@ -12,7 +11,7 @@
    COLOUR and TYPE: deep space, cyan ship, amber HUD, magenta danger. Sora, JetBrains Mono for instruments.
    LAYOUT: full-screen 3D, instruments bottom centre, mode card centre, touch stick left and buttons right on phones. */
 body{overflow:hidden;--acc:#5ff0ff}
-#c{position:fixed;left:0;right:0;top:53px;width:100%;height:calc(100vh - 53px);height:calc(100dvh - 53px);display:block;touch-action:none;background:#000;-webkit-user-select:none;user-select:none}
+#c{position:fixed;left:0;right:0;top:var(--bar-h);width:100%;height:calc(100vh - var(--bar-h));height:calc(100dvh - var(--bar-h));display:block;touch-action:none;background:#000;-webkit-user-select:none;user-select:none}
 .hud{position:fixed;z-index:5}
 #inst{left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:18px;font:500 13px "JetBrains Mono";color:#ffd27a;text-shadow:0 0 8px #ffb54788;white-space:nowrap;pointer-events:none}
 #inst b{color:#fff;font-weight:500}
@@ -37,7 +36,7 @@ body{overflow:hidden;--acc:#5ff0ff}
 #thr{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(60px,calc(env(safe-area-inset-bottom) + 48px));z-index:6;display:none;height:160px;width:44px;border-radius:22px;border:1px solid rgba(255,255,255,.2);background:rgba(10,14,22,.4);touch-action:none}
 #thr i{position:absolute;left:4px;right:4px;bottom:4px;border-radius:18px;background:linear-gradient(0deg,#ffb547,#ff3df2)}
 body.touch #tb,body.touch #thr{display:grid}body.touch #thr{display:block}body.touch .keys{display:none}
-#flash{position:fixed;inset:53px 0 0 0;z-index:7;pointer-events:none;background:radial-gradient(transparent 40%,rgba(255,61,242,.55));opacity:0;transition:opacity .25s}
+#flash{position:fixed;inset:var(--bar-h) 0 0 0;z-index:7;pointer-events:none;background:radial-gradient(transparent 40%,rgba(255,61,242,.55));opacity:0;transition:opacity .25s}
 #warp{right:16px;bottom:max(14px,env(safe-area-inset-bottom));width:min(260px,40vw);font-size:12px;display:none}
 #warp input{width:100%;accent-color:#a98bff}
 body.cruise #warp{display:block}
@@ -70,11 +69,13 @@ body.cruise #warp{display:block}
 SK.nav("flight.html","#5ff0ff");
 const $=id=>document.getElementById(id),esc=SK.esc,V3=THREE.Vector3,Q=THREE.Quaternion,AE=window.Astronomy,D=SK.data;
 /* ---------- renderer and bloom ---------- */
-const cv=$("c"),coarse=matchMedia("(pointer:coarse)").matches;let PR=Math.min(devicePixelRatio,coarse?1.3:1.75);
+const cv=$("c"),coarse=matchMedia("(pointer:coarse)").matches;const ratio=()=>SK.pixelRatio(coarse?1.3:1.75);let PR=ratio();
 const ren=new THREE.WebGLRenderer({canvas:cv,antialias:!coarse,powerPreference:"high-performance"});ren.setPixelRatio(PR);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,1,.05,60000);scene.add(cam);
-let comp=null,bloom=null;try{comp=new THREE.EffectComposer(ren);comp.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),1.1,.5,.35);comp.addPass(bloom)}catch(e){comp=null}
-function size(){const w=cv.clientWidth,h=cv.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloom.setSize(w/2,h/2)}}addEventListener("resize",size);size();
+let comp=null,bloom=null;try{if(SK.bloomOK()){comp=new THREE.EffectComposer(ren);comp.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),1.1,.5,.35);comp.addPass(bloom)}}catch(e){comp=null}
+function size(){const w=cv.clientWidth,h=cv.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloom.setSize(w/2,h/2)}}addEventListener("resize",()=>{
+  PR=ratio();ren.setPixelRatio(PR);if(comp)comp.setPixelRatio(PR);size()
+});size();
 scene.add(new THREE.AmbientLight(0x404a66,.55));const sunLight=new THREE.PointLight(0xfff2dd,2.2,0,0);scene.add(sunLight);
 /* ---------- real stars on a far sphere ---------- */
 {const S=(window.SKOLL_SKY||{stars:[]}).stars,pos=[],col=[];for(const s of S){const ra=s[0]*Math.PI/180,de=s[1]*Math.PI/180,r=40000;pos.push(r*Math.cos(de)*Math.cos(ra),r*Math.sin(de),-r*Math.cos(de)*Math.sin(ra));const b=Math.max(.25,1-(s[2]+1)/7.5),bv=s[3]||0;col.push(b*(bv<0?.8:1),b*(bv>1.2?.8:.95),b*(bv>.8?.7:1))}
@@ -234,11 +235,11 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAll+=dt;
   $("ithr").textContent=Math.round(thr*100)+"%";$("thri").style.height=Math.round(4+thr*92)+"%";$("ispd").textContent=MODE==="cruise"?Math.round((ship.userData.spd||0)*10).toLocaleString()+" km/s*":Math.round(ship.userData.spd||0);
   $("score").firstChild.nodeValue=Math.round(score).toLocaleString();$("shi").style.width=Math.max(0,shield)+"%";
   // adaptive resolution
-  fpsN++;fpsT+=dt;if(fpsT>2.5){const f=fpsN/fpsT;if(f<32&&PR>.8){PR=Math.max(.8,PR-.2);ren.setPixelRatio(PR);size()}if(f<24&&comp){comp=null;SK.toast("Glow off to keep it smooth.",2000)}fpsN=0;fpsT=0}
+  fpsN++;fpsT+=dt;if(fpsT>2.5){const f=fpsN/fpsT;if(!SK.ultra&&f<32&&PR>.8){PR=Math.max(.8,PR-.2);ren.setPixelRatio(PR);if(comp)comp.setPixelRatio(PR);size()}if(f<24&&comp){comp=null;SK.toast("Glow off to keep it smooth.",2000)}fpsN=0;fpsT=0}
   if(comp)comp.render();else ren.render(scene,cam)}
 const LBL=[];{const box=$("labels");for(const n of["Sun",...PLANETS.map(p=>p[0])]){const e=document.createElement("div");e.className="pl";e.textContent=n;box.appendChild(e);LBL.push(e)}}
 function labels(){const r=cv.getBoundingClientRect();[sun,...PL].forEach((m,i)=>{const p=m.position.clone().project(cam),e=LBL[i],vis=p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1&&MODE!=="tunnel";e.style.display=vis?"block":"none";if(vis){e.style.left=r.left+(p.x+1)/2*r.width+"px";e.style.top=r.top+(1-p.y)/2*r.height+"px"}})}
-function frame(now){try{step(now)}catch(e){if(!frame.e){frame.e=1;console.error(e);SK.toast("Flight hiccup: "+esc(e.message),5000)}}requestAnimationFrame(frame)}
+function frame(now){if(window.SKPORTAL){requestAnimationFrame(frame);return}try{step(now)}catch(e){if(!frame.e){frame.e=1;console.error(e);SK.toast("Flight hiccup: "+esc(e.message),5000)}}requestAnimationFrame(frame)}
 startAt(earth.position.clone().add(new V3(0,6,30)),sun.position);requestAnimationFrame(frame);
 window.FLY={start,state:()=>({MODE,running,score,shield,pos:ship.position.toArray().map(v=>+v.toFixed(1))})};
 </script></body></html>

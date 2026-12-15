@@ -6,10 +6,10 @@ const R=Math.PI/180;
 const GROUPS=[["Earth","Midgard",[["planet.html","Planet","the living globe, today"],["deeptime.html","Deep time","750 million years of moving continents"],["sea.html","Sea","waves and ships"],["quake.html","Pulse","earthquakes, volcanoes, analysis"],["radar.html","Sky radar","planes overhead"],["earth.html","Earth Alive","wind, cloud, waves, quakes, each with its source"],["thalassa.html","Thalassa","follow a drop of seawater"],["forecast.html","Forecast Lab","three weather models, scored"],["discover.html","Daily Discovery","one real event a day, and big questions"],["reality.html","Reality Lab","change Jupiter, watch the asteroid belt"],["connections.html","Connections","how sea, sun, air and rock link up"],["compare.html","Compare Worlds","two planets side by side"],["xray.html","Earth X-Ray","a slice through the planet"],["constellation.html","Constellation","every page as a star on one map"],["skymachine.html","Sky Machine","where every planet is, any time"],["quality.html","Data Quality","how fresh every feed is"],["protect.html","Guardian Hall","what changes Earth and how to help"]]],
 ["Space","Asgard",[["aurora.html","Aurora","northern lights and the AI forecast"],["links.html","Links","Sun to Earth chain, impact watch"],["sky.html","Sky","stars, planets and myths over you"],["orbit.html","Orbit","1,000+ live satellites"],["satview.html","View from a satellite","ride a real satellite and look at Earth"],["voyage.html","Voyage","6,000+ exoplanets, two suns, lightspeed"]]],
 ["What if","Ragnarök",[["ragnarok.html","Ragnarök lab","impacts, superstorms, supervolcanoes"],["outbreak.html","Outbreak","zombies, anywhere you click"],["hazards.html","Worldwide effects","tsunami, smoke, plastic, dust"]]],
-["Play","Valhalla",[["flight.html","Bifröst Flight","fly the real solar system, invaders, tube"],["drift.html","Neon Drift","midnight city, speed = solar wind"],["lab.html","Mímir's Lab","glass charts and real analysis"],["studio.html","Mission Rehearsal","block out a launch or fly-by shot by shot"],["reader.html","Cosmos Library","myth, science and today, to read or hear"],["unicornbus.html","Unicorn Bus","drive the route, pick up the year animals"],["creatures.html","Creature Grove","12 year animals, a lion and a unicorn"],["menagerie.html","Menagerie","the 14 friends in 3D, face and full body"],["tree.html","The World Tree","quakes, tides, the station and the sun's wind, as one tree"],["skim.html","Skimming Pond","skip stones across the water"],["accretion.html","Accretion","swipe to grow dust into a star"],["slingshot.html","Orbit Slingshot","use gravity to reach the target"],["companions.html","Companions","six friends made for this world"]]]];
+["Play","Valhalla",[["flight.html","Bifröst Flight","fly the real solar system, invaders, tube"],["drift86.html","Drift 1986","the original synthwave drive"],["terminal.html","ASCII terminal","the classic globe and data tiles"],["drift.html","Neon Drift","midnight city, speed = solar wind"],["lab.html","Mímir's Lab","glass charts and real analysis"],["studio.html","Mission Rehearsal","block out a launch or fly-by shot by shot"],["reader.html","Cosmos Library","myth, science and today, to read or hear"],["unicornbus.html","Unicorn Bus","drive the route, pick up the year animals"],["creatures.html","Creature Grove","12 year animals, a lion and a unicorn"],["menagerie.html","Menagerie","the 14 friends in 3D, face and full body"],["tree.html","The World Tree","quakes, tides, the station and the sun's wind, as one tree"],["skim.html","Skimming Pond","skip stones across the water"],["accretion.html","Accretion","swipe to grow dust into a star"],["slingshot.html","Orbit Slingshot","use gravity to reach the target"],["companions.html","Companions","six friends made for this world"],["genesis.html","Genesis","a pixel history of the universe"],["credits.html","Sources & credits","open data and licences"]]]];
 const MODS=[["index.html","Hub"],["world.html","World"],["mimir.html","Ask Mímir"],["riddles.html","Riddles"]].concat(...GROUPS.map(g=>g[2]));
 const PLACES=[["Greenwich",51.4769,-0.0005],["Edinburgh",55.953,-3.189],["Shetland",60.39,-1.2],["Helsinki",60.17,24.94],["Reykjavík",64.146,-21.942],["Tromsø",69.649,18.956],["Tokyo",35.68,139.69],["New York",40.71,-74.0]];
-const SK=window.SK={groups:GROUPS,R,PLACES,data:window.SKOLL_DATA||{},land:window.SKOLL_LAND||[]};
+const SK=window.SK={modules:MODS,groups:GROUPS,R,PLACES,data:window.SKOLL_DATA||{},land:window.SKOLL_LAND||[]};
 let loc={name:"Greenwich",lat:51.4769,lon:-0.0005};
 try{const s=JSON.parse(localStorage.getItem("skoll-loc"));if(s&&isFinite(s.lat))loc=s}catch(e){}
 /* deep links: page.html#lat=..&lon=..&name=.. focuses this tab on a place without changing the saved location */
@@ -34,7 +34,66 @@ SK.ll=(la,lo,r=1)=>{const p=(lo+180)*R,t=la*R;return[-Math.cos(p)*Math.cos(t)*r,
 SK.proj=(W,H,box=[-180,-70,180,80])=>{const [x0,y0,x1,y1]=box;const k=Math.min(W/(x1-x0),H/(y1-y0));const ox=(W-(x1-x0)*k)/2,oy=(H-(y1-y0)*k)/2;const f=(la,lo)=>[ox+(lo-x0)*k,oy+(y1-la)*k];f.k=k;f.inv=(x,y)=>[y1-(y-oy)/k,x0+(x-ox)/k];return f};
 SK.landPath=pr=>SK.land.map(r=>{let d="",lx=null;for(const [lo,la] of r){const [x,y]=pr(la,lo);d+=(lx===null||Math.abs(x-lx)>pr.k*90?"M":"L")+x.toFixed(1)+" "+y.toFixed(1);lx=x}return d+"Z"}).join("");
 SK.drawLand=(ctx,pr,fill,stroke)=>{ctx.beginPath();for(const r of SK.land){let lx=null;for(const [lo,la] of r){const [x,y]=pr(la,lo);if(lx===null||Math.abs(x-lx)>pr.k*90)ctx.moveTo(x,y);else ctx.lineTo(x,y);lx=x}ctx.closePath()}if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}};
-SK.fit=(cv,cb)=>{const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),dp=Math.min(devicePixelRatio||1,2);cv.width=Math.max(1,r.width*dp);cv.height=Math.max(1,r.height*dp);cb&&cb(r.width,r.height,dp)});ro.observe(cv);return ro};
+/* Keep pointer coordinates in CSS pixels. Only the backing store grows.
+   At 16:9 the detail preset targets 3840 × 2160. Bound work on unusual
+   aspect ratios and small devices, and honour higher native resolution. */
+SK.ultra = false;
+try { SK.ultra = localStorage.getItem("ygg-detail")==="4k"; } catch {}
+SK.uiScale=()=>Number(getComputedStyle(document.documentElement).getPropertyValue("--ui"))||1;
+// Skip the extra full-size render targets on low-core devices at UHD.
+SK.bloomOK=()=>innerWidth*innerHeight*SK.pixelRatio()**2<6000000 || navigator.hardwareConcurrency>=8;
+SK.pixelRatio = (limit=2) => {
+  const native = Math.min(devicePixelRatio || 1, limit);
+  if (!SK.ultra) return native;
+  return Math.max(native, Math.min(3, 3840 / Math.max(innerWidth,innerHeight),
+    Math.sqrt(3840*2160/Math.max(1,innerWidth*innerHeight))));
+};
+SK.fit = (cv,cb) => {
+  const fit=()=>{
+    const w=cv.clientWidth, h=cv.clientHeight, dp=SK.pixelRatio()*(cv.closest(".wrap, main:not(.observatory)")?SK.uiScale():1);
+    if(!w||!h)return;
+    cv.width=Math.round(w*dp); cv.height=Math.round(h*dp);
+    cb?.(w,h,dp);
+  };
+  const ro=new ResizeObserver(fit);
+  ro.observe(cv);
+  addEventListener("detailchange",fit);
+  return ro;
+};
+// Fixed-coordinate diagrams and games retain their original simulation units.
+SK.diagram = (cv,redraw) => {
+  const w=cv.width,h=cv.height;
+  cv.logicalWidth=w; cv.logicalHeight=h;
+  function fit(){
+    const scale=Math.min(4,Math.max(1,cv.getBoundingClientRect().width*SK.pixelRatio()/w));
+    const width=Math.round(w*scale),height=Math.round(h*scale);
+    if(!cv.clientWidth || (width===cv.width && height===cv.height))return;
+    cv.width=width; cv.height=height;
+    cv.getContext("2d").setTransform(width/w,0,0,height/h,0,0);
+    redraw?.();
+  }
+  new ResizeObserver(fit).observe(cv);
+  addEventListener("detailchange",fit);
+};
+// Show the bundled 2K maps immediately. Stream the higher resolution pair
+// only when needed. The local data URIs still work on file:// and offline.
+SK.earthTexture = (loader,key,renderer) => {
+  const map=loader.load(SKOLL_TEX[key],upgrade);
+  let started=false;
+  function upgrade(){
+    if(started || !map.image || location.protocol==="file:" ||
+      renderer.capabilities.maxTextureSize<8192 ||
+      (!SK.ultra && (innerWidth*devicePixelRatio<2560 || navigator.connection?.saveData)))return;
+    started=true;
+    const img=new Image();
+    img.onload=()=>{map.image=img;map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());map.needsUpdate=true;dispatchEvent(new Event("earthtexture"))};
+    img.src="data/earth-"+key+".jpg";
+  }
+  addEventListener("resize",upgrade);
+  addEventListener("detailchange",upgrade);
+  return map;
+};
+
 SK.reducedMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* live fetch with snapshot fallback */
 SK.live=async(url,ms=12000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
@@ -68,9 +127,15 @@ SK.panzoom=(el,BW,BH,onChange,opt={})=>{const st={z:1,k:1,tx:0,ty:0,W:0,H:0,move
   return st};
 
 /* nav */
-function paintLoc(){const b=document.getElementById("sklocb");if(b)b.textContent="Location: "+loc.name}
+function paintLoc(){const b=document.getElementById("sklocb");if(b)b.textContent=loc.name}
 SK.nav=(cur,accent)=>{
-  if(window.self!==window.top){document.documentElement.classList.add("skembed");if(accent)document.documentElement.style.setProperty("--acc",accent);return}
+  root.dataset.module=cur.replace(".html","");
+  if(inFrame()){
+    root.classList.add("skembed");
+    if(accent)root.style.setProperty("--acc",accent);
+    setTimeout(()=>SK.panels(),0);
+    return;
+  }
   if(accent)document.documentElement.style.setProperty("--acc",accent);
   const bar=document.createElement("nav");bar.className="skbar";bar.setAttribute("aria-label","Sköll Earth OS modules");
   bar.innerHTML=`<a class="brand" href="index.html" title="Yggdrasil: the tree that joins every world">Yggdrasil <b>ᛉ</b></a><a class="m" href="index.html"${cur==="index.html"?' aria-current="page"':""}>Hub</a><a class="m" href="world.html"${cur==="world.html"?' aria-current="page"':""}>World</a><a class="m" href="mimir.html"${cur==="mimir.html"?' aria-current="page"':""}>Ask Mímir</a><a class="m" href="riddles.html"${cur==="riddles.html"?' aria-current="page"':""}>Riddles</a>`+GROUPS.map((g,i)=>{const here=g[2].find(m=>m[0]===cur);return`<button type="button" class="m grp" data-g="${i}" aria-expanded="false"${here?' aria-current="page"':""}>${g[0]}${here?`: ${here[1]}`:""} <span aria-hidden="true">▾</span></button>`}).join("")+`<span class="loc"><button id="sksilly" type="button" aria-pressed="${silly}" title="Turn the jokes, UFOs and ducks on or off">${silly?"Silly on":"Actual only"}</button> <button id="sklocb" type="button"></button></span>`;
@@ -80,11 +145,13 @@ SK.nav=(cur,accent)=>{
   /* realm menus: open on hover (desktop) or tap, items arrive in a stagger with a live number each, a spotlight follows the pointer, arrow keys move */
   const RUNE=["ᚠ","ᚢ","ᚦ","ᚨ","ᚱ","ᚲ","ᚷ","ᚹ","ᚺ","ᚾ","ᛁ","ᛃ"];
   const live=h=>{const D=SK.data,sp=D.space||{},kp=(sp.kp||[]).filter(r=>r[2]!=="p").at(-1),w=(sp.wind||[]).at(-1),n=x=>(+x).toLocaleString(),sats=[].concat(...Object.values(D.sats||{}).map(a=>a||[])).length,wk=(D.quakes||[]).filter(q=>q[4]>Date.now()-7*864e5).length;
-    return({"planet.html":D.gflights?n(D.gflights.n)+" aircraft":"live","deeptime.html":"750 Myr","sea.html":(D.ships||[]).length?n((D.ships||[]).length)+" ships":"waves","quake.html":n(wk)+" quakes","radar.html":n((D.flights||[]).length)+" overhead","aurora.html":kp?"Kp "+(+kp[1]).toFixed(1):"Kp","links.html":w?Math.round(w[1])+" km/s":"chain","sky.html":"5,044 stars","orbit.html":n(sats)+" sats","voyage.html":"6,000+ worlds","ragnarok.html":(D.sentry||[]).length+" threats","outbreak.html":"day 0","hazards.html":"4 sims","flight.html":(D.neo||[]).length+" rocks","drift.html":w?Math.round(140+Math.min(160,(w[1]-250)*.35))+" km/h":"go","lab.html":"7 charts","studio.html":"launch"})[h]||""};
+    return({"planet.html":D.gflights?n(D.gflights.n)+" aircraft":"live","deeptime.html":"750 Myr","sea.html":(D.ships||[]).length?n((D.ships||[]).length)+" ships":"waves","quake.html":n(wk)+" quakes","radar.html":n((D.flights?.ac||[]).length)+" tracked","aurora.html":kp?"Kp "+(+kp[1]).toFixed(1):"Kp","links.html":w?Math.round(w[1])+" km/s":"chain","sky.html":"5,044 stars","orbit.html":n(sats)+" sats","voyage.html":"6,000+ worlds","ragnarok.html":(D.sentry||[]).length+" threats","outbreak.html":"day 0","hazards.html":"4 sims","flight.html":(D.neo||[]).length+" rocks","drift.html":w?Math.round(140+Math.min(160,(w[1]-250)*.35))+" km/h":"go","lab.html":"7 charts","studio.html":"launch"})[h]||""};
   let hoverT=null;const hoverable=matchMedia("(hover:hover)").matches;
   function openMenu(b){const i=+b.dataset.g;openG=i;bar.querySelectorAll(".grp").forEach(x=>x.setAttribute("aria-expanded",x===b));const g=GROUPS[i],r=b.getBoundingClientRect();
     menu.innerHTML=`<div class="realm"><span>${g[1]}</span><i>${g[0]}</i></div>`+g[2].map(([h,n,d],k)=>`<a href="${h}" style="--k:${k}"${h===cur?' aria-current="page"':""}><em>${RUNE[(i*4+k)%RUNE.length]}</em><b>${n}</b><span>${d}</span><small>${SK.esc(live(h))}</small></a>`).join("");
-    menu.style.left=Math.max(8,Math.min(innerWidth-330,r.left-10))+"px";menu.style.top=(r.bottom+8)+"px";menu.style.setProperty("--ox",Math.max(20,r.left+r.width/2-parseFloat(menu.style.left))+"px");
+    const z=parseFloat(getComputedStyle(menu).zoom)||1;
+    menu.style.left=Math.max(8,Math.min(innerWidth/z-330,r.left/z-10))+"px";menu.style.top=(r.bottom/z+8)+"px";
+    menu.style.setProperty("--ox",Math.max(20,(r.left+r.width/2)/z-parseFloat(menu.style.left))+"px");
     menu.classList.remove("on");void menu.offsetWidth;menu.classList.add("on");SK.sfx&&SK.sfx("open")}
   bar.querySelectorAll(".grp").forEach(b=>{b.onclick=e=>{e.stopPropagation();if(openG===+b.dataset.g&&!b._hov){closeM();return}b._hov=false;openMenu(b)};
     if(hoverable){b.addEventListener("pointerenter",()=>{clearTimeout(hoverT);hoverT=setTimeout(()=>{if(openG!==+b.dataset.g){b._hov=true;openMenu(b)}},openG===null?160:40)});b.addEventListener("pointerleave",()=>clearTimeout(hoverT))}
@@ -101,30 +168,47 @@ SK.nav=(cur,accent)=>{
   dl.querySelector("#skx").onclick=()=>dl.classList.remove("on");
   dl.addEventListener("click",e=>{if(e.target===dl)dl.classList.remove("on");const b=e.target.closest("[data-n]");if(b){const p=PLACES.find(x=>x[0]===b.dataset.n);SK.setLoc({name:p[0],lat:p[1],lon:p[2]});dl.classList.remove("on")}});
   dl.querySelector("form").onsubmit=e=>{e.preventDefault();const la=parseFloat(dl.querySelector("#sklat").value),lo=parseFloat(dl.querySelector("#sklon").value);if(Math.abs(la)<=90&&Math.abs(lo)<=180){SK.setLoc({name:"My spot",lat:la,lon:lo});dl.classList.remove("on")}};
-  {const wb=document.createElement("button");wb.type="button";wb.className="m";wb.id="skwb";wb.textContent="Warp ᛉ";wb.title="Jump to a page, place or time (Ctrl K)";wb.onclick=e=>{e.stopPropagation();warpMenu()};const lc=bar.querySelector(".loc");if(lc)lc.prepend(wb);else bar.appendChild(wb)}
+  {const wb=document.createElement("button");wb.type="button";wb.className="m";wb.id="skwb";wb.textContent="Explore";wb.title="Jump to a page, place or time (Ctrl K)";wb.onclick=e=>{e.stopPropagation();warpMenu()};const lc=bar.querySelector(".loc");if(lc)lc.prepend(wb);else bar.appendChild(wb)}
 
   {const sb=document.createElement("button");sb.type="button";sb.className="m sksound";sb.id="sksnd";sb.title="Sound: off, quiet cues, or cues plus a soft ambient pad";sb.onclick=e=>{e.stopPropagation();ac();if(!soundOn)setSound(true,false);else if(!ambOn)setSound(true,true);else setSound(false,false);SK.sfx("pop")};const lc=bar.querySelector(".loc");if(lc)lc.prepend(sb);setSound(soundOn,ambOn)}
-  {const gl=document.createElement("i");gl.className="glide";bar.appendChild(gl);const put=el=>{if(!el){gl.style.opacity=0;return}const r=el.getBoundingClientRect(),br=bar.getBoundingClientRect();gl.style.left=r.left-br.left+bar.scrollLeft+10+"px";gl.style.width=Math.max(10,r.width-20)+"px";gl.style.opacity=1};
+  {const gl=document.createElement("i");gl.className="glide";bar.appendChild(gl);const put=el=>{if(!el?.offsetWidth){gl.style.opacity=0;return}gl.style.left=el.offsetLeft+10+"px";gl.style.width=Math.max(10,el.offsetWidth-20)+"px";gl.style.opacity=1};
    bar.addEventListener("pointerover",e=>{const m=e.target.closest(".m");if(m){put(m);if(m!==bar._last){bar._last=m;SK.sfx("tick")}}});bar.addEventListener("pointerleave",()=>{bar._last=null;put(bar.querySelector('[aria-current]'))});setTimeout(()=>put(bar.querySelector('[aria-current]')),60)}
   if(matchMedia("(hover:hover)").matches){addEventListener("pointermove",e=>{const c=e.target.closest&&e.target.closest(".card");if(!c)return;const r=c.getBoundingClientRect();c.classList.add("skglow");c.style.setProperty("--gx",e.clientX-r.left+"px");c.style.setProperty("--gy",e.clientY-r.top+"px")},{passive:true});
    let tl=null;addEventListener("pointermove",e=>{const t=e.target.closest&&e.target.closest("a.tile,.sktile");if(tl&&tl!==t){tl.style.transform="";tl=null}if(!t)return;tl=t;t.classList.add("sktilt");const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;t.style.transform=`perspective(700px) rotateX(${-y*6}deg) rotateY(${x*8}deg) translateZ(4px)`},{passive:true})}
   if(!/world|flight|drift/.test(cur))SK.onShake(()=>warpMenu());
-  {const f=document.createElement("button");f.id="skfab";f.type="button";f.textContent="ᛉ";f.setAttribute("aria-label","Menu: warp to a page, place or time");f.onclick=()=>warpMenu();document.body.appendChild(f);
-   if(GAMEP){const b=document.createElement("button");b.id="skfs";b.type="button";b.textContent="⛶";b.setAttribute("aria-label","Fullscreen landscape");b.onclick=()=>SK.fullscreen();document.body.appendChild(b)}immersive()}
+  const full=document.createElement("button");
+  full.id="skfull";full.type="button";full.title="Fullscreen";
+  full.setAttribute("aria-label","Fullscreen");
+  full.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>';
+  full.onclick=()=>SK.fullscreen();
+  bar.append(full);
+  controls();immersive();
   document.querySelectorAll(".stagefill").forEach(e=>{["gesturestart","gesturechange"].forEach(t=>e.addEventListener(t,x=>x.preventDefault()))});
   /* ephemeral HUD: on the 3D viewing pages the panels fade after a few idle seconds and come back on any touch, key or mouse move */
-  if(/^(planet|orbit|sky|voyage|deeptime|sea|quake|radar)\.html$/.test(cur)&&!SK.reducedMotion){let it=0;const wake=()=>{document.documentElement.classList.remove("skidle");clearTimeout(it);it=setTimeout(()=>{if(!document.querySelector(".skdlg,.skmenu.open")&&!document.activeElement.closest(".hud"))document.documentElement.classList.add("skidle")},7000)};["pointermove","pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,wake,{passive:true}));wake()}
-  /* the Now ribbon: one small ticker in the bar cycling through what is live right now, tap it to Warp */
+  if(/^(planet|orbit|sky|voyage|deeptime|sea|quake|radar)\.html$/.test(cur)&&!SK.reducedMotion){let it=0;const wake=()=>{document.documentElement.classList.remove("skidle");clearTimeout(it);it=setTimeout(()=>{if(!document.querySelector(".skdlg.on,.skmenu.on")&&!document.activeElement.closest(".hud"))document.documentElement.classList.add("skidle")},7000)};["pointermove","pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,wake,{passive:true}));wake()}
+  /* The Now ribbon links readings to the instruments behind them. */
   {const D=SK.data,sp=D.space||{},kp=(sp.kp||[]).filter(r=>r[2]!=="p").at(-1),w=(sp.wind||[]).at(-1),nl=(D.launches||[]).find(l=>Date.parse(l[1])>Date.now()),q=(D.quakes||[]).filter(x=>x[4]>Date.now()-864e5).sort((a,b)=>b[0]-a[0])[0],neo=(D.neo||[]).slice().sort((a,b)=>a[2]-b[2])[0];const gd=(D.gdacs||[]).filter(g=>g[1]==="Red"||g[1]==="Orange").sort((a,b)=>String(b[4]).localeCompare(String(a[4])))[0],al=(D.alerts||[]).find(a=>Date.parse(a[0].replace(" ","T")+"Z")>Date.now()-864e5),f7=(D.f107||[]).at(-1),fx=f7&&window.SCI&&SCI.decay?SCI.decay(420,+f7[1],kp?+kp[1]:2):null;
    const items=[kp&&["Kp "+(+kp[1]).toFixed(1),+kp[1]>=5?"#ff4f8b":"#5dffa8","aurora.html"],w&&["Solar wind "+Math.round(w[1])+" km/s","#ffd35c","links.html"],nl&&["Launch in "+(()=>{const m=(Date.parse(nl[1])-Date.now())/6e4;return m<60?Math.round(m)+" min":m<2880?Math.round(m/60)+" h":Math.round(m/1440)+" d"})()+": "+nl[0].split("|")[0].trim(),"#6cb8ff","studio.html"],q&&["Quake M"+(+q[0]).toFixed(1)+" today","#ff4f8b","quake.html"],neo&&[neo[0]+" at "+(neo[2]*389.17).toFixed(1)+" LD","#ffb547","flight.html"],gd&&[gd[1]+" alert: "+gd[2],gd[1]==="Red"?"#ff4f8b":"#ff9a3d","planet.html"],al&&["Space weather: "+al[2].replace(/^(CONTINUED |EXTENDED )?(ALERT|WARNING|WATCH|SUMMARY): /,"").slice(0,48),"#c08cff","lab.html#cl"],fx&&["ISS sinks ~"+Math.round(fx.mPerDay)+" m today","#6cb8ff","orbit.html"]].filter(Boolean);
-   if(items.length){const tk=document.createElement("a");tk.className="m sknow";tk.href=items[0][2];tk.title="Live now. Press and hold for more, or tap to open.";bar.insertBefore(tk,bar.querySelector(".loc"));let i=0;const show=()=>{const [t,c,h]=items[i%items.length];tk.innerHTML=`<i style="background:${c};box-shadow:0 0 8px ${c}"></i>${SK.esc(t)}`;tk.href=h;tk.classList.remove("in");void tk.offsetWidth;tk.classList.add("in");i++};show();setInterval(show,4500)}}
+   if(items.length){
+     // Keep the ticker in Explore so it fits on narrow screens.
+     const tk=document.createElement("a");
+     tk.className="sknow";tk.title="Open the related instrument";
+     let i=0;
+     SK.showReading=()=>{
+       const [t,c,h]=items[i++%items.length];
+       tk.innerHTML=`<i style="background:${c};box-shadow:0 0 8px ${c}"></i>${SK.esc(t)}`;
+       tk.href=h;
+       document.querySelector("#skwarp .skextras")?.after(tk);
+     };
+     setInterval(()=>{if(tk.offsetWidth&&!tk.matches(":hover,:focus"))SK.showReading()},4500);
+   }}
   {const nb=document.createElement("button");nb.type="button";nb.className="m";nb.id="sknorse";nb.title="Switch the Norse myth touches on or off. The science stays the same.";nb.onclick=e=>{e.stopPropagation();SK.setNorse(!norse);SK.sfx&&SK.sfx("pop")};const lc=bar.querySelector(".loc");if(lc)lc.prepend(nb);SK.setNorse(norse);setTimeout(ratatoskr,40000)}
   paintLoc();secrets();
   {const f=dl.querySelector("form"),g=document.createElement("button");g.type="button";g.className="go";g.textContent="Use my device location";g.style.background="#0b1019";g.style.color="var(--ink)";g.style.border="1px solid var(--acc)";g.onclick=()=>SK.geo(()=>dl.classList.remove("on"));f.insertBefore(g,f.querySelector(".chips"))}
   setTimeout(()=>SK.panels(),0);
   /* installable app: manifest + offline shell, only when served over http(s) (GitHub Pages), not from a double-clicked file */
   if(!document.querySelector('link[rel=manifest]')){const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.appendChild(l);const t=document.createElement("meta");t.name="theme-color";t.content="#05070d";document.head.appendChild(t);const i=document.createElement("link");i.rel="icon";i.href="icons/icon-192.png";document.head.appendChild(i)}
-  if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!sessionStorage.getItem("ygg-swreload")){sessionStorage.setItem("ygg-swreload","1");location.reload()}})}
+  if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!fullscreen()&&!portal()&&!sessionStorage.getItem("ygg-swreload")){sessionStorage.setItem("ygg-swreload","1");location.reload()}})}
 };
 /* ---- phones and tablets: panels that tuck away, sensors, haptics ---- */
 SK.compact=()=>matchMedia("(max-width:760px), (pointer:coarse)").matches;
@@ -212,22 +296,117 @@ function setSound(on,amb){soundOn=on;if(amb!==undefined)ambOn=amb;try{localStora
   if(MASTER)MASTER.gain.setTargetAtTime(soundOn?.5:0,AC.currentTime,.05);if(ambG)ambG.gain.setTargetAtTime(ambOn&&soundOn?.5:0,AC.currentTime,1);if(soundOn&&ambOn)ambStart();const b=document.getElementById("sksnd");if(b){b.textContent=!soundOn?"Sound off":ambOn?"Sound + ambient":"Sound on";b.setAttribute("aria-pressed",soundOn)}}
 SK.setSound=setSound;SK.soundOn=()=>soundOn;
 
-/* ---- Portal: open any page over the roaming world without leaving it. Back returns to the exact spot. ---- */
-SK.portal=function(href,title){let d=document.getElementById("skportal");if(d)d.remove();
-  d=document.createElement("div");d.id="skportal";d.style.cssText="position:fixed;inset:0;z-index:200;background:#05080f;display:flex;flex-direction:column";
-  const bar=document.createElement("div");bar.style.cssText="display:flex;gap:8px;align-items:center;padding:6px 10px;background:#0b1019;border-bottom:1px solid rgba(255,255,255,.12);padding-top:max(6px,env(safe-area-inset-top))";
-  const mk=(t,fn,pri)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.style.cssText="min-height:44px;padding:0 14px;border-radius:22px;border:1px solid "+(pri?"#5dffa8":"rgba(255,255,255,.25)")+";background:"+(pri?"rgba(93,255,168,.15)":"transparent")+";color:#fff;font:600 14px Inter,sans-serif;cursor:pointer";b.onclick=fn;bar.appendChild(b);return b};
-  mk("Back to world",()=>SK.portalClose(),true);mk("Refresh",()=>{try{f.contentWindow.location.reload()}catch(e){f.src=f.src}});
-  const fs=mk("Fullscreen",()=>{if(document.fullscreenElement)document.exitFullscreen();else if(d.requestFullscreen)d.requestFullscreen().catch(()=>{})});if(!d.requestFullscreen)fs.style.display="none";
-  const t=document.createElement("span");t.style.cssText="flex:1;text-align:right;color:#9aa6b8;font:600 13px Inter,sans-serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis";t.textContent=title||"";bar.appendChild(t);
-  const f=document.createElement("iframe");f.src=href;f.title=title||"Page";f.allow="fullscreen;accelerometer;gyroscope;geolocation";f.style.cssText="flex:1;border:0;width:100%;background:#05080f";
-  d.appendChild(bar);d.appendChild(f);document.body.appendChild(d);window.SKPORTAL=true;
-  d._esc=e=>{if(e.key==="Escape"&&!document.fullscreenElement)SK.portalClose()};document.addEventListener("keydown",d._esc)};
-SK.portalClose=function(){const d=document.getElementById("skportal");if(!d)return;document.removeEventListener("keydown",d._esc);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});d.remove();window.SKPORTAL=false;window.dispatchEvent(new Event("portalclose"))};
-/* inside a portal, links back to the world close the portal instead of loading the world inside itself */
-if(window.parent!==window){try{if(window.parent.SK&&window.parent.SK.portalClose){document.documentElement.classList.add("embedded");document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a)return;const p=new URL(a.href,location.href).pathname.split("/").pop();if(p==="world.html"){e.preventDefault();e.stopImmediatePropagation();window.parent.SK.portalClose()}},true)}}catch(e){}}
+/* Keep the original document in fullscreen. The same frame handles onward
+   travel, and closing a landmark leaves Midgard's camera and player intact. */
+const root=document.documentElement;
+const inFrame=()=>!!window.frameElement?.matches(".sk-module,#rdf");
+const portal=()=>document.getElementById("skportal");
+const fullscreen=()=>!!(document.fullscreenElement||document.webkitFullscreenElement||root.classList.contains("skfallback"));
+const home=location.pathname.split("/").pop()||"index.html";
+function controls(){
+  const d=document.createElement("div");
+  d.id="skdock";
+  d.innerHTML=`<button type="button" id="skfold" aria-label="Collapse controls" aria-expanded="true">⌃</button>
+    <button type="button" id="skback">← Back</button>
+    <button type="button" id="skfab" aria-label="Explore places and settings">Explore</button>
+    <button type="button" id="skclean" aria-label="Hide panels">Hide panels</button>
+    <button type="button" id="skfs" aria-label="Fullscreen"></button>`;
+  document.body.append(d);
+  const fold=d.querySelector("#skfold");
+  fold.onclick=()=>{
+    const closed=d.classList.toggle("folded");
+    fold.textContent=closed?"☰":"⌃";
+    fold.setAttribute("aria-expanded",!closed);
+    fold.setAttribute("aria-label",closed?"Show controls":"Collapse controls");
+  };
+  d.querySelector("#skfab").onclick=warpMenu;
+  d.querySelector("#skback").onclick=()=>{
+    const child=portal()?.contentWindow;
+    if(child?.SKPORTAL)child.SK.portalClose();
+    else SK.portalClose();
+  };
+  d.querySelector("#skfs").onclick=()=>SK.fullscreen();
+  d.querySelector("#skclean").onclick=()=>{
+    const doc=visibleDoc();
+    doc.documentElement.classList.toggle("skclean");
+    updateDock()
+  };
+  updateDock();
+}
+function visibleDoc(){
+  let doc=document;
+  while(doc.getElementById("skportal")?.contentDocument)doc=doc.getElementById("skportal").contentDocument;
+  return doc;
+}
+SK.updateDock=updateDock;
+function updateDock(){
+  if(inFrame())return parent.SK.updateDock();
+  const dock=document.getElementById("skdock");
+  if(!dock)return;
+  const frame=portal(), doc=visibleDoc();
+  if(!doc.documentElement)return;
+  const clean=doc.documentElement.classList.contains("skclean");
+  const b=dock.querySelector("#skclean");
+  b.hidden=!doc.querySelector(".hud,.skzoom,#zoomctl");
+  b.textContent=clean?"Show panels":"Hide panels";
+  b.setAttribute("aria-label",b.textContent);
+  dock.querySelector("#skback").hidden=!frame;
+  dock.querySelector("#skfs").textContent=fullscreen()?"Exit":"Fullscreen";
+  dock.classList.toggle("quiet",clean);
+}
+SK.portal=function(href,title){
+  const u=new URL(href,location.href);
+  if(u.origin!==location.origin || !/\.html$/.test(u.pathname))return;
+  document.querySelector("#skwarp")?.classList.remove("on");
+  let f=portal();
+  if(!f){
+    f=document.createElement("iframe");
+    f.className="sk-module";f.id="skportal";
+    f.allow="fullscreen;accelerometer;gyroscope;geolocation";
+    f.onload=()=>{updateDock();f.focus()};
+    window.SKPORTAL=true;
+    root.classList.add("visiting");
+    f.src=u.href;
+    document.body.appendChild(f);
+  }else f.src=u.href;
+  f.title=title||MODS.find(m=>m[0]===u.pathname.split("/").pop())?.[1]||"Observatory";
+  updateDock();
+};
+SK.portalClose=function(){
+  if(!portal())return;
+  portal().remove();
+  root.classList.remove("visiting");
+  window.SKPORTAL=false;
+  updateDock();
+  window.dispatchEvent(new Event("portalclose"));
+};
+function navigate(href){
+  const u=new URL(href,location.href), file=u.pathname.split("/").pop();
+  document.getElementById("skwarp")?.classList.remove("on");
+  if(inFrame() && parent.frameElement?.matches(".sk-module") && file===parent.parent.SK?.page && !u.hash && !u.search){
+    parent.parent.SK.portalClose();return
+  }
+  if(inFrame() && file===parent.SK.page && !u.hash && !u.search){
+    parent.SK.portalClose();return
+  }
+  if((fullscreen()||portal()) && u.origin===location.origin){
+    if(file===home&&!u.hash&&!u.search)SK.portalClose();
+    else if(file==="world.html" && portal()?.contentWindow?.SK?.page===file)portal().contentWindow.SK.portalClose();
+    else SK.portal(u.href);
+    return
+  }
+  location.href=u.href;
+}
+SK.page=home;
+SK.refreshView=()=>{
+  if(!inFrame()&&(fullscreen()||portal())){
+    const f=portal();
+    if(f)f.contentWindow.location.reload();
+    else SK.portal(location.href,document.title);
+  }else location.reload();
+};
 /* ---- Bifröst: travel between pages through the rainbow bridge, and a Warp menu for places, pages and times ---- */
-function bifrost(href){SK.sfx&&SK.sfx("whoosh");if(SK.reducedMotion){location.href=href;return}
+function bifrost(href){SK.sfx&&SK.sfx("whoosh");if(SK.reducedMotion||fullscreen()||portal()||inFrame()){navigate(href);return}
   /* each realm has its own crossing: Earth irises through a blue planet, Space streaks into a star warp, What if burns through embers, Play rides the rainbow */
   const h=new URL(href,location.href).pathname.split("/").pop();let realm="Play";for(const g of GROUPS)if(g[2].some(x=>x[0]===h))realm=g[0];if(/index|world|mimir|riddles/.test(h))realm="Home";
   const c=document.createElement("canvas");c.style.cssText="position:fixed;inset:0;width:100vw;height:100vh;z-index:120;pointer-events:none";document.body.appendChild(c);
@@ -239,31 +418,95 @@ function bifrost(href){SK.sfx&&SK.sfx("whoosh");if(SK.reducedMotion){location.hr
     else if(realm==="Space"||realm==="Home"){g.fillStyle=`rgba(2,3,8,${.25+e*.6})`;g.fillRect(0,0,W,H);for(const s of stars){const r0=(s.r+e*e*1.4)*D*.5,r1=r0+e*e*D*.18*s.s;g.strokeStyle=realm==="Home"?`rgba(93,255,168,${.3+e*.6})`:`rgba(200,225,255,${.3+e*.7})`;g.lineWidth=1+s.s;g.beginPath();g.moveTo(cx+Math.cos(s.a)*r0,cy+Math.sin(s.a)*r0);g.lineTo(cx+Math.cos(s.a)*r1,cy+Math.sin(s.a)*r1);g.stroke()}}
     else if(realm==="What if"){g.fillStyle=`rgba(20,4,2,${.12+e*.5})`;g.fillRect(0,0,W,H);for(const m of emb){m.y-=m.v*6;m.x+=Math.sin(m.y/40)*1.5;if(m.y<0)m.y=H;g.fillStyle=`rgba(255,${120+Math.random()*100|0},40,${.5+e*.5})`;g.beginPath();g.arc(m.x,m.y,m.r*(1+e*2),0,7);g.fill()}const rr=e*D*.6,gg=g.createRadialGradient(cx,cy,0,cx,cy,rr+1);gg.addColorStop(0,"rgba(255,90,40,.0)");gg.addColorStop(.85,"rgba(255,90,40,.25)");gg.addColorStop(1,"rgba(255,200,120,.0)");g.fillStyle=gg;g.fillRect(0,0,W,H)}
     else{g.fillStyle=`rgba(3,4,10,${.15+e*.5})`;g.fillRect(0,0,W,H);for(let i=0;i<42;i++){const a=i/42*Math.PI*2+e*2,r0=(1-e)*40+e*30,r1=D*(.2+e*.9);g.strokeStyle=cols[i%7];g.lineWidth=2+e*6;g.globalAlpha=.4+e*.5;g.beginPath();g.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);g.lineTo(cx+Math.cos(a+e*.6)*r1,cy+Math.sin(a+e*.6)*r1);g.stroke()}g.globalAlpha=1}
-    if(k<1)requestAnimationFrame(f);else location.href=href})(t0)}
+    if(k<1)requestAnimationFrame(f);else {c.remove();navigate(href)}})(t0)}
 SK.go=bifrost;
 document.addEventListener("click",e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target||a.hasAttribute("download"))return;
   const u=new URL(a.href,location.href);if(u.origin!==location.origin||!/\.html$/.test(u.pathname)||u.pathname===location.pathname&&u.hash)return;e.preventDefault();bifrost(u.href)});
-function warpMenu(){SK.sfx&&SK.sfx("warp");let d=document.getElementById("skwarp");if(!d){d=document.createElement("div");d.id="skwarp";d.className="skdlg";d.innerHTML=`<form style="width:min(520px,94vw)"><div style="display:flex;align-items:center"><h3 style="flex:1">Warp ᛉ</h3><button type="button" class="go" data-close style="background:#0b1019;color:var(--ink);border:1px solid var(--line);min-height:44px">Close</button></div><p class="mut" style="margin:0;font-size:13px">Jump to a page, a place or a time. Type to filter. Ctrl K or / opens this anywhere.</p><div class="skrealms">${[["Home","",MODS.slice(0,4).map(m=>[m[0],m[1]])],...GROUPS.map(g=>[g[0],g[1],g[2].map(x=>[x[0],x[1]])])].map(([t,sub,L])=>`<div><b>${t}</b>${L.map(([h,n])=>`<a href="${h}">${n}</a>`).join("")}</div>`).join("")}</div><div class="sktog"><button type="button" data-tg="snd" class="go">Sound</button><button type="button" data-tg="norse" class="go">ᚱ Norse</button><button type="button" data-tg="silly" class="go">Silly</button><button type="button" data-tg="loc" class="go">Location</button><button type="button" data-tg="fs" class="go">⛶ Fullscreen</button></div><input id="skwq" placeholder="Try aurora, Tokyo, 250 million, surprise…" autocomplete="off" aria-label="Warp to"><div id="skwl" style="max-height:52vh;overflow:auto;display:grid;gap:4px"></div></form>`;document.body.appendChild(d);
-   const items=[...MODS.map(([h,n])=>({t:n,s:"page",go:()=>bifrost(h)})),...GROUPS.flatMap(g=>g[2].map(([h,n,ds])=>({t:n,s:ds,go:()=>bifrost(h)}))),
+function warpMenu(){if(inFrame())return parent.SK.warp();SK.sfx&&SK.sfx("warp");let d=document.getElementById("skwarp");if(!d){d=document.createElement("div");d.id="skwarp";d.className="skdlg";d.innerHTML=`<form style="width:min(920px,94vw)"><div style="display:flex;align-items:center"><h3 style="flex:1">Explore Yggdrasil</h3><button type="button" class="go" data-close style="background:#0b1019;color:var(--ink);border:1px solid var(--line);min-height:44px">Close</button></div><p class="mut" style="margin:0;font-size:13px">Search by topic, choose a destination or try a city. Press / to reopen this menu.</p><div class="skrealms">${[["Home","",MODS.slice(0,4).map(m=>[m[0],m[1]])],...GROUPS.map(g=>[g[0],g[1],g[2].map(x=>[x[0],x[1]])])].map(([t,sub,L])=>`<div><b>${t}</b>${L.map(([h,n])=>`<a href="${h}">${n}</a>`).join("")}</div>`).join("")}</div><div class="sktog"><button type="button" data-tg="detail" class="go">4K</button><button type="button" data-tg="prefs" class="go">Units & myths</button><button type="button" data-tg="snd" class="go">Sound</button><button type="button" data-tg="norse" class="go">ᚱ Norse</button><button type="button" data-tg="silly" class="go">Silly</button><button type="button" data-tg="loc" class="go">Location</button><button type="button" data-tg="fs" class="go">⛶ Fullscreen</button></div><input id="skwq" placeholder="Try aurora, Tokyo, 250 million, surprise…" autocomplete="off" aria-label="Warp to"><div id="skwl" style="max-height:52vh;overflow:auto;display:grid;gap:4px"></div></form>`;document.body.appendChild(d);
+   const realms=d.querySelector(".skrealms");
+   realms.before(d.querySelector(".sktog"),d.querySelector("#skwq"),d.querySelector("#skwl"));
+   const items=[...MODS.slice(0,4).map(([h,n])=>({t:n,s:"page",go:()=>bifrost(h)})),...GROUPS.flatMap(g=>g[2].map(([h,n,ds])=>({t:n,s:ds,go:()=>bifrost(h)}))),
      ...PLACES.map(p=>({t:p[0],s:"place: every module follows",go:()=>{SK.setLoc({name:p[0],lat:p[1],lon:p[2]});d.classList.remove("on");toast("Now following "+p[0],2000)}})),
      {t:"My device location",s:"place: GPS, kept on this device",go:()=>{SK.geo();d.classList.remove("on")}},
      {t:"A random place on Earth",s:"place",go:()=>{const la=+(Math.asin(Math.random()*2-1)*180/Math.PI).toFixed(2),lo=+(Math.random()*360-180).toFixed(2);SK.setLoc({name:`Somewhere (${la}°, ${lo}°)`,lat:la,lon:lo});d.classList.remove("on");toast(`Teleported to ${la}°, ${lo}°`,2500)}},
      ...[["Today, live","index.html"],["Pangaea, 250 million years ago","deeptime.html"],["The dinosaurs' last day, 66 million years ago","ragnarok.html"],["Snowball Earth, 650 million years ago","deeptime.html"],["Ragnarök: the end of the world","ragnarok.html"],["The planets in 10 years","flight.html"],["The night sky right now","sky.html"],["275 years of sunspots","lab.html"]].map(([t,h])=>({t,s:"time",go:()=>bifrost(h)})),
      {t:"Norse layer on or off",s:"myth touches: serpent, ravens, squirrel",go:()=>{SK.setNorse(!norse);d.classList.remove("on");toast(norse?"Norse layer on.":"Norse layer off. Pure science mode.",2000)}},
      {t:"Surprise me",s:"anywhere",go:()=>{const m=MODS[Math.random()*MODS.length|0];bifrost(m[0])}}];
+   const extras=document.createElement("div");
+   extras.className="sktog skextras";
+   realms.after(extras);
+   function shortcut(label,action){
+     const button=document.createElement("button");
+     button.type="button";button.textContent=label;button.className="go";
+     button.onclick=()=>{d.classList.remove("on");action()};
+     extras.append(button);
+   }
+   shortcut("Explain this page",()=>{
+     const current=visibleDoc().defaultView.SK;
+     if(current?.friends)current.toast(current.friends.say(),9000);
+     else toast("Use Explore to find an instrument or a guided trip.");
+   });
+   for(const item of items.filter(i=>i.s==="anywhere"||i.s==="place"))shortcut(item.t,item.go);
+   shortcut("Version & updates",()=>document.querySelector(".skbar .skverb")?.click());
    const seen=new Set(),list=items.filter(i=>{const k=i.t+i.s;if(seen.has(k))return false;seen.add(k);return true});
-   const paint=q=>{const Q=q.toLowerCase().trim(),L=list.filter(i=>Q?(i.t+" "+i.s).toLowerCase().includes(Q):i.s!=="page"&&!GROUPS.some(g=>g[2].some(x=>x[1]===i.t))).slice(0,40);d.querySelector("#skwl").innerHTML=L.map((i,k)=>`<button type="button" class="go" data-k="${list.indexOf(i)}" style="text-align:left;background:#070b13;color:var(--ink);border:1px solid var(--line);font-weight:400"><b>${SK.esc(i.t)}</b> <span class="mut" style="font-size:12px">${SK.esc(i.s)}</span></button>`).join("")};
+   const paint=q=>{
+     const Q=q.toLowerCase().trim(),results=d.querySelector("#skwl");
+     d.classList.toggle("searching",!!Q);
+     realms.hidden=!!Q;
+     results.replaceChildren();
+     if(!Q)return;
+     const matches=list.filter(i=>(i.t+" "+i.s).toLowerCase().includes(Q)).slice(0,40);
+     results.innerHTML=!matches.length?"No matches. Try stars, waves or Tokyo.":matches.map(i=>
+       `<button type="button" class="go" data-k="${list.indexOf(i)}" style="text-align:left;background:#070b13;color:var(--ink);border:1px solid var(--line);font-weight:400"><b>${SK.esc(i.t)}</b> <span class="mut" style="font-size:12px">${SK.esc(i.s)}</span></button>`
+     ).join("");
+   };
    d.querySelector("#skwq").oninput=e=>paint(e.target.value);d.querySelector("form").onsubmit=e=>{e.preventDefault();const b=d.querySelector("#skwl button");if(b)list[+b.dataset.k].go()};
-   d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close]"))d.classList.remove("on");const b=e.target.closest("[data-k]");if(b)list[+b.dataset.k].go();const tg=e.target.closest("[data-tg]");if(tg){const k=tg.dataset.tg;if(k==="snd")document.getElementById("sksnd").click();if(k==="norse")SK.setNorse(!norse);if(k==="silly")SK.setSilly(!silly);if(k==="loc"){d.classList.remove("on");document.getElementById("sklocb").click()}if(k==="fs")SK.fullscreen();paintTg()}});paint("")}
-  const paintTg=()=>{const q=k=>d.querySelector(`[data-tg=${k}]`);q("snd").textContent=document.getElementById("sksnd").textContent;q("norse").textContent=norse?"ᚱ Norse on":"ᚱ Norse off";q("silly").textContent=silly?"Silly on":"Actual only";q("loc").textContent="📍 "+loc.name};paintTg();
-  d.classList.add("on");const q=d.querySelector("#skwq");q.value="";q.dispatchEvent(new Event("input"));if(matchMedia("(hover:hover)").matches)setTimeout(()=>q.focus(),30)}
+   d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close]"))d.classList.remove("on");const b=e.target.closest("[data-k]");if(b)list[+b.dataset.k].go();const tg=e.target.closest("[data-tg]");if(tg){const k=tg.dataset.tg;if(k==="snd")document.getElementById("sksnd").click();if(k==="norse")SK.setNorse(!norse);if(k==="silly")SK.setSilly(!silly);if(k==="loc"){d.classList.remove("on");document.getElementById("sklocb").click()}if(k==="fs")SK.fullscreen();if(k==="prefs"){d.classList.remove("on");SK.openPrefs()}
+    if(k==="detail")SK.setDetail(!SK.ultra);paintTg()}});paint("")}
+  const paintTg=()=>{const q=k=>d.querySelector(`[data-tg=${k}]`);q("fs").textContent=fullscreen()?"Exit fullscreen":"Fullscreen";q("detail").textContent=SK.ultra?"4K detail on":"4K detail off";q("detail").setAttribute("aria-pressed",SK.ultra);q("snd").textContent=document.getElementById("sksnd").textContent;q("norse").textContent=norse?"ᚱ Norse on":"ᚱ Norse off";q("silly").textContent=silly?"Silly on":"Actual only";q("loc").textContent="📍 "+loc.name};paintTg();
+  SK.showReading?.();
+  d.classList.add("on");d.querySelector("form").scrollTop=0;const q=d.querySelector("#skwq");q.value="";q.dispatchEvent(new Event("input"));if(matchMedia("(hover:hover)").matches)setTimeout(()=>q.focus(),30)}
 SK.warp=warpMenu;
-addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"||e.key==="/"&&!/input|textarea|select/i.test(e.target.tagName)){e.preventDefault();warpMenu()}if(e.key==="Escape"){const d=document.getElementById("skwarp");if(d)d.classList.remove("on")}});
-/* ---- immersive landscape and fullscreen ---- */
-const GAMEP=/(world|flight|drift|studio)\.html/.test(location.pathname);
-function immersive(){const fs=!!(document.fullscreenElement||document.webkitFullscreenElement),land=innerWidth>innerHeight&&innerHeight<520;document.documentElement.classList.toggle("skimm",fs||GAMEP&&land)}
-addEventListener("resize",immersive);addEventListener("orientationchange",()=>setTimeout(immersive,250));document.addEventListener("fullscreenchange",immersive);
-SK.fullscreen=async()=>{const el=document.documentElement;try{if(document.fullscreenElement){await document.exitFullscreen();return}await (el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:"hide"});try{await screen.orientation.lock("landscape")}catch(e){}}catch(e){toast("Your browser won't go fullscreen here. Turn your phone sideways: the game fills the screen anyway. On iPhone, add Yggdrasil to your Home Screen for the full view.",6000)}SK.sfx&&SK.sfx("pop")};
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"||e.key==="/"&&!/input|textarea|select/i.test(e.target.tagName)){e.preventDefault();warpMenu()}if(e.key==="Escape"){const d=document.getElementById("skwarp");if(d?.classList.contains("on")){e.preventDefault();d.classList.remove("on")}}});
+/* Landscape games and fullscreen. No forced rotation or reload. */
+const GAMEP=/^(world|flight|drift|drift86|studio)\.html$/.test(home);
+function immersive(){
+  const land=innerWidth>innerHeight && innerHeight<520;
+  const changed=root.classList.contains("skimm")!==(fullscreen()||GAMEP&&land);
+  root.classList.toggle("skimm",fullscreen()||GAMEP&&land);
+  updateDock();
+  if(changed)requestAnimationFrame(()=>dispatchEvent(new Event("resize")));
+}
+addEventListener("resize",immersive);
+document.addEventListener("fullscreenchange",immersive);
+document.addEventListener("webkitfullscreenchange",immersive);
+SK.fullscreen=async()=>{
+  if(inFrame())return parent.SK.fullscreen();
+  document.querySelector("#skwarp")?.classList.remove("on");
+  if(root.classList.contains("skfallback"))root.classList.remove("skfallback");
+  else if(fullscreen())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  else try{
+    await (root.requestFullscreen||root.webkitRequestFullscreen).call(root,{navigationUI:"hide"});
+  } catch {
+    root.classList.add("skfallback");
+    toast("This browser keeps its own controls visible. Add Yggdrasil to your Home Screen for a full display.",5000);
+  }
+  immersive();
+};
+SK.setDetail=enabled=>{
+  SK.ultra=enabled;
+  try{localStorage.setItem("ygg-detail",enabled?"4k":"auto")}catch{}
+  dispatchEvent(new Event("detailchange"));
+  dispatchEvent(new Event("resize"));
+  portal()?.contentWindow?.SK?.setDetail(enabled);
+};
+addEventListener("keydown",e=>{
+  if(e.key!=="Escape"||e.defaultPrevented)return;
+  if(document.querySelector(".skdlg.on"))return;
+  if(root.classList.contains("skfallback"))SK.fullscreen();
+  else if(portal()&&!fullscreen())SK.portalClose();
+  else if(inFrame()&&!parent.document.fullscreenElement)parent.SK.portalClose();
+});
 /* ---- press and hold anywhere on a page link: a peek card (what it is, its live number) without leaving ---- */
 SK.hold=(el,cb,{ms=480,ring=true}={})=>{let t=null,s=null,r=null,raf=0;const clear=()=>{clearTimeout(t);cancelAnimationFrame(raf);if(r){r.remove();r=null}s=null};
   el.addEventListener("pointerdown",e=>{if(e.button>0)return;s={x:e.clientX,y:e.clientY,t:performance.now(),e};if(ring){r=document.createElement("i");r.className="skhold";r.style.left=e.clientX+"px";r.style.top=e.clientY+"px";document.body.appendChild(r);const t0=performance.now();(function f(){if(!r)return;const p=Math.min(1,(performance.now()-t0-120)/(ms-120));r.style.setProperty("--p",Math.max(0,p));if(p<1)raf=requestAnimationFrame(f)})()}
@@ -309,9 +552,9 @@ addEventListener("keydown",e=>{if(e.key!=="Tab")return;const d=[...document.quer
 function toast(html,ms=7000){SK.sfx&&SK.sfx("toast");/* reading time: about 2.6 s plus 0.34 s a word, never less than asked */const wc=String(html).replace(/<[^>]+>/g," ").split(/\s+/).filter(Boolean).length;ms=Math.min(30000,Math.max(ms,2600+wc*340));const t=document.createElement("div");t.className="sktoast";t.setAttribute("role","status");t.setAttribute("aria-live","polite");t.innerHTML=html;document.body.appendChild(t);requestAnimationFrame(()=>t.classList.add("on"));let tm,gone=false;const bye=()=>{if(gone)return;gone=true;t.classList.remove("on");setTimeout(()=>t.remove(),600)};const arm=m=>{clearTimeout(tm);tm=setTimeout(bye,m)};arm(ms);t.style.cursor="pointer";t.title="Tap to close. Hold to keep reading.";t.addEventListener("pointerenter",()=>clearTimeout(tm));t.addEventListener("pointerleave",()=>arm(Math.max(2500,ms/2)));t.addEventListener("click",bye)}
 /* if the data this page loaded is more than 2 hours old, quietly ask the server for the newest copy and reload once if it is newer */
 setTimeout(()=>{const d=window.SKOLL_DATA,h=SK.age();if(!d||h===null||h<2||!navigator.onLine||sessionStorage.getItem("ygg-freshen"))return;
-  fetch("data/feeds.js?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{const m=/"made":(\d+)/.exec(t||"");if(m&&+m[1]>d.made+600){sessionStorage.setItem("ygg-freshen","1");location.reload()}}).catch(()=>{})},2500);
+  fetch("data/feeds.js?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{const m=/"made":(\d+)/.exec(t||"");if(!fullscreen()&&!portal()&&m&&+m[1]>d.made+600){sessionStorage.setItem("ygg-freshen","1");location.reload()}}).catch(()=>{})},2500);
 SK.age=()=>{const d=window.SKOLL_DATA;return d&&d.made?(Date.now()/1000-d.made)/3600:null};
-setTimeout(()=>{const h=SK.age();if(h!==null&&h>3&&/(planet|aurora|quake|sea|sky|radar|index|lab)\.html$|\/$/.test(location.pathname)){const n=navigator.onLine?"Reload to fetch the newest.":"You are offline, so this is the last saved copy.";toast("Live data is about "+Math.round(h)+" hours old. "+n,9000)}},2500);
+setTimeout(()=>{const h=SK.age();if(h!==null&&h>3&&/(planet|aurora|quake|sea|sky|radar|lab)\.html$/.test(location.pathname)){const n=navigator.onLine?"Reload to fetch the newest.":"You are offline, so this is the last saved copy.";toast("Live data is about "+Math.round(h)+" hours old. "+n,9000)}},2500);
 SK.toast=toast;SK.dragon=()=>{if(silly)dragon()};
 function dragon(){if(SK.reducedMotion)return toast("<b>Níðhöggr</b> stirs under the roots, but you asked for less motion, so it stays put.");
   const c=document.createElement("canvas");c.className="skdragon";document.body.appendChild(c);const g=c.getContext("2d"),dp=Math.min(devicePixelRatio,2);c.width=innerWidth*dp;c.height=innerHeight*dp;g.scale(dp,dp);
@@ -353,7 +596,7 @@ const FACT={"index.html":"This hub links every page. Everything here comes from 
 let i=0;try{i=+localStorage.getItem("skfriend")||0}catch(e){}
 const page=(location.pathname.split("/").pop()||"index.html");
 function say(){const f=F[i%F.length],t=FACT[page]||"Every page here runs on open data from real instruments.";return`<b>${f[1]} ${SK.esc(f[0])}</b><br>${SK.esc(f[2](t))}<br><span class="mut" style="font-size:12px">${SK.esc(f[0])}: ${SK.esc(f[3])}.</span>${PAGELORE[page]&&SK.loreHTML?SK.loreHTML(PAGELORE[page]):""}<br><button type="button" class="skfnext" style="margin-top:6px;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit;cursor:pointer">Next friend</button>`}
-function add(){const bar=document.querySelector(".skbar");if(!bar||bar.querySelector(".skfriendb"))return!!bar;const b=document.createElement("button");b.type="button";b.className="skfriendb";b.setAttribute("aria-label","Ask a friend to explain this page");b.textContent=F[i%F.length][1];b.title="A friend explains this page";b.onclick=e=>{e.stopPropagation();SK.toast&&SK.toast(say(),9000)};bar.appendChild(b);return true}
+function add(){const bar=document.querySelector(".skbar");if(!bar||bar.querySelector(".skfriendb:not(.skprefb,.skverb)"))return!!bar;const b=document.createElement("button");b.type="button";b.className="skfriendb";b.setAttribute("aria-label","Ask a friend to explain this page");b.textContent=F[i%F.length][1];b.title="A friend explains this page";b.onclick=e=>{e.stopPropagation();SK.toast&&SK.toast(say(),9000)};bar.appendChild(b);return true}
 document.addEventListener("click",e=>{if(!e.target.closest||!e.target.closest(".skfnext"))return;i=(i+1)%F.length;try{localStorage.setItem("skfriend",i)}catch(x){}const b=document.querySelector(".skfriendb");if(b)b.textContent=F[i][1];SK.toast&&SK.toast(say(),9000)});
 SK.friends={say,next(){i=(i+1)%F.length;return say()}};
 let n=0;const t=setInterval(()=>{if(add()||++n>40)clearInterval(t)},100);
@@ -413,9 +656,9 @@ function openPrefs(){let d=document.getElementById("skprefs");if(d){d.classList.
  const G=[["dist","Distance and speed",[["km","Kilometres, km/h"],["mi","Miles, mph"]]],["temp","Temperature",[["C","Celsius °C"],["F","Fahrenheit °F"]]],["size","Heights and weights",[["m","Metres, kg"],["ft","Feet, pounds"]]],["lore","Myths and lore",[["all","All traditions"],["norse","Norse only"],["off","Off"]]]];
  d.innerHTML=`<form style="width:min(480px,94vw)"><div style="display:flex;align-items:center"><h3 style="flex:1">Make it yours</h3><button type="button" class="go" data-close style="background:#0b1019;color:var(--ink);border:1px solid var(--line);min-height:44px">Close</button></div><p class="mut" style="margin:0;font-size:13px">Pick how numbers are shown. The page reloads to apply them. Text charts and labels drawn on a canvas keep metric.</p>${G.map(([k,t,o])=>`<div><b style="font-size:14px">${t}</b><div class="chips" style="margin-top:6px">${o.map(([v,l])=>`<button type="button" class="go" data-k="${k}" data-v="${v}" aria-pressed="${P[k]===v}" style="${P[k]===v?"":"background:#070b13;color:var(--ink);border:1px solid var(--line)"}">${l}</button>`).join("")}</div></div>`).join("")}<p class="mut" style="margin:0;font-size:12px">Myth lines are short and sit beside what is on screen: quakes, storms, seas, stars. Switch them to Norse only or off any time.</p></form>`;
  document.body.appendChild(d);
- d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close]"))d.classList.remove("on");const b=e.target.closest("[data-k]");if(!b)return;P[b.dataset.k]=b.dataset.v;try{localStorage.setItem(KEY,JSON.stringify(P))}catch(x){}SK.toast&&SK.toast("Saved. Applying…",1200);setTimeout(()=>location.reload(),350)})}
+ d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close]"))d.classList.remove("on");const b=e.target.closest("[data-k]");if(!b)return;P[b.dataset.k]=b.dataset.v;try{localStorage.setItem(KEY,JSON.stringify(P))}catch(x){}SK.toast&&SK.toast("Saved. Applying…",1200);setTimeout(()=>SK.refreshView(),350)})}
 SK.openPrefs=openPrefs;
-function addBtn(){const bar=document.querySelector(".skbar");if(!bar||bar.querySelector(".skprefb"))return!!bar;const b=document.createElement("button");b.type="button";b.className="skfriendb skprefb";b.setAttribute("aria-label","Settings: units and myths");b.title="Units and myths";b.textContent="⚙";b.onclick=e=>{e.stopPropagation();openPrefs()};bar.appendChild(b);return true}
+function addBtn(){const bar=document.querySelector(".skbar");if(!bar||bar.querySelector(".skprefb"))return!!bar;const b=document.createElement("button");b.type="button";b.className="skfriendb skprefb";b.setAttribute("aria-label","Settings: units and myths");b.title="Units and myths";b.textContent="⚙︎";b.onclick=e=>{e.stopPropagation();openPrefs()};bar.appendChild(b);return true}
 let n=0;const t=setInterval(()=>{if(addBtn()||++n>40)clearInterval(t)},100);
 })();
 
@@ -428,7 +671,7 @@ async function look(){try{if(window.caches){const k=(await caches.keys()).map(nu
  V.made=(SK.data&&SK.data.made)||0;paint()}
 const stale=()=>V.cur!=null&&V.latest!=null&&V.latest>V.cur;
 function paint(){if(!chip)return;const c=V.cur||V.latest;chip.textContent=c?"v"+c+(stale()?" ⟳":""):"v?";chip.title=stale()?"A newer version is ready. Tap to update.":"Version "+(c||"unknown")+". Tap for details.";chip.style.borderColor=stale()?"#ffd35c":""}
-async function refresh(){try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}catch(e){}try{for(const k of await caches.keys())await caches.delete(k)}catch(e){}try{sessionStorage.removeItem("ygg-freshen")}catch(e){}location.reload()}
+async function refresh(){try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)if(r.scope===new URL("./",location.href).href)await r.unregister()}catch(e){}try{for(const k of await caches.keys())if(/^ygg-v\d+$/.test(k))await caches.delete(k)}catch(e){}try{sessionStorage.removeItem("ygg-freshen")}catch(e){}location.reload()}
 function dlg(){let d=document.getElementById("skver");if(d)d.remove();d=document.createElement("div");d.id="skver";d.className="skdlg on";
  const when=V.made?SK.ago(V.made):"unknown";const st=V.latest==null?"Could not check for updates (offline?).":stale()?"A newer version is ready: v"+V.latest+".":"You are on the latest version.";
  d.innerHTML=`<form style="width:min(420px,94vw)"><div style="display:flex;align-items:center"><h3 style="flex:1">Version</h3><button type="button" class="go" data-close style="background:#0b1019;color:var(--ink);border:1px solid var(--line);min-height:44px">Close</button></div><p style="margin:8px 0"><b>This device: v${V.cur||"?"}</b><br>Newest published: v${V.latest||"?"}<br>Data on this page: ${SK.esc(when)}</p><p class="mut" style="margin:0 0 10px">${SK.esc(st)}</p><button type="button" class="go" data-upd style="min-height:44px">Update and reload now</button></form>`;

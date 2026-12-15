@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>The World Tree</title>
 <meta name="claude:search" content="One living tree built from today's open data. Roots are earthquakes and tides, the trunk is the International Space Station, the canopy is the solar wind. Two pressure tubes show strain, and three games, a quake-proof bridge, a solar-wind skiff and aurora lanterns, play with the real numbers.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: a calm gardener who happens to read seismographs. PICTURE: a night tree with two glass tubes, a graph, and a chamber to play in.
@@ -43,7 +42,7 @@ h1{font:700 28px Sora;margin:4px 0 0}h2{font:700 19px Sora;margin:0 0 8px}h3{fon
 .res{display:flex;flex-wrap:wrap;gap:8px}
 .res div{flex:1 1 120px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#070b13}
 .res b{display:block;font:700 22px Sora}.res span{font-size:12px;color:var(--mut)}
-.tgrp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.tgrp button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:#0b1019;cursor:pointer;font-size:15px;font-weight:600;line-height:1.1;padding:4px 2px}.tgrp button small{display:block;font-weight:400;font-size:11px;opacity:.7;margin-top:2px}.tgrp button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.tabs button.off{display:none}.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tgrp{scroll-margin-top:64px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.tgrp button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:#0b1019;cursor:pointer;font-size:15px;font-weight:600;line-height:1.1;padding:4px 2px}.tgrp button small{display:block;font-weight:400;font-size:11px;opacity:.7;margin-top:2px}.tgrp button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.tabs button.off{display:none}.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:#0b1019;cursor:pointer;font-size:15px}
 .tabs button[aria-selected=true]{background:var(--acc);color:#041016;border-color:var(--acc);font-weight:600}
@@ -232,6 +231,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 8px;b
 <script src="data/feeds.js"></script><script src="data/land.js"></script><script src="core.js"></script><script src="vendor/satellite.min.js"></script><script src="orbit.js"></script><script src="worldstate.js"></script>
 <script>
 SK.nav("tree.html","#5dffa8");
+document.querySelectorAll("canvas.stage").forEach(cv=>SK.diagram(cv,drawAll));
 const $=i=>document.getElementById(i),esc=SK.esc,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 if(SK.reducedMotion)document.documentElement.classList.add("reduced");
 const fmtT=ms=>new Date(ms).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
@@ -322,7 +322,9 @@ function graph(){
 /* ---------------- tabs ---------------- */
 let TAB="bridge";
 const LASTG={};
-function tab(n){TAB=n;const gb=document.querySelector('.tabs button[data-tab="'+n+'"]'),gg=gb&&gb.dataset.g;LASTG[gg]=n;for(const b of document.querySelectorAll(".tabs button")){b.setAttribute("aria-selected",b.dataset.tab===n);b.classList.toggle("off",b.dataset.g!==gg)}for(const g of document.querySelectorAll(".tgrp button"))g.setAttribute("aria-pressed",g.dataset.grp===gg);for(const p of document.querySelectorAll(".panel"))p.hidden=p.id!=="p-"+n;
+function tab(n){
+  if(!document.getElementById("tb-"+n))return;
+  TAB=n;const gb=document.querySelector('.tabs button[data-tab="'+n+'"]'),gg=gb&&gb.dataset.g;LASTG[gg]=n;for(const b of document.querySelectorAll(".tabs button")){b.setAttribute("aria-selected",b.dataset.tab===n);b.classList.toggle("off",b.dataset.g!==gg)}for(const g of document.querySelectorAll(".tgrp button"))g.setAttribute("aria-pressed",g.dataset.grp===gg);for(const p of document.querySelectorAll(".panel"))p.hidden=p.id!=="p-"+n;
   if(n!=="skiff")skiff.run=false;if(n!=="lantern")lan.run=false;if(n!=="tower")tow.run=false;if(n!=="tsunami")tsu.run=false;if(n!=="relay")rl.run=false;if(n!=="shield")mg.run=false;drawAll()}
 document.querySelector(".tgrp").addEventListener("click",e=>{const g=e.target.closest("[data-grp]");if(!g)return;tab(LASTG[g.dataset.grp]||document.querySelector('.tabs button[data-g="'+g.dataset.grp+'"]').dataset.tab)});
 document.querySelector(".tabs").addEventListener("click",e=>{if(e.target.dataset.tab)tab(e.target.dataset.tab)});
@@ -348,7 +350,7 @@ $("bsrc").onchange=()=>{bridgeSrc();bq.res=null;bridgeDraw()};
 for(const [i,o] of [["bM","bMv"],["bD","bDv"]])$(i).oninput=()=>{$(o).textContent=$(i).value;bq.res=null;bridgeDraw()};
 $("bs").oninput=()=>{bq.res=null;bridgeDraw()};
 function bridgeDraw(){
-  const S=bq0(),m=WS.bridge(S.M,S.d,bs()),W=bcv.width,H=bcv.height,g=H-60,ph=Math.atan2(2*m.zeta*m.r,1-m.r*m.r);
+  const S=bq0(),m=WS.bridge(S.M,S.d,bs()),W=bcv.logicalWidth,H=bcv.logicalHeight,g=H-60,ph=Math.atan2(2*m.zeta*m.r,1-m.r*m.r);
   const w=2*Math.PI/m.Tg,tt=bq.t,gx=bq.run||bq.res&&SK.reducedMotion?clamp(m.ag*9.81/(w*w)*70,0,46)*Math.sin(w*tt):0;
   const rel=bq.run||bq.res&&SK.reducedMotion?clamp(m.travel*70,0,100)*Math.sin(w*tt-ph):0;
   const failing=bq.res&&!bq.res.pass&&(bq.t>2||SK.reducedMotion);
@@ -367,7 +369,7 @@ function bridgeDraw(){
   curve(S,m);
 }
 function curve(S,m){
-  const W=ccv.width,H=ccv.height,L=60,B=34,T=14,w=W-L-20,h=H-T-B,Y=v=>T+h-clamp(v/2,0,1)*h,X=s=>L+s*w;
+  const W=ccv.logicalWidth,H=ccv.logicalHeight,L=60,B=34,T=14,w=W-L-20,h=H-T-B,Y=v=>T+h-clamp(v/2,0,1)*h,X=s=>L+s*w;
   cX.clearRect(0,0,W,H);cX.fillStyle="#0a1220";cX.fillRect(0,0,W,H);cX.font="28px Inter,sans-serif";cX.fillStyle="#8b97ab";
   for(const v of [0,1,2]){cX.fillText(v===2?"2+":v,16,Y(v)+6)}cX.fillText("pillars",L,H-8);cX.fillText("springs",L+w-70,H-8);cX.fillText("damage",16,T+4);
   cX.strokeStyle="#8b97ab";cX.setLineDash([8,6]);cX.beginPath();cX.moveTo(L,Y(1));cX.lineTo(L+w,Y(1));cX.stroke();cX.setLineDash([]);
@@ -393,7 +395,7 @@ const skiff={run:false,lane:1,x:210,items:[],score:0,time:45,pr:0,stun:0,sail:0,
 const rnd=()=>{skiff.seed=(skiff.seed*16807)%2147483647;return skiff.seed/2147483647};
 function sailLocked(){return EFF&&EFF.vascular.cavitation}
 function skiffDraw(){
-  const W=kcv.width,H=kcv.height;kX.clearRect(0,0,W,H);const g=kX.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1a0f06");g.addColorStop(1,"#04070d");kX.fillStyle=g;kX.fillRect(0,0,W,H);
+  const W=kcv.logicalWidth,H=kcv.logicalHeight;kX.clearRect(0,0,W,H);const g=kX.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1a0f06");g.addColorStop(1,"#04070d");kX.fillStyle=g;kX.fillRect(0,0,W,H);
   kX.strokeStyle="#ffffff14";for(const x of [W/3,2*W/3]){kX.beginPath();kX.moveTo(x,0);kX.lineTo(x,H);kX.stroke()}
   for(const it of skiff.items){if(it.t==="orb"){kX.fillStyle="#ffd36b";kX.beginPath();kX.arc(it.x,it.y,12,0,7);kX.fill();kX.strokeStyle="#fff5";kX.stroke()}else{kX.fillStyle="#ff5d5d";kX.beginPath();kX.moveTo(it.x,it.y-18);kX.lineTo(it.x+14,it.y+14);kX.lineTo(it.x-14,it.y+14);kX.closePath();kX.fill()}}
   const px=skiff.x,py=H-70;kX.save();kX.translate(px,py);if(skiff.stun>0){kX.globalAlpha=.5}
@@ -407,14 +409,14 @@ function skiffDraw(){
   const sl=sailLocked();$("ksail").disabled=sl||!skiff.run||skiff.cd>0;$("ksail").textContent=sl?"Sail locked":skiff.sail>0?"Sailing":skiff.cd>0?"Sail "+Math.ceil(skiff.cd)+"s":"Solar sail";
 }
 function skiffStart(){const c=EFF.canopy,v=c.v||430,kp=c.kp==null?2:c.kp;
-  Object.assign(skiff,{run:true,lane:1,x:kcv.width/2,items:[],score:0,time:45,pr:EFF.vascular.pooling?45:0,stun:0,sail:0,cd:0,spawn:0,msg:"",
+  Object.assign(skiff,{run:true,lane:1,x:kcv.logicalWidth/2,items:[],score:0,time:45,pr:EFF.vascular.pooling?45:0,stun:0,sail:0,cd:0,spawn:0,msg:"",
     fall:clamp(180+(v-300)*.6,180,430),pFlare:.25+.5*clamp(kp/9,0,1),gust:c.bz!=null&&c.bz<-5,oc:kp>=5,relay:!!(EFF.omm&&window.__issNow&&__issNow.sun.state==="sunlit")&&!EFF.vascular.pooling});
   $("kv").className="verdict";$("kv").innerHTML=`Wind ${Math.round(v)} km/s sets the speed.${skiff.oc?" <b>Overcharge:</b> Kp is "+kp.toFixed(0)+", sparks count double and pressure climbs faster.":""}${skiff.gust?" Southward field: flares come in pairs.":""}${skiff.relay?" Station relay: sparks +10% while it is in sunlight.":EFF.vascular.pooling?" Pooling: station relay off and you start with a loaded fuse.":""}${sailLocked()?" Cavitation: sail locked.":""}`;
   if(!skiff.raf)skiff.raf=requestAnimationFrame(skiffLoop);
 }
 function skiffStep(dt){
   if(!skiff.run)return;skiff.time-=dt;skiff.cd=Math.max(0,skiff.cd-dt);skiff.sail=Math.max(0,skiff.sail-dt);
-  const W=kcv.width,H=kcv.height,tx=(skiff.lane+.5)*W/3;
+  const W=kcv.logicalWidth,H=kcv.logicalHeight,tx=(skiff.lane+.5)*W/3;
   if(skiff.stun>0){skiff.stun-=dt;if(skiff.stun<=0)skiff.pr=55}else skiff.x+=(tx-skiff.x)*Math.min(1,dt*12);
   skiff.pr=Math.max(0,skiff.pr-5*dt);
   skiff.spawn-=dt;if(skiff.spawn<=0){skiff.spawn=.55;const fl=rnd()<skiff.pFlare,ln=Math.floor(rnd()*3);skiff.items.push({t:fl?"flare":"orb",x:(ln+.5)*W/3,y:-20,ln});
@@ -444,7 +446,7 @@ const EC={x:640,y:260,re:26};
 function lanSlots(){const a=[];for(const pole of [-1,1])for(let i=0;i<7;i++)a.push({pole,i,x:EC.x+(i-3)*9,y:EC.y+pole*(EC.re+18+(i%2)*6),t:0});return a}
 lan.lit=lanSlots();
 function lanDraw(){
-  const W=lcv.width,H=lcv.height,Rpx=lan.Rm*EC.re;lX.clearRect(0,0,W,H);lX.fillStyle="#04070d";lX.fillRect(0,0,W,H);
+  const W=lcv.logicalWidth,H=lcv.logicalHeight,Rpx=lan.Rm*EC.re;lX.clearRect(0,0,W,H);lX.fillStyle="#04070d";lX.fillRect(0,0,W,H);
   lX.fillStyle="#ffd36b";lX.beginPath();lX.arc(-60,H/2,120,0,7);lX.fill();                         // the Sun, off the left edge
   lX.save();lX.translate(EC.x,EC.y);lX.rotate(-lan.tilt*Math.PI/180);
   lX.strokeStyle="#4a96e055";lX.lineWidth=2;for(const L of [2,3.4,5,7]){lX.beginPath();for(let a=-85;a<=85;a+=5){const la=a*Math.PI/180,r=L*Math.cos(la)**2*EC.re;const x=r*Math.cos(la),y=r*Math.sin(la);a===-85?lX.moveTo(-x,y):lX.lineTo(-x,y)}lX.stroke()}
@@ -476,7 +478,7 @@ function lanStep(dt){
       if(k>=1){const sl=lan.lit.filter(s=>s.pole===p.pole);const s=sl[Math.floor(lr()*sl.length)];if(s.t<=0){lan.score+=1;}s.t=4;p.dead=1}}
     else{p.x+=p.vx*dt;p.y+=p.vy*dt}
   }
-  lan.ps=lan.ps.filter(p=>!p.dead&&p.x<lcv.width+20&&p.y>-20&&p.y<lcv.height+20);
+  lan.ps=lan.ps.filter(p=>!p.dead&&p.x<lcv.logicalWidth+20&&p.y>-20&&p.y<lcv.logicalHeight+20);
   if(lan.time<=0)lanEnd();
 }
 function lanEnd(){lan.run=false;const sc=lan.score,s=Math.floor(sc/20);V.seeds+=s;V.best.lantern=Math.max(V.best.lantern,sc);WS.vault.save(V);questStep(2);
@@ -490,7 +492,7 @@ const icv=$("icv"),iX=icv.getContext("2d");let issRec=null,issPasses=null,issTic
 function issInit(){const omm=ORB.issOmm(SK.data);issRec=omm?ORB.recOf(omm):null;issPasses=null;window.__issNow=issNow()}
 function issNow(){return issRec?ORB.state(issRec,new Date()):null}
 function issDraw(){
-  const W=icv.width,H=icv.height,pr=SK.proj(W,H,[-180,-75,180,80]),st=window.__issNow=issNow(),lc=SK.loc();
+  const W=icv.logicalWidth,H=icv.logicalHeight,pr=SK.proj(W,H,[-180,-75,180,80]),st=window.__issNow=issNow(),lc=SK.loc();
   iX.clearRect(0,0,W,H);iX.fillStyle="#04070d";iX.fillRect(0,0,W,H);iX.fillStyle="#13243a";iX.strokeStyle="#2a4a72";iX.lineWidth=1;SK.drawLand(iX,pr,"#13243a","#2a4a72");
   if(st){const tr=ORB.track(issRec,new Date(),95,60);let last=null;iX.lineWidth=3;for(const p of tr){const [x,y]=pr(p[0],p[1]);if(last&&Math.abs(x-last[0])<W/2){iX.strokeStyle=p[2]==="eclipse"?"#4a5a78":"#ffd36b";iX.beginPath();iX.moveTo(last[0],last[1]);iX.lineTo(x,y);iX.stroke()}last=[x,y]}
     const [x,y]=pr(st.lat,st.lon);iX.fillStyle=st.sun.state==="eclipse"?"#9aa7c2":"#ffd36b";iX.beginPath();iX.arc(x,y,9,0,7);iX.fill();iX.strokeStyle="#fff";iX.lineWidth=2;iX.stroke()}
@@ -549,7 +551,7 @@ function towTension(){
   return {T:pull+soil+grav,evap:pull+soil};
 }
 function towDraw(){
-  const sp=towSp(),W=towCv.width,H=towCv.height,{T}=towTension();tow.T=T;
+  const sp=towSp(),W=towCv.logicalWidth,H=towCv.logicalHeight,{T}=towTension();tow.T=T;
   tX.clearRect(0,0,W,H);const g=tX.createLinearGradient(0,0,0,H);g.addColorStop(0,"#0b1a2c");g.addColorStop(1,"#0a1410");tX.fillStyle=g;tX.fillRect(0,0,W,H);
   tX.fillStyle="#3b2a1a";tX.fillRect(0,H-90,W,90);tX.fillStyle=tow.dry?"#6b5a3a":"#2d4a63";tX.fillRect(0,H-70,W,70);          // soil, groundwater
   tX.fillStyle="#8b97ab";tX.font="14px Inter,sans-serif";tX.fillText(tow.dry?"dry soil":"groundwater",10,H-14);
@@ -609,7 +611,7 @@ function cpGrid(){
 function cpVal(lat,lon){let best=0;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const k=Math.round(lon+a)+","+Math.round(lat+b);const v=cp.grid.get(k);if(v&&Math.hypot(a,b)<=2.3)best=Math.max(best,v)}return best}
 const cpDark=(lat,lon)=>{const e=ORB.sunElev(lat,lon,new Date());return e<-12?1:e<-6?0.4:0}
 function cpDraw(){
-  cpGrid();const W=cpCv.width,H=cpCv.height,pr=SK.proj(W,H,[-180,-75,180,85]),o=(SK.data.space||{}).ovation,kp=EFF&&EFF.canopy.kp;
+  cpGrid();const W=cpCv.logicalWidth,H=cpCv.logicalHeight,pr=SK.proj(W,H,[-180,-75,180,85]),o=(SK.data.space||{}).ovation,kp=EFF&&EFF.canopy.kp;
   aX.clearRect(0,0,W,H);aX.fillStyle="#04070d";aX.fillRect(0,0,W,H);SK.drawLand(aX,pr,"#223f63","#4a7ab0");
   aX.fillStyle="#00000044";for(let lat=-72;lat<=82;lat+=4)for(let lon=-180;lon<180;lon+=4){if(ORB.sunElev(lat,lon,new Date())>0){const [x,y]=pr(lat,lon);aX.fillRect(x-W/180,y-W/180,W/90,W/90)}}   // daylight is darkened out of the way: lit places are dimmed
   if(o&&o.p)for(const r of o.p){const lo=r[0]>180?r[0]-360:r[0];if(r[1]<-75||r[1]>85)continue;const [x,y]=pr(r[1],lo);const a=clamp(r[2]/Math.max(20,cp.max),0.08,1);aX.fillStyle=`rgba(93,255,168,${a*.9})`;aX.fillRect(x-2,y-2,4,4)}
@@ -621,7 +623,7 @@ function cpScore(){
   const lines=cp.marks.map((m,i)=>`${i+1}. ${Math.abs(m.lat).toFixed(0)}°${m.lat<0?"S":"N"} ${Math.abs(m.lon).toFixed(0)}°${m.lon<0?"W":"E"}: forecast ${m.v}, ${m.d===1?"dark sky":m.d?"twilight":"too bright"}`);
   const sc=cp.marks.reduce((a,m)=>a+m.v*m.d,0);return {lines,sc:Math.round(sc)}}
 cpCv.addEventListener("pointerdown",e=>{
-  if(cp.marks.length>=3)return;cpGrid();const r=cpCv.getBoundingClientRect(),W=cpCv.width,H=cpCv.height,pr=SK.proj(W,H,[-180,-75,180,85]);
+  if(cp.marks.length>=3)return;cpGrid();const r=cpCv.getBoundingClientRect(),W=cpCv.logicalWidth,H=cpCv.logicalHeight,pr=SK.proj(W,H,[-180,-75,180,85]);
   const px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H;let best=null,bd=1e9;
   for(let lat=-75;lat<=85;lat+=1)for(let lon=-180;lon<180;lon+=2){const [x,y]=pr(lat,lon),d=(x-px)**2+(y-py)**2;if(d<bd){bd=d;best={lat,lon}}}
   best.v=Math.round(cpVal(best.lat,best.lon));best.d=cpDark(best.lat,best.lon);cp.marks.push(best);$("cpN").textContent=cp.marks.length;
@@ -675,7 +677,7 @@ function tsuFront(pr,s,dKm){
     const [x,y]=pr(la/r,lo);if(px===null||Math.abs(x-px)>pr.k*90)sX.moveTo(x,y);else sX.lineTo(x,y);px=x}
   sX.stroke()}
 function tsuDraw(){
-  const W=tsuCv.width,H=tsuCv.height,pr=SK.proj(W,H,[-180,-75,180,85]);if(!tsu.src)tsuBuild();const s=tsu.src;
+  const W=tsuCv.logicalWidth,H=tsuCv.logicalHeight,pr=SK.proj(W,H,[-180,-75,180,85]);if(!tsu.src)tsuBuild();const s=tsu.src;
   sX.clearRect(0,0,W,H);sX.fillStyle="#04070d";sX.fillRect(0,0,W,H);SK.drawLand(sX,pr,"#223f63","#4a7ab0");
   const d=TSU_C*tsu.t/60;
   if(d>0){for(let k=0;k<3;k++){const dd=d-k*350;if(dd<=0)continue;sX.strokeStyle=`rgba(108,184,255,${.9-k*.3})`;sX.lineWidth=4-k;tsuFront(pr,s,Math.min(dd,19900))}}
@@ -686,7 +688,7 @@ function tsuDraw(){
     sX.fillStyle="#e8eefb";sX.fillText(t.n,x+12,y+(t.n==="Hilo"?24:-10))}
   $("tsuT").textContent="Wave clock "+(tsu.t/60).toFixed(1)+" h"}
 tsuCv.addEventListener("pointerdown",e=>{
-  if(!tsu.run)return;const r=tsuCv.getBoundingClientRect(),W=tsuCv.width,H=tsuCv.height,pr=SK.proj(W,H,[-180,-75,180,85]);
+  if(!tsu.run)return;const r=tsuCv.getBoundingClientRect(),W=tsuCv.logicalWidth,H=tsuCv.logicalHeight,pr=SK.proj(W,H,[-180,-75,180,85]);
   const px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H;let bi=-1,bd=60*60;
   tsu.towns.forEach((t,i)=>{const [x,y]=pr(t.la,t.lo),d=(x-px)**2+(y-py)**2;if(d<bd){bd=d;bi=i}});if(bi>=0)tsuRing(bi)});
 $("tsuGo").onclick=()=>{tsuLoop.l=performance.now();tsuStart()};
@@ -718,7 +720,7 @@ function rlStep(dt){
     $("rlVerd").textContent=`Lap complete. Science ${pts}. Battery low point ${Math.round(rl.low)}% at minute ${Math.round(rl.lowAt)}. ${rl.safeMin>0?"Safe mode for "+Math.round(rl.safeMin)+" min, when no science ran.":"The station never needed safe mode."} Banked ${g} spark.`}}
 function rlLoop(now){rl.raf=0;const dt=Math.min(.05,(now-(rlLoop.l||now))/1000);rlLoop.l=now;rlStep(dt);rlDraw();if(rl.run&&TAB==="relay")rl.raf=requestAnimationFrame(rlLoop)}
 function rlDraw(){
-  if(!rl.sched.length)rlInit();const W=rlCv.width,H=rlCv.height,px=m=>40+m/RL_MIN*(W-60),by=y=>110+(100-y)/100*210;
+  if(!rl.sched.length)rlInit();const W=rlCv.logicalWidth,H=rlCv.logicalHeight,px=m=>40+m/RL_MIN*(W-60),by=y=>110+(100-y)/100*210;
   rX.clearRect(0,0,W,H);rX.fillStyle="#04070d";rX.fillRect(0,0,W,H);
   for(let m=0;m<RL_MIN;m++){const l=rl.sched[m];rX.fillStyle=l===1?"#ffb54766":l===.5?"#ffb54733":"#1a2438";rX.fillRect(px(m),30,px(m+1)-px(m)+1,56)}
   rX.fillStyle="#e8eefb";rX.font="600 22px Sora,sans-serif";rX.fillText("Sunlit (amber) and shadow (dark)",40,22);
@@ -751,7 +753,7 @@ function mgStep(dt){if(!mg.run)return;const k=mgNow();mg.t+=dt;
     const minR=Math.min(...mg.hist.map(h=>h[1]));$("mgVerd").textContent=`Storm over. Science ${pts}. The boundary was squeezed in to ${minR.toFixed(1)} Earth radii. ${lost.length?"Lost: "+lost.join(", ")+".":"No satellite was lost."} Banked ${g} spark.`}}
 function mgLoop(now){mg.raf=0;const dt=Math.min(.05,(now-(mgLoop.l||now))/1000);mgLoop.l=now;mgStep(dt);mgDraw();if(mg.run&&TAB==="shield")mg.raf=requestAnimationFrame(mgLoop)}
 function mgBtns(){mg.sats.forEach((x,i)=>{const b=$("mgB"+i);b.setAttribute("aria-pressed",x.safe);b.textContent=`${x.n}, ${x.r}: ${x.lost?"lost":x.safe?"safe mode":"awake"}`;b.disabled=x.lost})}
-function mgDraw(){const cv=$("mgCv"),X=cv.getContext("2d"),W=cv.width,H=cv.height;if(!mg.hist.length&&!mg.run)mgInit();const k=mgNow();
+function mgDraw(){const cv=$("mgCv"),X=cv.getContext("2d"),W=cv.logicalWidth,H=cv.logicalHeight;if(!mg.hist.length&&!mg.run)mgInit();const k=mgNow();
   X.clearRect(0,0,W,H);X.fillStyle="#04070d";X.fillRect(0,0,W,H);
   const px=(r,th)=>[MG_CX+r*MG_RE*Math.cos(th),MG_CY-r*MG_RE*Math.sin(th)];
   X.strokeStyle="#ffb54733";X.lineWidth=2;for(let y=30;y<H;y+=42){const o=(performance.now()/6+y*7)%90;for(let x=W;x>40;x-=90){const ax=x-o,th=Math.atan2(MG_CY-y,ax-MG_CX),rr=Math.hypot(ax-MG_CX,y-MG_CY)/MG_RE;if(rr<mgRmp(Math.min(Math.abs(th),2.6),k.pd,k.bz)+.4)continue;X.beginPath();X.moveTo(ax,y);X.lineTo(ax-24,y);X.stroke()}}   // solar wind arrows
@@ -766,7 +768,12 @@ $("mgGo").onclick=()=>{mgLoop.l=performance.now();mgStart()};
 /* ---------------- start ---------------- */
 issInit();tab("bridge");
 for(const k of ["bM","bD"])$(k).oninput();
-load(false).then(()=>{bridgeSrc();bridgeDraw();if(new URLSearchParams(location.search).get("tab"))tab(new URLSearchParams(location.search).get("tab"))});
+load(false).then(()=>{bridgeSrc();bridgeDraw()});
+const requestedTab=new URLSearchParams(location.search).get("tab");
+if(requestedTab && document.getElementById("tb-"+requestedTab)){
+  tab(requestedTab);
+  requestAnimationFrame(()=>document.querySelector(".tgrp").scrollIntoView());
+}
 setInterval(()=>{if(document.hidden)return;window.__issNow=issNow();if(TAB==="iss")issDraw();else issText()},2000);
 window.__tree={rl,rlStart,rlStep,rlDraw,rlInit,tsu,tsuStart,tsuStep,tsuDraw,tsuRing,tsuBuild,TOWNS,TSU_C,gcKm,cp,cpDraw,cpVal,cpDark,cpGrid,tow,towStart,towStep,towDraw,plc,plcAt,SPECIES,WS,get ST(){return ST},get EFF(){return EFF},setMode,tab,bq,skiff,lan,skiffStart,skiffStep,skiffDraw,lanStart,lanStep,lanDraw,bridgeGo,issDraw,get V(){return V}};
 </script></body></html>

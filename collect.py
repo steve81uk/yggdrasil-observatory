@@ -191,15 +191,21 @@ def gibs_today():
     import base64
     for back in (1, 2, 3):
         d = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=back)).strftime("%Y-%m-%d")
-        url = ("https://wvs.earthdata.nasa.gov/api/v1/snapshot?REQUEST=GetSnapshot&LAYERS=VIIRS_NOAA20_CorrectedReflectance_TrueColor"
-               f"&CRS=EPSG:4326&TIME={d}&BBOX=-90,-180,90,180&FORMAT=image/jpeg&WIDTH=2048&HEIGHT=1024")
-        b = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA["User-Agent"]}), timeout=90).read()
-        if len(b) > 100000:
-            p = os.path.join(HERE, "data", "today.js")
-            with open(p + ".tmp", "w") as f:
-                f.write('window.SKOLL_TODAY={date:"%s",img:"data:image/jpeg;base64,%s"};\n' % (d, base64.b64encode(b).decode()))
-            os.replace(p + ".tmp", p)
-            return d
+        for width in (4096, 2048):
+            url = ("https://wvs.earthdata.nasa.gov/api/v1/snapshot?REQUEST=GetSnapshot&LAYERS=VIIRS_NOAA20_CorrectedReflectance_TrueColor"
+                   f"&CRS=EPSG:4326&TIME={d}&BBOX=-90,-180,90,180&FORMAT=image/jpeg&WIDTH={width}&HEIGHT={width//2}")
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA["User-Agent"]}), timeout=30) as response:
+                    b = response.read()
+            except (OSError, urllib.error.URLError) as exc:
+                print(f"  no {width}px Earth mosaic for {d}: {exc}")
+                continue
+            if len(b) > 100000 and b.startswith(b"\xff\xd8") and b.endswith(b"\xff\xd9"):
+                p = os.path.join(HERE, "data", "today.js")
+                with open(p + ".tmp", "w") as f:
+                    f.write('window.SKOLL_TODAY={date:"%s",width:%d,img:"data:image/jpeg;base64,%s"};\n' % (d, width, base64.b64encode(b).decode()))
+                os.replace(p + ".tmp", p)
+                return d
     raise RuntimeError("no usable mosaic")
 
 def donki():
@@ -374,9 +380,10 @@ def run():
     os.replace(tmp, OUT)
     print("  wrote", OUT, f"{os.path.getsize(OUT)//1024} KB")
 
-if "--loop" in args:
-    mins = arg("--loop", 10)
-    while True:
-        run(); time.sleep(mins * 60)
-else:
-    run()
+if __name__ == "__main__":
+    if "--loop" in args:
+        mins = arg("--loop", 10)
+        while True:
+            run(); time.sleep(mins * 60)
+    else:
+        run()

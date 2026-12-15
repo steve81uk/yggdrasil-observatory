@@ -3,13 +3,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>View from a satellite</title>
 <meta name="claude:search" content="Pick a real satellite and ride along with it. See Earth from its true current position, look down at the planet, out into space, or ahead along its path. Positions are computed live from CelesTrak orbital elements.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: a friendly mission guide, plain words, real numbers.
    PICTURE: you sit on a real satellite at its true current position. Earth below with day and night, stars all around, drag to look. */
 body{overflow:hidden}
-#stage{position:fixed;inset:53px 0 0 0;touch-action:none}
+#stage{position:fixed;inset:var(--bar-h) 0 0 0;touch-action:none}
 #stage canvas{width:100%;height:100%;display:block}
 .hud{position:fixed;z-index:5}
 .tl{left:12px;top:64px;width:min(340px,calc(100% - 24px))}
@@ -53,7 +52,7 @@ $("tg").onclick=()=>$("tg").parentNode.classList.toggle("open");
 const renderer=new THREE.WebGLRenderer({antialias:true});stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.0005,900),sunU={value:new THREE.Vector3(1,0,0)},tl=new THREE.TextureLoader();
 const L=(a,b,r)=>new THREE.Vector3(...SK.ll(a,b,r));
-const earth=new THREE.Mesh(new THREE.SphereGeometry(1,96,72),new THREE.ShaderMaterial({uniforms:{day:{value:tl.load(SKOLL_TEX.day)},night:{value:tl.load(SKOLL_TEX.night)},sun:sunU},
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1,96,72),new THREE.ShaderMaterial({uniforms:{day:{value:SK.earthTexture(tl,"day",renderer)},night:{value:SK.earthTexture(tl,"night",renderer)},sun:sunU},
  vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vN=normal;vV=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float d=dot(normalize(vN),normalize(sun));float m=smoothstep(-.12,.18,d);vec3 c=mix(texture2D(night,vUv).rgb*1.5+vec3(.01,.015,.03),texture2D(day,vUv).rgb*(.25+.95*max(d,0.)),m);c+=vec3(.25,.5,1.)*pow(1.-max(dot(vV,vec3(0,0,1)),0.),3.)*(.25+.75*m);gl_FragColor=vec4(c,1.);}`}));
 scene.add(earth);
@@ -61,8 +60,8 @@ scene.add(earth);
  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false})))}
 const sunDot=new THREE.Mesh(new THREE.SphereGeometry(6,16,12),new THREE.MeshBasicMaterial({color:0xfff2b0}));scene.add(sunDot);
 const mdl=new THREE.Group();{const b=new THREE.Mesh(new THREE.BoxGeometry(.004,.004,.006),new THREE.MeshBasicMaterial({color:0xd8dde6}));mdl.add(b);for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.012,.0006,.005),new THREE.MeshBasicMaterial({color:0x2a5ac8}));p.position.x=s*.0095;mdl.add(p)}mdl.visible=false;scene.add(mdl)}
-function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
-new ResizeObserver(size).observe(stage);size();
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(SK.pixelRatio());renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener("detailchange",size);new ResizeObserver(size).observe(stage);size();
 /* look controls: drag to look around, pinch or wheel to zoom */
 const lk={yaw:0,pitch:0};let drag=null,pts=new Map(),pd=0;
 stage.addEventListener("pointerdown",e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag=[e.clientX,e.clientY];if(pts.size===2){const a=[...pts.values()];pd=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
@@ -76,7 +75,7 @@ function geo(s,d){const pv=satellite.propagate(s.rec,d);if(!pv||!pv.position)ret
 let info=null;
 function facts(){if(!cur)return;$("fact").innerHTML=({down:"Looking straight down at the Earth under the satellite.",out:"Looking away from Earth into space. The Sun is the bright dot when it is in view.",ahead:"Looking along the path the satellite is flying.",chase:"A view from just behind and above the satellite."})[mode]+" Drag to look around, pinch or scroll to zoom."}
 const up=new THREE.Vector3(),fw=new THREE.Vector3(),rt=new THREE.Vector3(),tmp=new THREE.Vector3(),q=new THREE.Quaternion();
-function frame(){requestAnimationFrame(frame);if(!cur)return;const d=new Date(),g=geo(cur,d);if(!g){$("kv").innerHTML="<span>Orbit data</span><b>not available</b>";renderer.render(scene,cam);return}
+function frame(){if(window.SKPORTAL){requestAnimationFrame(frame);return}requestAnimationFrame(frame);if(!cur)return;const d=new Date(),g=geo(cur,d);if(!g){$("kv").innerHTML="<span>Orbit data</span><b>not available</b>";renderer.render(scene,cam);return}
  info=g;const r=1+g.h/ER,p=L(g.la,g.lo,r),g2=geo(cur,new Date(+d+8000)),p2=g2?L(g2.la,g2.lo,1+g2.h/ER):p.clone().add(new THREE.Vector3(0,0,.01));
  up.copy(p).normalize();fw.copy(p2).sub(p).normalize();rt.crossVectors(fw,up).normalize();
  const s=SK.sun(d);sunU.value.set(...SK.ll(s.lat,s.lon,1));sunDot.position.copy(L(s.lat,s.lon,500));

@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Ragnarök lab</title>
 <meta name="claude:search" content="A worst-case scenario lab on a world map. Drop an asteroid anywhere and see crater, fireball, blast and burn rings from the Collins, Melosh and Marcus impact equations; unleash a Carrington-class solar storm against today's real space weather and satellites; erupt a supervolcano and watch its ash ride today's real winds. Each disaster is paired with its line from the Norse Eddas.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: a calm emergency planner who also reads sagas. Honest numbers, no gore.
@@ -156,7 +155,7 @@ function quote(k){const q=ED[k];return q?`<blockquote>${esc(q.text)}<small>${esc
 function place(name,ll){if(Array.isArray(name)){ll=name;name=null}at=[ll[0],ll[1]];at.name=name;if(S==="impact")showImpact(true);if(S==="volcano")showVolcano();
  const [bx,by]=pr(at[0],at[1]);let z=1.8;if(S==="impact"&&IMR){const x=Math.max(IMR.pw<1.9e7?IMR.pw:0,IMR.p1,IMR.burn3,IMR.Dfr)/1000;z=Math.max(1,Math.min(30,900/(x+15)))}PZ.focus(bx,by,z)}
 cv.addEventListener("click",e=>{if(PZ.moved)return;const r=cv.getBoundingClientRect();const [bx,by]=PZ.toBase(e.clientX-r.left,e.clientY-r.top);const [la,lo]=pr.inv(bx,by);if(S==="impact"||S==="volcano")place([la,lo])});
-$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.s==="zombie"){location.href="outbreak.html";return}S=b.dataset.s;[...$("tabs").children].forEach(x=>x.setAttribute("aria-pressed",x===b));at=null;IMR=null;ash=[];
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.s==="zombie"){SK.go("outbreak.html");return}S=b.dataset.s;[...$("tabs").children].forEach(x=>x.setAttribute("aria-pressed",x===b));at=null;IMR=null;ash=[];
  ({impact:ctlImpact,storm:ctlStorm,volcano:ctlVolcano,star:ctlStar})[S]();if(S==="impact"||S==="volcano")$("res").innerHTML=`<h2 style="font-size:22px">Click the map</h2><p class="mut" style="font-size:14px">Anywhere on Earth. Try your own town, then the middle of an ocean.</p>${quote(S==="impact"?"surt":"fimbul")}`};
 const layer=(key,fn)=>{if(layer.c[key])return layer.c[key];const c=document.createElement("canvas");c.width=BW;c.height=BH;fn(c.getContext("2d"));for(const k in layer.c)if(k.split(":")[0]===key.split(":")[0])delete layer.c[k];return layer.c[key]=c};layer.c={};
 let last=0;

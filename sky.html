@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Sky</title>
 <meta name="claude:search" content="A live planisphere of the real night sky over a chosen place, with five thousand stars coloured by temperature, constellation figures, the Milky Way, the planets and the Moon's phase, plus myth notes from Greek and Norse tradition. A second view is a solar-system orrery with time travel, distances and light travel times, asteroids passing Earth and upcoming rocket launches. Like a planetarium app and an orrery in one.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: a planetarium after closing time, the lights low and the dome all yours.
@@ -118,7 +117,7 @@ function card(){const c=$("card");if(!picked){c.innerHTML=`<b>Tap a ${view==="sk
 function lists(){const el=$("list");if(view==="sky"){const vis=bodies.filter(b=>b.alt>0&&b.n!=="Sun").map(b=>b.n);el.innerHTML=`<h3>Up now over ${esc(SK.loc().name)}</h3><div class="mut">${vis.length?esc(vis.join(", ")):"No planets above the horizon right now."}</div><h3 style="margin-top:10px">Myths in the sky</h3><div class="mut">Tap a constellation name for its story, Greek and Norse.</div>`}
   else{const L=(SK.data.launches||[]).filter(l=>new Date(l[1])>Date.now()-36e5);el.innerHTML=`<h3>Next rocket launches</h3>`+(L.length?L.slice(0,8).map(l=>`<div class="li"><span>${esc(l[0])}<br><span class="mut" style="font-size:12px">${esc(l[4]||"")}</span></span><b style="font-size:13px">${esc(new Date(l[1]).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</b></div>`).join(""):`<div class="mut">Run collect.py for launch data.</div>`)}}
 let last=performance.now(),lt=0;
-function frame(t){const dt=(t-last)/1000;last=t;if(!W){requestAnimationFrame(frame);return}
+function frame(t){if(window.SKPORTAL){requestAnimationFrame(frame);return}const dt=(t-last)/1000;last=t;if(!W){requestAnimationFrame(frame);return}
   if(playing){shift+=dt*(view==="orrery"?864e5*6:36e5*.25)*1000/1000;}
   const d=T();$("clk").textContent=d.toLocaleString([],{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});$("tsr").textContent=shift?(shift>0?"+":"")+(Math.abs(shift)>864e5*2?(shift/864e5).toFixed(0)+" days":(shift/36e5).toFixed(1)+" h"):"now";
   $("ttl").textContent=view==="sky"?"Sky over you":"Solar system";$("tg").style.display=view==="sky"?"flex":"none";

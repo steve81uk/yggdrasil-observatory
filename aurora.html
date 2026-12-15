@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sköll Aurora Watch</title>
 <meta name="claude:search" content="A live 3D globe showing the NOAA aurora oval, the solar wind streaming onto Earth's magnetic shield, and a verdict on whether the Northern Lights are visible from a chosen location tonight. Visitors drag the planet, pick a location, and read Kp forecasts and solar wind charts. Dark space-observatory look, like a mission-control aurora forecast.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: calm mission control at night, precise, a little awe.
@@ -29,7 +27,7 @@ button,input{font:inherit;color:inherit}
 <body>
 
 <style>
-.hero{position:relative;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);min-height:min(calc(100vh - 53px),900px);border-bottom:1px solid var(--line)}
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);min-height:min(calc(100vh - var(--bar-h)),900px);border-bottom:1px solid var(--line)}
 #stage{position:relative;min-height:520px;cursor:grab;touch-action:none;background:radial-gradient(ellipse at 40% 45%,#0c1730 0,#05070d 65%)}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #stage:active{cursor:grabbing}
@@ -177,7 +175,7 @@ table.m th{color:var(--mut);font-weight:400;font-size:13px}
 <script>
 {
 const SNAP=(window.SKOLL_DATA&&SKOLL_DATA.space)||null;
-const DAY=SKOLL_TEX.day,NIGHT=SKOLL_TEX.night;SK.nav("aurora.html","#5dffa8");
+SK.nav("aurora.html","#5dffa8");
 const API="https://services.swpc.noaa.gov/";
 const PLACES=[["Edinburgh",55.953,-3.189],["Shetland",60.39,-1.2],["Reykjavík",64.146,-21.942],["Tromsø",69.649,18.956],["Fairbanks",64.838,-147.716]];
 const $=id=>document.getElementById(id);
@@ -266,7 +264,7 @@ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.05,200);
 const ll=(la,lo,r=1)=>{const p=(lo+180)*R,t=la*R;return new THREE.Vector3(-Math.cos(p)*Math.cos(t)*r,Math.sin(t)*r,Math.sin(p)*Math.cos(t)*r)};
 const tl=new THREE.TextureLoader();
 const sunU={value:new THREE.Vector3(1,0,0)};
-const earthMat=new THREE.ShaderMaterial({uniforms:{day:{value:tl.load(DAY)},night:{value:tl.load(NIGHT)},sun:sunU},
+const earthMat=new THREE.ShaderMaterial({uniforms:{day:{value:SK.earthTexture(tl,"day",renderer)},night:{value:SK.earthTexture(tl,"night",renderer)},sun:sunU},
  vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vN=normal;vV=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float d=dot(normalize(vN),normalize(sun));float m=smoothstep(-.12,.18,d);vec3 dc=texture2D(day,vUv).rgb*(.25+.95*max(d,0.));vec3 nc=texture2D(night,vUv).rgb*1.6+vec3(.01,.015,.03);vec3 c=mix(nc,dc,m);float rim=pow(1.-max(dot(vV,vec3(0,0,1)),0.),3.);c+=vec3(.25,.5,1.)*rim*(.25+.75*m);gl_FragColor=vec4(c,1.);}`});
 const earth=new THREE.Mesh(new THREE.SphereGeometry(1,128,96),earthMat);scene.add(earth);
@@ -312,9 +310,9 @@ stage.addEventListener("pointerup",()=>drag=null);
 stage.addEventListener("wheel",e=>{e.preventDefault();dist=Math.max(1.8,Math.min(14,dist*(1+Math.sign(e.deltaY)*.08)));lastInput=Date.now()},{passive:false});
 let pinch=null;stage.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch)dist=Math.max(1.8,Math.min(14,dist*pinch/d));pinch=d}},{passive:true});stage.addEventListener("touchend",()=>pinch=null);
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
-function size(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w/h<1&&!size.done){dist=Math.min(9,4.3/(w/h)*.8);size.done=1}}
+function size(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(SK.pixelRatio());renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w/h<1&&!size.done){dist=Math.min(9,4.3/(w/h)*.8);size.done=1}}
 let lt=performance.now();
-function frame(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;
+function frame(t){if(window.SKPORTAL){requestAnimationFrame(frame);return}const dt=Math.min(.05,(t-lt)/1000);lt=t;
   if(!auto&&Date.now()-lastInput>8000)auto=true;
   if(auto&&!RM)taz+=dt*2.2;
   az+=(taz-az)*Math.min(1,dt*3);el+=(tel-el)*Math.min(1,dt*3);
@@ -372,7 +370,7 @@ replay();
 function apply(src){D=src;G=grid();buildAurora();windParams();sunUpdate();aiPanel();verdict();charts();
   const ob=new Date(D.ovation.obs);$("badge").className="badge"+(live?" live":"");
   $("btxt").textContent=(live?"Live · NOAA, updated ":"Snapshot · NOAA data from ")+ob.toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"})}
-if(renderer){stage.prepend(renderer.domElement);new ResizeObserver(size).observe(stage);size();placeMarker();requestAnimationFrame(frame)}
+if(renderer){stage.prepend(renderer.domElement);addEventListener("detailchange",size);new ResizeObserver(size).observe(stage);size();placeMarker();requestAnimationFrame(frame)}
 else{$("btxt").textContent="3D needs WebGL; figures below still work"}
 if(SNAP)apply(SNAP);
 async function refresh(){try{const d=await loadLive();if(d.ovation.p.length){live=true;apply(d)}}catch(e){if(!live)$("btxt").textContent+=" (live feed unavailable here)"}}

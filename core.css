@@ -25,7 +25,7 @@ button,input,select{font:inherit;color:inherit}
 .skdlg .go{background:var(--acc);color:#041016;font-weight:600;border:0}
 .badge{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border:1px solid var(--line);border-radius:99px;background:#0b1019cc;font-size:13px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
-.stagefill{position:relative;height:calc(100vh - 53px);min-height:480px}
+.stagefill{position:relative;height:calc(100vh - var(--bar-h));min-height:480px}
 .stagefill>canvas,.stagefill>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;z-index:3;pointer-events:none}
 .hud .pe,.hud.pe{pointer-events:auto}
@@ -70,7 +70,7 @@ html.skquake body{animation:skq .18s 8;box-shadow:inset 0 0 160px rgba(255,60,30
 .skmin>*:not(:first-child):not(.skmb){display:none!important}
 .skmin>:first-child+*:not(.skmb){display:block!important}
 .skmin h1{font-size:20px!important}
-.stagefill{height:calc(100dvh - 53px)}
+.stagefill{height:calc(100dvh - var(--bar-h))}
 @media (max-width:760px){
  .skbar{padding:6px 8px;gap:2px}.skbar a.m,.skbar button.m{padding:6px 9px;font-size:13px}.skbar .loc{font-size:12px}
  .card{padding:10px 12px;border-radius:14px}
@@ -106,16 +106,8 @@ body{animation:skarrive .45s ease-out both}
 
 /* immersive landscape: on phones turned sideways (and in fullscreen) the bar steps aside and games take the whole screen */
 html.skimm .skbar{display:none}
-html.skimm #c,html.skimm #stage{top:0!important;height:100vh!important;height:100dvh!important}
-html.skimm #lines,html.skimm #touch,html.skimm #flash,html.skimm #photo,html.skimm #cc{inset:0!important;height:100%!important}
 html.skimm .tl,html.skimm .mm,html.skimm #skyhud,html.skimm #tgt,html.skimm #score,html.skimm #shield,html.skimm #sc,html.skimm #live,html.skimm .sl,html.skimm .ky{top:calc(env(safe-area-inset-top) + 8px)!important}
-html.skimm .qt{top:calc(env(safe-area-inset-top) + 112px)!important}
 html.skimm #prompt{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 10px)!important;left:50%!important;transform:translateX(-50%)!important}
-html.skimm .tl,html.skimm .tl.card{left:calc(env(safe-area-inset-left) + 52px)!important}
-#skfab{position:fixed;z-index:70;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 8px);width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(8,12,22,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--acc);font:700 18px Sora;display:none;cursor:pointer}
-html.skimm #skfab{display:grid;place-items:center}
-#skfs{position:fixed;z-index:70;right:calc(env(safe-area-inset-right) + 8px);top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(8,12,22,.5);color:#fff;font-size:18px;display:none;cursor:pointer}
-@media (pointer:coarse){#skfs{display:grid;place-items:center}}
 /* press and hold: a peek card for any page link */
 .skpeek{position:fixed;z-index:110;width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:16px;background:linear-gradient(145deg,rgba(22,30,48,.92),rgba(8,12,22,.9));border:1px solid color-mix(in srgb,var(--acc) 50%,transparent);box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 30px color-mix(in srgb,var(--acc) 25%,transparent);backdrop-filter:blur(16px);animation:skpk .22s cubic-bezier(.2,.9,.3,1.3) both}
 .skpeek b{font:700 18px Sora;display:block}.skpeek span{font-size:13px;color:var(--mut)}.skpeek small{display:inline-block;margin-top:8px;font:500 12px "JetBrains Mono",monospace;color:var(--acc)}.skpeek em{float:right;font-style:normal;font-size:12px;color:var(--mut)}
@@ -136,7 +128,6 @@ html.skimm #skfab{display:grid;place-items:center}
  html.skimm .qt{display:none!important}html.skimm .mm{width:86px!important;height:86px!important;right:calc(env(safe-area-inset-right) + 10px)!important}
  html.skimm #hint{max-width:46vw!important;font-size:11px!important}
  html.skimm #live{width:min(240px,32vw)!important;font-size:11px!important}
- html.skimm #skfs{top:auto;bottom:calc(env(safe-area-inset-bottom) + 10px);right:50%;transform:translateX(50%)}
 }
 
 /* Norse layer: ravens and the squirrel */
@@ -194,3 +185,94 @@ html:has(.stagefill){overscroll-behavior:none}
 .src{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 9px;border-radius:6px;border:1px dashed currentColor}
 .src.obs{color:var(--yg-aurora)}.src.fc{color:var(--yg-solar)}.src.sim{color:var(--yg-violet)}.src.hist{color:#9aa4b2}.src.warn{color:var(--yg-coral)}
 .prov{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:12px;color:var(--mut);margin:8px 0 0}.prov dt{font-weight:600;color:var(--ink)}.prov dd{margin:0}
+
+/* The frame, games and maps all agree on where the viewport starts. */
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(vendor/fonts/inter.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:100 800;font-display:swap;src:url(vendor/fonts/sora.woff2) format("woff2")}
+:root{--bar-h:60px;--ui:1}
+html.skimm,html.skembed{--bar-h:0px}
+.stagefill{min-height:0;height:calc(100dvh - var(--bar-h))}
+.skbar{height:var(--bar-h);padding:0 clamp(12px,3vw,70px);gap:4px;overflow:visible;background:#060d1bee}
+.skbar .brand{font:650 18px Sora,system-ui;letter-spacing:-.04em;display:flex;align-items:center;gap:10px;margin-right:18px}
+.skbar .brand b{order:-1;display:grid;place-items:center;font:24px/1 sans-serif;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 60%,transparent);border-radius:50%;width:32px;height:32px}
+.skbar .loc{display:flex;align-items:center;gap:6px;min-width:0}
+.skbar #sklocb{max-width:148px;overflow:hidden;text-overflow:ellipsis}
+.skbar #sklocb:before{content:"◎";color:var(--acc);margin-right:7px}
+.skbar #skwb,.skbar #skfull{border:1px solid #ffffff29;background:#ffffff08;color:var(--ink);cursor:pointer;border-radius:10px;height:38px}
+.skbar #skwb:before{content:"☰";margin-right:8px;color:var(--acc)}
+#skfull{display:grid;place-items:center;width:40px;flex:none;margin-left:3px;order:3}
+.skbar button:hover,.skbar a:hover,#skdock button:hover{color:var(--acc);background-color:#ffffff0e}
+#skwarp .sknow{display:inline-flex;align-items:center;gap:8px;padding:8px;color:var(--ink);font-size:14px;text-decoration:none}
+#skwarp .sknow i{width:7px;height:7px;border-radius:50%;flex:none}
+#skwarp.searching :is(.sknow,.skextras){display:none}
+.sktoast{z-index:245}
+.skbar button.grp{max-width:180px;text-overflow:ellipsis;overflow:hidden}
+.skbar .skfriendb{border:none;background:none;font-size:18px;margin:0}
+.skbar .skverb{color:var(--mut)}
+@media(max-width:1720px){.skbar #sksilly,.skbar #sknorse,.skbar #sksnd{display:none}}
+@media(max-width:1380px){.skbar a[href="riddles.html"],.skbar .skverb{display:none}}
+@media(max-width:1170px){.skbar a.m,.skbar .skfriendb:not(.skprefb){display:none}}
+@media(max-width:980px){.skbar button.grp{display:none}}
+@media(max-width:650px){.skbar .brand{font-size:15px;gap:6px;margin-right:0}.skbar .loc{padding:0}.skbar #skwb{padding:0 9px}.skbar .skfriendb{display:none}.skbar .brand b{width:26px;height:26px;font-size:19px}}
+@media(max-width:350px){.skbar #skwb:before{display:none}.skbar .brand b{display:none}}
+.skmenu{width:min(322px,94vw);max-height:calc(100dvh - var(--bar-h) - 14px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.skmenu:not(.on){visibility:hidden}
+.skdlg{z-index:260}
+.skdlg form{max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+.skdlg .sktog button[aria-pressed=true]{border-color:var(--acc)!important;color:var(--acc)!important}
+.skrealms[hidden],#skwl:empty{display:none}
+.skrealms{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:760px){.skrealms{grid-template-columns:repeat(2,minmax(0,1fr))}#skwarp form{padding:14px}.sktog .go{padding:0 8px;font-size:13px}}
+#skwarp form{display:flex;flex-direction:column}
+#skwarp form>*{flex-shrink:0}
+#skwarp input{width:100%;border-color:var(--acc)}
+#skportal{position:fixed;inset:0;width:100%;height:100dvh;z-index:200;border:none;background:var(--bg)}
+html.visiting,html.visiting body{overflow:hidden}
+#skdock{position:fixed;display:none;z-index:220;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);border:1px solid #fff3;background:#071222db;backdrop-filter:blur(18px);padding:3px;border-radius:22px;white-space:nowrap;max-width:98vw;transition:opacity .2s}
+html.skimm:not(.skembed) #skdock,html.visiting #skdock{display:flex}
+#skdock button{font:550 13px Inter,system-ui;border:0;background:none;padding:0 12px;min-height:36px;border-radius:24px;cursor:pointer}
+#skdock #skfab{color:var(--acc)}
+#skdock.quiet:not(:hover,:focus-within){opacity:.08}
+html.skclean :is(.hud,.lbl,.skzoom,#zoomctl,.skraven,.skrat){visibility:hidden!important}
+@media(max-width:440px){#skdock button{padding:0 7px;font-size:12px}}
+@media(min-width:2200px) and (min-height:1200px){
+  :root{--ui:1.4;--bar-h:84px}
+}
+@media(min-width:3100px) and (min-height:1200px){
+  :root{--ui:2;--bar-h:120px}
+}
+@media(min-width:2200px) and (min-height:1200px){
+  .skbar,.skmenu,.skdlg,#skdock,.sktoast{zoom:var(--ui)}
+  .skbar{height:60px;padding-inline:3%}
+  .skmenu,#skwarp form,.skdlg form{max-height:calc(100dvh / var(--ui) - 80px)}
+  .stagefill>.hud,.stagefill>.skzoom,.stagefill>#zoomctl,
+  html:is([data-module=world],[data-module=drift],[data-module=flight],[data-module=satview]) body>.hud,
+  html[data-module=world] :is(#skyhud,#cc>.card),
+  html[data-module=studio] #stage>.hud{zoom:var(--ui)}
+  html[data-module=flight] #menu{max-height:calc(100dvh / var(--ui) - 124px)}
+  html[data-module=world] #cc .card{max-height:40% !important}
+  html[data-module=world] .qt{pointer-events:auto;max-height:calc(100dvh / var(--ui) - 290px);overflow:auto}
+  body>main:not(.observatory),body>.wrap,body>.band{zoom:var(--ui)}
+}
+.skbar a.m[aria-current],.skbar button.m[aria-current]{box-shadow:none}
+.skbar .glide{display:none}
+#skdock.folded button:not(#skfold){display:none}
+#skdock.folded{left:auto;right:max(8px,env(safe-area-inset-right));transform:none;opacity:.62}
+#skdock.folded:hover{opacity:1}
+#skdock.folded #skfold{width:36px;padding:0}
+@media(max-width:375px){#skdock button{font-size:11px;padding:0 5px}}
+html.skembed :is(.tl,.mm,#skyhud,#tgt,#score,#shield,#sc,.sl,.ky){top:calc(env(safe-area-inset-top) + 8px)!important}
+/* Leave the minimap and centre instrument readings clear of the dock. */
+html:is(.skimm,.skembed) .qt{top:calc(env(safe-area-inset-top) + 190px)!important}
+html:is(.skimm,.skembed) :is(#skyhud,#tgt,#sc,.sc.hud,#hud){top:calc(env(safe-area-inset-top) + 58px)!important}
+@media(max-width:700px){
+  html:is(.skimm,.skembed) :is(.tl,.mm,#shield,#score,.sl,.ky,#live){top:calc(env(safe-area-inset-top) + 58px)!important}
+  html:is(.skimm,.skembed) .qt{top:calc(env(safe-area-inset-top) + 162px)!important}
+  html:is(.skimm,.skembed) :is(#tgt,#sc,.sc.hud){top:calc(env(safe-area-inset-top) + 114px)!important}
+}
+html:is(.skimm,.skembed) body>main:not(.observatory),html:is(.skimm,.skembed) body>.wrap{padding-top:58px}
+@media(min-width:2200px) and (min-height:1200px){
+  body>main:not(.observatory){padding-inline:2%}
+  html[data-module="aurora"] .hero{min-height:calc(100dvh - var(--bar-h));align-items:stretch}
+  html[data-module="aurora"] :is(.side,.top){zoom:var(--ui)}
+}

@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Midgard</title>
 <meta name="claude:search" content="A small explorable cel-shaded planet where you walk with a wolf companion between landmarks that open every module of the observatory. The sky follows the real Sun at your location, the clouds follow the real cloud cover, the aurora follows the real Kp index, and the real space station crosses overhead when it is really above you. Collect nine runes that each carry a fact and a line from the Eddas.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: an adventure game's opening morning: calm, curious, a little wonder.
@@ -12,7 +11,7 @@
    COLOUR and TYPE: warm greens and sand under a real-time sky, glass HUD, Sora and Inter.
    LAYOUT: full-screen 3D; glass HUD top left, minimap top right, quest and prompt bottom centre, touch joystick on phones. */
 body{overflow:hidden}
-#c{position:fixed;left:0;right:0;top:53px;width:100%;height:calc(100vh - 53px);height:calc(100dvh - 53px);display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;left:0;right:0;top:var(--bar-h);width:100%;height:calc(100vh - var(--bar-h));height:calc(100dvh - var(--bar-h));display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{overscroll-behavior:none}
 .hud{position:fixed;z-index:5}.shut{display:none!important}
 .tl{left:16px;top:69px;width:min(320px,calc(100% - 32px))}
@@ -47,7 +46,7 @@ body.lefty #tb{right:auto;left:max(14px,env(safe-area-inset-left))}
 body.touch #tb{display:grid}body.touch .keys{display:none}body.touch #hint{display:block}
 @media(max-width:480px){.qt{display:none!important}#prompt{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 160px)!important;left:50%!important;transform:translateX(-50%)!important;width:min(260px,calc(100vw - 40px))!important;text-align:center!important}.tl{width:min(230px,calc(100vw - 120px))!important}}
 body.sky .tl,body.sky .qt,body.sky .mm,body.sky #prompt,body.sky .lbl{display:none!important}body.sky #skyhud{display:block}
-#rd{position:fixed;inset:53px 0 0 0;z-index:14;background:#05070df5;display:flex;flex-direction:column}#rd[hidden]{display:none}.rdh{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.rdh b{flex:1;font-family:Sora;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rdh .btn{min-height:40px;padding:0 12px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center}#rdf{flex:1;border:0;width:100%;background:#05070d}#photo{position:fixed;inset:53px 0 0 0;z-index:9;display:none;place-items:center;background:rgba(0,0,0,.6)}
+#rd{position:fixed;inset:var(--bar-h) 0 0 0;z-index:14;background:#05070df5;display:flex;flex-direction:column}#rd[hidden]{display:none}.rdh{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.rdh b{flex:1;font-family:Sora;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rdh .btn{min-height:40px;padding:0 12px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center}#rdf{flex:1;border:0;width:100%;background:#05070d}#photo{position:fixed;inset:var(--bar-h) 0 0 0;z-index:9;display:none;place-items:center;background:rgba(0,0,0,.6)}
 @media (pointer:coarse){.keys{display:none}}
 @media(max-width:700px){.mm{width:92px;height:92px;top:64px;right:10px}.tl{left:10px;top:64px;width:min(250px,calc(100vw - 120px))}.tl h1{font-size:20px}.qt{right:10px;top:166px;width:150px;font-size:12px}.lbl{font-size:11px;padding:2px 7px}#prompt{bottom:auto;top:122px;min-width:0;width:min(240px,calc(100vw - 130px));left:10px;transform:none;text-align:left;padding:8px 12px}#prompt b{font-size:15px}}
 #cc .card{max-height:min(40dvh,calc(100dvh - 120px))!important;display:flex;flex-direction:column}#cc .ccbody{overflow:auto;flex:1;min-height:0}#cc .ccfoot{position:sticky;bottom:0;padding-top:10px;background:linear-gradient(transparent,rgba(8,12,22,.95) 30%)}
@@ -60,7 +59,7 @@ body.clean .hud,body.clean .lbl,body.clean .skbar{visibility:hidden}
 <div class="hud card" id="prompt"></div>
 <div class="hud keys card">WASD or arrows to walk · Space jump · drag to look · click the ground to walk there · E enter · K sky mode · H hint · G glow · P photo</div>
 <div id="rd" role="dialog" aria-label="Reader" hidden><div class="rdh"><b id="rdt"></b><a id="rdo" class="btn" target="_blank" rel="noopener">Open full page</a><button class="btn" id="rdx" type="button" aria-label="Close reader">✕</button></div><iframe id="rdf" title="Page inside Midgard" loading="lazy"></iframe></div><div id="labels"></div><div class="hud card pe" id="info" role="dialog"></div>
-<div id="cc" style="position:fixed;inset:53px 0 0 0;z-index:12;display:none;place-items:end center;background:transparent;pointer-events:none"><div class="card" style="pointer-events:auto;width:min(460px,calc(100vw - 24px));max-height:min(52vh,calc(100vh - 120px));overflow:auto;margin-bottom:8px">
+<div id="cc" style="position:fixed;inset:var(--bar-h) 0 0 0;z-index:12;display:none;place-items:end center;background:transparent;pointer-events:none"><div class="card" style="pointer-events:auto;width:min(460px,calc(100vw - 24px));max-height:min(52vh,calc(100vh - 120px));overflow:auto;margin-bottom:8px">
 <div class="ccbody"><h2 style="font-size:24px">Your wanderer</h2><p class="mut" style="margin:4px 0 10px;font-size:14px">Mix any build, hair, outfit and extras you like. They are separate choices, and none of them is tied to a gender. Saved on this device only.</p>
 <label class="mut" style="font-size:13px">Name<br><input id="ccn" maxlength="18" style="width:100%;min-height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(5,7,13,.6);padding:0 10px;margin-top:4px"></label>
 <div class="cc" data-k="build" data-t="Build"></div><div class="cc" data-k="skin" data-t="Skin tone"></div><div class="cc" data-k="hair" data-t="Hair style"></div><div class="cc" data-k="hairc" data-t="Hair colour"></div><div class="cc" data-k="outfit" data-t="Outfit shape"></div><div class="cc" data-k="cloak" data-t="Outfit colour"></div><div class="cc" data-k="hat" data-t="Head"></div><div class="cc" data-k="face" data-t="Face"></div><div class="cc" data-k="back" data-t="Back and neck"></div><div class="cc" data-k="carry" data-t="Carrying"></div><div class="cc" data-k="gem" data-t="Accent colour (gem, cape, umbrella)"></div><div class="cc" data-k="pet" data-t="Companion"></div><div class="cc" data-k="wear" data-t="Companion neck (uses your outfit colour)"></div><div class="cc" data-k="wearh" data-t="Companion head"></div><div class="cc" data-k="wearb" data-t="Companion back"></div>
@@ -81,13 +80,15 @@ SK.nav("world.html","#5dffa8");
 const $=id=>document.getElementById(id),esc=SK.esc,D=SK.data,ED=window.SKOLL_EDDA.lines,V3=THREE.Vector3;
 const R=70;
 /* ---------- renderer ---------- */
-const cv=$("c"),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});const SHADOWS=!(matchMedia('(pointer:coarse)').matches&&((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)));if(SHADOWS){ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap}/* adaptive quality: phones start at 1.25x, low-power devices (4 GB or less, or 4 cores or fewer) at 1x with no glow; frame time steps it down further */
-const LOWPOW=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);let PR=Math.min(devicePixelRatio,LOWPOW?1:matchMedia("(pointer:coarse)").matches?1.25:1.75);ren.setPixelRatio(PR);
+const cv=$("c"),ren=new THREE.WebGLRenderer({canvas:cv,antialias:SK.bloomOK(),preserveDrawingBuffer:true});const SHADOWS=SK.bloomOK()&&!(matchMedia('(pointer:coarse)').matches&&((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)));if(SHADOWS){ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap}/* adaptive quality: phones start at 1.25x, low-power devices (4 GB or less, or 4 cores or fewer) at 1x with no glow; frame time steps it down further */
+const LOWPOW=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);const ratio=()=>SK.pixelRatio(LOWPOW?1:matchMedia("(pointer:coarse)").matches?1.25:1.75);let PR=ratio();ren.setPixelRatio(PR);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,1,.1,900);
 let comp=null,bloom=null,glow=true;
-function size(){const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight-53;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloom.setSize(w/2,h/2)}}addEventListener("resize",size);size();
+function size(){const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloom.setSize(w/2,h/2)}}addEventListener("resize",()=>{
+  PR=ratio();ren.setPixelRatio(PR);if(comp)comp.setPixelRatio(PR);size()
+});size();
 /* soft bloom so runes, lamps, the sun and the aurora glow; switches itself off on slow machines */
-try{if(THREE.EffectComposer&&THREE.UnrealBloomPass){comp=new THREE.EffectComposer(ren);comp.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(cv.clientWidth||innerWidth,cv.clientHeight||innerHeight-53),.55,.6,.82);comp.addPass(bloom);size()}}catch(e){comp=null}
+try{if(SK.bloomOK()&&THREE.EffectComposer&&THREE.UnrealBloomPass){comp=new THREE.EffectComposer(ren);comp.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(cv.clientWidth||innerWidth,cv.clientHeight||innerHeight),.55,.6,.82);comp.addPass(bloom);size()}}catch(e){comp=null}
 if(LOWPOW)glow=false;
 /* cel shading: a 3-step gradient map, plus inked outlines from back-face hulls */
 const gm=(()=>{const d=new Uint8Array([70,70,70,255,160,160,160,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
@@ -235,6 +236,9 @@ Object.assign(KIND,{"satview.html":"Explore","creatures.html":"Learn and play","
 Object.assign(DESC,{"compare.html":"Put two worlds side by side and compare size, gravity, day and year.","connections.html":"See how the Sun, the sea, the air and the rock are tied together, with the data for each link.","constellation.html":"Every page of the observatory as a star on one map. Tap a star to travel.","credits.html":"Who made the data, who owns the licences and how to say thank you.","discover.html":"One real event from today, and some big questions to wonder about.","drift86.html":"A neon night drive. Race the wind.","earth.html":"Wind, cloud, waves and quakes on one living Earth, each with its source.","forecast.html":"Three weather models, scored against what really happened.","genesis.html":"The story of how the world began, told in the myths and in the numbers.","lab.html":"Test your own idea against real data in Mímir's workshop.","quality.html":"How fresh and how complete every data feed is, shown honestly.","reality.html":"Change Jupiter's mass and watch the asteroid belt respond.","skymachine.html":"Where every planet is, at any time you choose.","studio.html":"Plan a launch or a fly-by shot by shot.","thalassa.html":"Follow one drop of seawater around the world.","xray.html":"A slice through Earth from the crust to the core.","reader.html":"Chapters that mix old myths, real science and today's numbers. Read, listen, or take the short version."});
 Object.assign(KIND,{"compare.html":"Explore","connections.html":"Learn","constellation.html":"Map","credits.html":"Thanks","discover.html":"Today","drift86.html":"Play","earth.html":"Live map","forecast.html":"Forecast","genesis.html":"Story","lab.html":"Ask","quality.html":"Honest data","reality.html":"What if","skymachine.html":"Sky","studio.html":"Plan","thalassa.html":"Explore","xray.html":"Learn","reader.html":"Read"});
 SITE.push(["menagerie.html","Menagerie Tent","tent",-8,-44,"14 animals in 3D"]);
+SITE.push(["terminal.html","Signal Station","terminal",24,25,"ASCII globe and observations"]);
+DESC["terminal.html"]="The original observatory terminal. Watch the Sun light the globe one character at a time.";
+KIND["terminal.html"]="Archive";
 SITE.push(["tree.html","The World Tree","tree",8,4,"quakes, tides, station, sun"]);
 Object.assign(DESC,{"tree.html":"One tree built from today's open data. Roots are quakes and tides, the trunk is the Space Station, the canopy is the solar wind. Play the quake bridge, the solar skiff and the aurora lanterns."});Object.assign(KIND,{"tree.html":"Play"});
 Object.assign(DESC,{"menagerie.html":"Turn the fourteen friends around in 3D. See each face and full body, watch them walk, hop, sleep and cheer, dress them up and take a photo."});Object.assign(KIND,{"menagerie.html":"3D animals"});
@@ -251,6 +255,22 @@ function build(t){const g=new THREE.Group(),A=(geo,c,y=0,x=0,z=0)=>{const m=inke
   if(t==="well"){A(new THREE.CylinderGeometry(1.4,1.5,1.2,14),0x9aa0a6,.6);const w=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,.1,14),new THREE.MeshBasicMaterial({color:0x3fe0d0}));w.position.y=1.15;g.add(w);A(new THREE.BoxGeometry(.2,2.6,.2),0x7a5230,2,-1.3);A(new THREE.BoxGeometry(.2,2.6,.2),0x7a5230,2,1.3);A(new THREE.ConeGeometry(2,1.2,4),0x8b3a2b,3.6).rotation.y=Math.PI/4}
   if(t==="globe"){A(new THREE.CylinderGeometry(.8,1.2,1.5,10),0x8d8d93,.75);A(new THREE.SphereGeometry(1.8,20,14),0x2f8fd0,3.4);A(new THREE.TorusGeometry(2.2,.08,6,30),0xffc857,3.4).rotation.x=1.2}
   if(t==="cliff"){for(let i=0;i<4;i++)A(new THREE.BoxGeometry(2.4,2+i*.9,1.6),[0xc8a26a,0xb48a55,0xd6b37a,0xa97c4a][i],1+i*.45,i*1.1-1.6,i%2*.4);const sk=A(new THREE.TorusGeometry(.6,.12,6,12,Math.PI),0xf4ede0,3.2,.4,-.9);sk.rotation.y=.4}
+  if(t==="terminal"){
+    A(new THREE.CylinderGeometry(1.95,2.2,.36,12),0x377477,.18);
+    A(new THREE.BoxGeometry(2.8,2.25,1.4),0x294457,1.62);
+    A(new THREE.BoxGeometry(2.46,1.72,.12),0x031b27,1.72,0,.75);
+    A(new THREE.BoxGeometry(2.8,.28,1.28),0x9eb2b6,.56,0,1).rotation.x=.12;
+    const lit=new THREE.MeshBasicMaterial({color:0x61ffd6});
+    for(const [y,row] of ["01110","11011","11101","01111","00110"].entries()){
+      for(const [x,ch] of [...row].entries())if(ch==="1"){
+        const pixel=new THREE.Mesh(new THREE.BoxGeometry(.21,.21,.08),lit);
+        pixel.position.set((x-2)*.28,2.28-y*.28,.84);
+        g.add(pixel);
+      }
+    }
+    A(new THREE.CylinderGeometry(.055,.065,1.36,6),0x183542,3.35,.7);
+    A(new THREE.SphereGeometry(.18,8,6),0x79ffcf,4,.7);
+  }
   if(t==="dome"){A(new THREE.CylinderGeometry(2,2,2,16),0xe6e1d8,1);A(new THREE.SphereGeometry(2,16,10,0,6.3,0,Math.PI/2),0xd0d6de,2);A(new THREE.BoxGeometry(.6,1.6,1.2),0x2a2f3a,2.8,1.6).rotation.z=-.5}
   if(t==="scope"){A(new THREE.CylinderGeometry(.08,.08,1.6,6),0x2a2f3a,.8);const tb=A(new THREE.CylinderGeometry(.25,.35,2.2,10),0xe6e1d8,1.9,.4);tb.rotation.z=-.9}
   if(t==="antenna"){for(let i=0;i<3;i++){A(new THREE.CylinderGeometry(.1,.1,3,6),0x8d8d93,1.5,i*1.8-1.8);const d=A(new THREE.SphereGeometry(.8,12,8,0,6.3,0,1.1),0xf0f0f0,3.1,i*1.8-1.8);d.rotation.x=-.6}}
@@ -468,13 +488,13 @@ function hint(){const left=runeObjs.filter(r=>!r.done);if(!left.length){SK.toast
   SK.sfx("chime",{i:4});SK.toast(`<b>Huginn</b> croaks: a rune lies about <b>${Math.round(bd)} m ${side}</b>.`,4000)}
 SK.onShake(hint);$("bhint").onclick=hint;
 /* GPS: put the real sky of where you are standing over Midgard (kept on this device only) */
-$("bgeo").onclick=()=>SK.geo(()=>setTimeout(()=>location.reload(),900));
+$("bgeo").onclick=()=>SK.geo(()=>setTimeout(()=>SK.refreshView(),900));
 /* ---------- HUD ---------- */
 const L=SK.loc();$("where").textContent=`${L.name} · real sky, real weather`;
 $("stars").innerHTML="★".repeat(Math.round(kpNow/9*5))+"<i>"+"★".repeat(5-Math.round(kpNow/9*5))+"</i>";
 function hudWx(el){$("wx").innerHTML=`<span class="mut">Sun here</span><b>${el.toFixed(0)}°</b><span class="mut">Cloud</span><b>${skyNow.cloud_cover}%</b><span class="mut">Temperature</span><b>${Math.round(skyNow.temperature_2m)} °C</b><span class="mut">Wind</span><b>${Math.round(skyNow.wind_speed_10m)} km/h</b><span class="mut">Kp (storm stars)</span><b>${(+kpNow).toFixed(1)}</b><span class="mut">Weather here</span><b>${WX.label}</b><span class="mut">Visibility</span><b>${WX.vis>=1000?(WX.vis/1000).toFixed(0)+" km":Math.round(WX.vis)+" m"}</b><span class="mut">Space station</span><b>${iss.visible?"overhead now!":issNext?new Date(issNext.start).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"–"}</b>`}
 const mm=$("mm"),mg=mm.getContext("2d");
-function minimap(){const dp=Math.min(devicePixelRatio,2),w=mm.clientWidth,h=mm.clientHeight;if(mm.width!==w*dp){mm.width=w*dp;mm.height=h*dp}mg.setTransform(dp,0,0,dp,0,0);mg.clearRect(0,0,w,h);mg.fillStyle="rgba(8,20,16,.55)";mg.fillRect(0,0,w,h);
+function minimap(){const dp=SK.pixelRatio()*SK.uiScale(),w=mm.clientWidth,h=mm.clientHeight;if(mm.width!==Math.round(w*dp)){mm.width=Math.round(w*dp);mm.height=Math.round(h*dp)}mg.setTransform(dp,0,0,dp,0,0);mg.clearRect(0,0,w,h);mg.fillStyle="rgba(8,20,16,.55)";mg.fillRect(0,0,w,h);
   const right=new V3().crossVectors(fwd,up).normalize(),sc=w/2/.55;const dot=(u,c,r)=>{const d=u.clone().sub(up);const x=d.dot(right),y=d.dot(fwd);if(Math.hypot(x,y)>.55||u.dot(up)<0)return;mg.fillStyle=c;mg.beginPath();mg.arc(w/2+x*sc,h/2-y*sc,r,0,7);mg.fill()};
   for(const s of SITES)dot(s.up,s===near?"#5dffa8":"#ffd35c",4);for(const r of runeObjs)dot(r.u,"#5dffa8",2.5);for(const f of FIND)if(!f.done)dot(f.u,"#" + f.col.toString(16).padStart(6,"0"),2);
   {const nv=ll2v(89.9,0).sub(up.clone().multiplyScalar(ll2v(89.9,0).dot(up))).normalize();const nx=nv.dot(right),ny=nv.dot(fwd),ang=Math.atan2(nx,ny);mg.save();mg.translate(w/2,h/2);mg.rotate(ang);mg.fillStyle="#ff7a6a";mg.font="700 11px Inter";mg.textAlign="center";mg.fillText("N",0,-(w/2-12));mg.restore()}
@@ -518,7 +538,11 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   // camera
   const right=new V3().crossVectors(fwd,up).normalize(),back=fwd.clone().negate().applyAxisAngle(up,yawOff);
   const want=hero.position.clone().add(back.multiplyScalar(dist*Math.cos(pitch))).add(up.clone().multiplyScalar(dist*Math.sin(pitch)+1.5));
-  camPos.lerp(want,Math.min(1,dt*5));camLook.lerp(hero.position.clone().add(up.clone().multiplyScalar(1.6)),Math.min(1,dt*8));cam.position.copy(camPos);cam.up.copy(up);cam.lookAt(camLook);
+  // The first frame starts outside the planet, even on a slow GPU.
+  const cameraTarget=hero.position.clone().addScaledVector(up,1.6);
+  if(!camPos.lengthSq()){camPos.copy(want);camLook.copy(cameraTarget)}
+  else{camPos.lerp(want,Math.min(1,dt*5));camLook.lerp(cameraTarget,Math.min(1,dt*8))}
+  cam.position.copy(camPos);cam.up.copy(up);cam.lookAt(camLook);
   hero.visible=pup.visible=!SKY.on;if(ride){hero.visible=false;const v=ride.v;v.position.copy(hero.position);v.quaternion.copy(hero.quaternion);if(v.userData.prop)v.userData.prop.rotation.z+=dt*40;if(v.userData.flame){v.userData.flame.visible=ride.t>.3;v.userData.flame.scale.y=.8+Math.random()*.5}if(ride.k==='plane')v.rotateX(-Math.min(.35,Math.max(0,ride.t-.9)*.3));if(ride.t>2.3&&!ride.done){ride.done=1;go(ride.s)}}
   if(SKY.on){const [e0,n0]=tangentFrame(up);cam.position.copy(hero.position.clone().add(up.clone().multiplyScalar(1.6)));cam.up.copy(up);
     if(SKY.sensor&&SK.ori.beta!=null){const o=SK.ori,qd=new THREE.Quaternion().setFromEuler(new THREE.Euler(o.beta*Math.PI/180,(o.alpha||0)*Math.PI/180,-(o.gamma||0)*Math.PI/180,"YXZ"));
@@ -556,7 +580,7 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(!frame.iss||now-frame.iss>1000){frame.iss=now;const la=issLook(d);iss.visible=!!(la&&la.el>0);if(iss.visible){const ea=la.el*Math.PI/180,aa=la.az*Math.PI/180;iss.position.copy(hero.position.clone().add(up.clone().multiplyScalar(Math.sin(ea)*200)).add(north.clone().multiplyScalar(Math.cos(ea)*Math.cos(aa)*200)).add(east.clone().multiplyScalar(Math.cos(ea)*Math.sin(aa)*200)))}hudWx(el);SK.bed("wind").set(Math.min(1,(skyNow.wind_speed_10m||8)/40))}
   // sites: proximity, labels, animated bits
   near=null;let bd=1e9;for(const s of SITES){const dd=Math.min(s.up.distanceTo(up),s.vu?s.vu.distanceTo(up):9)*R;if(dd<5&&dd<bd){bd=dd;near=s}s.ring.material.opacity=dd<5?.7:.0;if(s.obj.userData.spin)s.obj.userData.spin.rotation.y+=dt;
-    const p=s.obj.position.clone().add(s.up.clone().multiplyScalar(s.type==="tree"?12:6)).project(cam);const vis=p.z<1&&s.up.dot(up)>.93&&Math.abs(p.x)<1.1&&Math.abs(p.y)<1.1;s.el.style.display=vis?"block":"none";if(vis){{const w=(s.el.offsetWidth||90)/2+6;s.el.style.left=Math.max(w,Math.min(innerWidth-w,(p.x+1)/2*innerWidth))+"px"}s.el.style.top=53+(1-p.y)/2*(innerHeight-53)+"px"}}
+    const p=s.obj.position.clone().add(s.up.clone().multiplyScalar(s.type==="tree"?12:6)).project(cam);const vis=p.z<1&&s.up.dot(up)>.93&&Math.abs(p.x)<1.1&&Math.abs(p.y)<1.1;s.el.style.display=vis?"block":"none";if(vis){{const w=(s.el.offsetWidth||90)/2+6;s.el.style.left=Math.max(w,Math.min(innerWidth-w,(p.x+1)/2*innerWidth))+"px"}s.el.style.top=cv.offsetTop+(1-p.y)/2*cv.clientHeight+"px"}}
   if(near!==frame.lastNear){frame.lastNear=near;if(near){SK.buzz(10);SK.sfx("chime",{i:SITES.indexOf(near)})}}const P=$("prompt");if(near){P.style.display="block";P.innerHTML=`<b>${esc(near.n)}</b><span class="mut" style="font-size:13px">${esc(near.tag)}</span><div style="margin-top:6px">${document.body.classList.contains("touch")?`<button class="btn pe" type="button" onclick="enter()" style="min-height:36px;margin-top:2px;pointer-events:auto">${near.vk?esc(VEHN[near.vk]):"Enter"}</button>`:`<kbd>E</kbd>${near.vk?esc(VEHN[near.vk]):"Enter"}`}</div>`}else P.style.display="none";
   // runes
   findTick(now,up);
@@ -564,7 +588,7 @@ function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;
     SK.toast(`<b style="font-size:20px">${R0[0]} ${R0[1]}</b> rune found (${got.size} of 9)<br>${esc(R0[2])}${q?`<br><i class="mut" style="font-family:Georgia,serif">"${esc(q.text.slice(0,140))}${q.text.length>140?"…":""}" (${esc(q.where)})</i>`:""}`,8000);quest();
     if(got.size===9&&SK.dragon)setTimeout(SK.dragon,1500)}}
   minimap();
-  frame.n=(frame.n||0)+1;frame.acc=(frame.acc||0)+dt;if(frame.acc>3){const fps=frame.n/frame.acc;if(fps<30&&PR>1){PR=Math.max(1,PR-.25);ren.setPixelRatio(PR);size()}else if(fps<22&&PR>.7){PR=Math.max(.7,PR-.15);ren.setPixelRatio(PR);size()}if(glow&&fps<26&&comp){glow=false;SK.toast("Glow switched off to keep things smooth on this machine. Press G to turn it back on.",5000)}frame.n=0;frame.acc=0}
+  frame.n=(frame.n||0)+1;frame.acc=(frame.acc||0)+dt;if(frame.acc>3){const fps=frame.n/frame.acc;if(!SK.ultra&&fps<30&&PR>1){PR=Math.max(1,PR-.25);ren.setPixelRatio(PR);if(comp)comp.setPixelRatio(PR);size()}else if(!SK.ultra&&fps<22&&PR>.7){PR=Math.max(.7,PR-.15);ren.setPixelRatio(PR);if(comp)comp.setPixelRatio(PR);size()}if(glow&&fps<26&&comp){glow=false;SK.toast("Glow switched off to keep things smooth on this machine. Press G to turn it back on.",5000)}frame.n=0;frame.acc=0}
   if(comp&&glow&&!SKY.on)comp.render();else ren.render(scene,cam)}
 function shadowize(root,skip){if(!SHADOWS)return;root.traverse(m=>{if(!m.isMesh||m.material===INK||m.material.isMeshBasicMaterial||m.material.isShaderMaterial||m.material.transparent&&!m.material.userData.sh)return;m.castShadow=true;m.receiveShadow=true})}
 if(SHADOWS){shadowize(scene);planet.castShadow=true;planet.receiveShadow=true;sea.castShadow=false;clouds.traverse(m=>{m.castShadow=false})}
@@ -590,7 +614,7 @@ function ccPaint(){document.querySelectorAll(".cc").forEach(d=>{const k=d.datase
 $("chb").onclick=()=>{ccPaint();$("cc").style.display="grid"};$("ccok").onclick=()=>{CFG.name=($("ccn").value||"Wanderer").slice(0,18);rebuild();$("cc").style.display="none"};
 $("cc").addEventListener("click",e=>{if(e.target.id==="cc")$("ccok").click()});$("ccr").onclick=()=>{for(const k in OPT)CFG[k]=OPT[k][Math.random()*OPT[k].length|0];rebuild();ccPaint()};
 $("hname").textContent=CFG.name;if(!localStorage.getItem("midgard-hero")){setTimeout(()=>{ccPaint();$("cc").style.display="grid"},600)}
-requestAnimationFrame(frame);
+addEventListener("load",()=>requestAnimationFrame(frame),{once:true});
 window.MID={pos:()=>up.toArray().map(v=>+v.toFixed(4)),near:()=>near&&near.n,h:()=>gnd(up)-R,coll:()=>COLL.filter(c=>up.distanceTo(c.up)*R<c.r+.5).length};
 </script>
 <script src="creatures.js"></script><script src="creatures3d.js"></script><script src="worldplus.js"></script><script src="worldfriends.js"></script></body></html>

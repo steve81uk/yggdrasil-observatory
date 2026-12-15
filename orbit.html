@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Orbit deck</title>
 <meta name="claude:search" content="A live 3D Earth with over a thousand real satellites propagated from CelesTrak orbital elements: space stations, bright satellites, GPS, weather satellites and a Starlink shell. Visitors toggle groups, speed up time, click a satellite for its height and speed, and see the next space station passes over their location. Mission-control style orbital tracker.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: orbital ops console, quiet and exact.
@@ -59,7 +58,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});stage.prepen
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.01,400);
 const ll=(a,b,r)=>new THREE.Vector3(...SK.ll(a,b,r));
 const tl=new THREE.TextureLoader(),sunU={value:new THREE.Vector3(1,0,0)};
-const earth=new THREE.Mesh(new THREE.SphereGeometry(1,96,72),new THREE.ShaderMaterial({uniforms:{day:{value:tl.load(SKOLL_TEX.day)},night:{value:tl.load(SKOLL_TEX.night)},sun:sunU},
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1,96,72),new THREE.ShaderMaterial({uniforms:{day:{value:SK.earthTexture(tl,"day",renderer)},night:{value:SK.earthTexture(tl,"night",renderer)},sun:sunU},
  vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vN=normal;vV=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float d=dot(normalize(vN),normalize(sun));float m=smoothstep(-.12,.18,d);vec3 c=mix(texture2D(night,vUv).rgb*1.5+vec3(.01,.015,.03),texture2D(day,vUv).rgb*(.25+.95*max(d,0.)),m);c+=vec3(.25,.5,1.)*pow(1.-max(dot(vV,vec3(0,0,1)),0.),3.)*(.25+.75*m);gl_FragColor=vec4(c,1.);}`}));
 scene.add(earth);
@@ -103,10 +102,10 @@ function pick(e){const r=renderer.domElement.getBoundingClientRect(),mx=e.client
   picked=best;pickM.visible=!!best;showPick()}
 function showPick(){if(!picked){$("pick").innerHTML=`<span class="mut">Tap or click a dot to identify it.</span>`;return}const s=picked,g=GR.find(x=>x[0]===s.g);
   $("pick").innerHTML=`<b style="font-family:Sora;font-size:18px">${esc(s.name)}</b><div class="mut" style="font-size:14px">${esc(g[1])} · NORAD ${esc(s.id)}</div><div style="display:flex;gap:22px;margin-top:8px"><div><span class="mut" style="font-size:13px">Height</span><br><b>${Math.round(s.alt).toLocaleString()} km</b></div><div><span class="mut" style="font-size:13px">Speed</span><br><b>${(s.v*3600).toLocaleString(undefined,{maximumFractionDigits:0})} km/h</b></div><div><span class="mut" style="font-size:13px">Over</span><br><b>${s.la.toFixed(1)}°, ${s.lo.toFixed(1)}°</b></div></div>`}
-function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<h&&!size.d){dist=5.4;size.d=1}}
-new ResizeObserver(size).observe(stage);size();
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(SK.pixelRatio());renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<h&&!size.d){dist=5.4;size.d=1}}
+addEventListener("detailchange",size);new ResizeObserver(size).observe(stage);size();
 let ringT=0;
-function frame(t){const now=performance.now(),dt=Math.min(.1,(now-lastReal)/1000);lastReal=now;simT+=dt*1000*warp;const d=new Date(simT);
+function frame(t){if(window.SKPORTAL){requestAnimationFrame(frame);return}const now=performance.now(),dt=Math.min(.1,(now-lastReal)/1000);lastReal=now;simT+=dt*1000*warp;const d=new Date(simT);
   if(auto&&!SK.reducedMotion)tgt.az+=dt*1.5;if(!auto&&Date.now()-last>9000)auto=true;
   az+=(tgt.az-az)*Math.min(1,dt*4);el+=(tgt.el-el)*Math.min(1,dt*4);cam.position.set(...SK.ll(el,az,dist));cam.lookAt(0,0,0);
   step(d);const s=SK.sun(d);sunU.value.set(...SK.ll(s.lat,s.lon,1));

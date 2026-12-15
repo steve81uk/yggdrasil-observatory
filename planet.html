@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Planet</title>
 <meta name="claude:search" content="A full 3D Earth wrapped in a real satellite photo from yesterday, with switchable live layers: ocean waves and winds flowing as particle streams, sea and air temperature, earthquakes as glowing pillars, NASA natural hazards, ships, aircraft and the aurora oval. Visitors spin the globe, toggle layers and tap any point to read the conditions there. Like a live Google Earth crossed with a wind map.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: the view from the ISS cupola with every instrument switched on.
@@ -70,7 +69,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});stage.prepen
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.01,60000);
 const V3=(la,lo,r=1)=>new THREE.Vector3(...SK.ll(la,lo,r));
 const tl=new THREE.TextureLoader(),sunU={value:new THREE.Vector3(1,0,0)},usePhoto={value:on.photo?1:0};
-const earthMat=new THREE.ShaderMaterial({uniforms:{day:{value:tl.load(SKOLL_TEX.day)},night:{value:tl.load(SKOLL_TEX.night)},photo:{value:TODAY?tl.load(TODAY.img):tl.load(SKOLL_TEX.day)},usePhoto,sun:sunU,land:{value:new THREE.CanvasTexture(lc)}},
+const earthMat=new THREE.ShaderMaterial({uniforms:{day:{value:SK.earthTexture(tl,"day",renderer)},night:{value:SK.earthTexture(tl,"night",renderer)},photo:{value:TODAY?tl.load(TODAY.img):tl.load(SKOLL_TEX.day)},usePhoto,sun:sunU,land:{value:new THREE.CanvasTexture(lc)}},
  vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vN=normal;vW=(modelMatrix*vec4(position,1.)).xyz;vV=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform sampler2D photo;uniform sampler2D land;uniform float usePhoto;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;
  void main(){float d=dot(normalize(vN),normalize(sun));float m=smoothstep(-.12,.2,d);vec3 base=texture2D(day,vUv).rgb;vec3 ph=texture2D(photo,vUv).rgb;float ok=smoothstep(.03,.09,dot(ph,vec3(.33)));vec3 dayc=mix(base,mix(base,ph,ok),usePhoto);
@@ -259,10 +258,10 @@ function pickSpace(e){const r=renderer.domElement.getBoundingClientRect();ray.se
 stage.addEventListener("wheel",e=>{e.preventDefault();if(vf){cam.fov=Math.max(1,Math.min(90,cam.fov*(1+Math.sign(e.deltaY)*.1)));return}tgtDist=Math.max(1.25,Math.min(MAXD,tgtDist*(1+Math.sign(e.deltaY)*.14)));if(tgtDist<20)focusT.set(0,0,0)},{passive:false});
 let pinchD=null;stage.addEventListener("touchmove",e=>{if(e.touches.length===2){drag=null;const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinchD){if(vf)cam.fov=Math.max(1,Math.min(90,cam.fov*pinchD/d));else tgtDist=Math.max(1.25,Math.min(MAXD,tgtDist*Math.pow(pinchD/d,1.6)))}pinchD=d}},{passive:true});stage.addEventListener("touchend",()=>pinchD=null);
 if(location.hash==="#waves"){on.wind=false}
-function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<h&&!size.d){dist=tgtDist=4.6;size.d=1}}
-new ResizeObserver(size).observe(stage);size();
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(SK.pixelRatio());renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<h&&!size.d){dist=tgtDist=4.6;size.d=1}}
+addEventListener("detailchange",size);new ResizeObserver(size).observe(stage);size();
 let lt=performance.now();
-function frame(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;if(auto&&!SK.reducedMotion&&dist<20)tgt.az+=dt*2;if(!auto&&Date.now()-last>10000)auto=true;
+function frame(t){if(window.SKPORTAL){requestAnimationFrame(frame);return}const dt=Math.min(.05,(t-lt)/1000);lt=t;if(auto&&!SK.reducedMotion&&dist<20)tgt.az+=dt*2;if(!auto&&Date.now()-last>10000)auto=true;
   az+=(tgt.az-az)*Math.min(1,dt*4);el+=(tgt.el-el)*Math.min(1,dt*4);dist*=Math.pow(tgtDist/dist,Math.min(1,dt*3));focus.lerp(focusT,Math.min(1,dt*3));
   if(vf&&bodyObj[vf.n]){const bp=bodyObj[vf.n].position,toE=bp.clone().negate().normalize();cam.position.copy(bp).addScaledVector(toE,BODY[vf.n][1]*1.08);cam.up.set(0,1,0);cam.lookAt(0,0,0);cam.rotateY(vf.yaw*R);cam.rotateX(vf.pitch*R);cam.near=.2;cam.far=4e6;cam.updateProjectionMatrix()}
   else{cam.position.copy(V3(el,az,dist)).add(focus);cam.lookAt(focus);cam.near=Math.max(.005,dist*.002);cam.far=Math.max(60000,dist*4);cam.updateProjectionMatrix()}

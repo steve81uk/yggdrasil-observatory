@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Earth Alive</title>
 <meta name="claude:search" content="A layer explorer for the living Earth: quakes, air temperature, wind, cloud, waves, sea temperature and currents, each with its source, observation time, freshness, resolution, units, method, confidence and licence.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: Cirrus and Neri, plain and curious. PICTURE: one map, one layer at a time, honest about how old and how sure each layer is.
@@ -23,7 +22,7 @@
   <div class="ctl pe" id="chips" role="group" aria-label="Data layers"></div>
   <div class="ctl pe"><button type="button" id="explain">Explain this layer</button></div></div>
  <div class="hud card b pe" id="info" aria-live="polite"></div></div>
-<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="data/land.js"></script><script src="core.js"></script><script src="sci.js"></script>
 <script>
 SK.nav("earth.html","#36D9C5");
 const $=id=>document.getElementById(id),cv=$("cv"),ctx=cv.getContext("2d");

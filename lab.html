@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mímir's Lab · Yggdrasil</title>
 <meta name="claude:search" content="A glass data lab built from the observatory's live feeds: tonight's observing window for your location, the Gutenberg-Richter law fitted to this week's earthquakes, a near-Earth asteroid follow-up ranker, the sky's layer cake of aircraft and satellites, 275 years of sunspots, a star colour-magnitude diagram and today's solar X-ray flares. Every chart has hover read-outs and a table view.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: a data analyst's notebook that happens to be made of glass. Plain numbers, honest caveats.
@@ -96,7 +95,7 @@ function chart(cv,o){const box=cv.parentElement,tip=box.querySelector(".tip");le
     g.textAlign="center";for(const t of o.xt||[]){const x=sx(t);if(x<pad.l-1||x>W-pad.r+1)continue;g.fillText(o.xf?o.xf(t):t,x,H-pad.b+16)}
     if(o.ylab){g.save();g.translate(11,(H-pad.b+pad.t)/2);g.rotate(-Math.PI/2);g.textAlign="center";g.fillText(o.ylab,0,0);g.restore()}
     o.draw(api,hi)}
-  new ResizeObserver(()=>{const r=box.getBoundingClientRect();dp=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*dp;cv.height=H*dp;draw(null)}).observe(box);
+  new ResizeObserver(()=>{const r=box.getBoundingClientRect();dp=SK.pixelRatio();W=r.width;H=r.height;cv.width=W*dp;cv.height=H*dp;draw(null)}).observe(box);
   const move=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const h=o.hit&&o.hit(api,x,y);draw(h);if(h){tip.innerHTML=h.html;tip.style.display="block";const tw=tip.offsetWidth;tip.style.left=Math.min(W-tw-4,Math.max(4,(h.x??x)+12))+"px";tip.style.top=Math.max(4,(h.y??y)-38)+"px"}else tip.style.display="none"};
   let lastH=null;const mv2=e=>{move(e);const r=cv.getBoundingClientRect();lastH=o.hit&&o.hit(api,e.clientX-r.left,e.clientY-r.top)};cv.addEventListener("pointermove",mv2);cv.addEventListener("pointerdown",mv2);cv.addEventListener("click",()=>{if(!lastH||!lastH.work)return;const card=cv.closest(".card");let w=card.querySelector(".work");if(!w){w=document.createElement("div");w.className="work";card.appendChild(w)}w.innerHTML=`<div class="wh"><b>The working, step by step</b><button type="button" class="wx" aria-label="Close">×</button></div>${lastH.work}`;w.querySelector(".wx").onclick=()=>w.remove();w.scrollIntoView({block:"nearest",behavior:"smooth"})});cv.addEventListener("pointerleave",()=>{tip.style.display="none";draw(null)});
   api.redraw=()=>draw(null);return api}

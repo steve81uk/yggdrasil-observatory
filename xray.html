@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Earth X-Ray</title>
 <meta name="claude:search" content="A slice through the Earth from crust to inner core, drawn to scale, with what we know, think and only imagine about each layer, and this week's deepest earthquake marked on it.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: Mímir, honest about how little we have actually drilled. PICTURE: Earth cut in half, drawn to scale. */
@@ -46,4 +45,5 @@ function draw(){const c=$("cv"),x=c.getContext("2d"),cx=320,cy=320,s=290/R;x.cle
 }
 $("cv").onclick=e=>{const r=$("cv").getBoundingClientRect(),dx=(e.clientX-r.left)/r.width*640-320,dy=(e.clientY-r.top)/r.height*640-320;const depth=R-Math.hypot(dx,dy)/(290/R);if(depth<0)return;for(let i=0;i<L.length;i++)if(depth>=L[i][1]&&depth<=L[i][2]){sel=i;draw();return}};
 deepest();draw();SK.watchFeeds(()=>{deepest();draw()});
+SK.diagram($("cv"),draw);
 </script></body></html>

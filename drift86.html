@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Neon drift</title>
 <meta name="claude:search" content="A synthwave driving game where the road speed is the real solar wind speed, the neon mountains are drawn from the last week of geomagnetic Kp readings, the sky turns magenta when the interplanetary field points south, and the blocks you dodge are named after real satellites. Players steer between three lanes with arrow keys or taps and collect aurora orbs. Retro arcade racer on live space weather.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: 1986 arcade cabinet that reads NOAA bulletins.
@@ -29,7 +28,7 @@
 <script src="vendor/three/three.min.js"></script>
 <script>
 {
-SK.nav("drift.html","#ff3df2");document.title="Neon drift 1986";
+SK.nav("drift86.html","#ff3df2");document.title="Neon drift 1986";
 const $=id=>document.getElementById(id),esc=SK.esc,stage=$("stage");
 const sp=SK.data.space||{},w=sp.wind||[],m=sp.mag||[],kp=sp.kp||[];
 const V=w.length?+w.at(-1)[1]||400:400,BZ=m.length?+m.at(-1)[2]||0:0,KPS=kp.filter(r=>r[2]!=="p").map(r=>+r[1]);
@@ -74,9 +73,9 @@ addEventListener("keydown",e=>{if(!run&&(e.key===" "||e.key==="Enter")){start();
 stage.addEventListener("pointerdown",e=>{if(!run||e.target.closest("button"))return;const r=stage.getBoundingClientRect();if(e.clientX-r.left<r.width/2)lane=Math.max(0,lane-1);else lane=Math.min(2,lane+1)});
 function over(o){run=false;const km=dist;if(km>best){best=km;try{localStorage.setItem("skoll-drift-best",best)}catch(e){}}$("best").textContent="Best "+Math.round(best).toLocaleString()+" km";
   $("msg").style.display="block";$("msg").innerHTML=`<h2>Hit ${esc(o.userData.name)}</h2><p>You covered ${Math.round(km).toLocaleString()} km at the speed of the solar wind and caught ${orbN} aurora orbs.</p><button class="btn on" id="go2" type="button">Drive again</button>`;$("go2").onclick=start}
-function size(){const w2=stage.clientWidth,h=stage.clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w2,h,false);cam.aspect=w2/h;cam.fov=w2<h?80:65;cam.updateProjectionMatrix()}
-new ResizeObserver(size).observe(stage);size();
-function frame(t){const dt=Math.min(.05,(t-lastT)/1000);lastT=t;
+function size(){const w2=stage.clientWidth,h=stage.clientHeight;R.setPixelRatio(SK.pixelRatio());R.setSize(w2,h,false);cam.aspect=w2/h;cam.fov=w2<h?80:65;cam.updateProjectionMatrix()}
+addEventListener("detailchange",size);new ResizeObserver(size).observe(stage);size();
+function frame(t){if(window.SKPORTAL){requestAnimationFrame(frame);return}const dt=Math.min(.05,(t-lastT)/1000);lastT=t;
   const s=run?spd:4;if(run){spd+=dt*.35*base;dist+=V*dt*(spd/(18*base))}
   for(const l of lines){l.position.z+=s*dt;if(l.position.z>8)l.position.z-=400}
   grid.position.z=(grid.position.z+s*dt)%4;

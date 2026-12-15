@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Voyage</title>
 <meta name="claude:search" content="Every confirmed exoplanet from the NASA Exoplanet Archive on one star map. Filter to worlds with two suns or rocky planets in the habitable zone, read an Earth Similarity Index, simulate the double sunset on Kepler-16b, and plan a trip at any speed up to the speed of light with real relativity: ship time against Earth time and what history was happening when the light left.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: a ship's navigator who has read every catalogue and still wants to go.
@@ -28,7 +27,7 @@
 .big{font-family:Sora;font-size:28px;line-height:1.1}
 .ins{left:16px;bottom:16px;width:min(400px,calc(100% - 32px))}
 .ins ul{margin:6px 0 0;padding-left:18px;font-size:13px}.ins li{margin:3px 0}
-.tw{position:fixed;inset:53px 0 0 0;z-index:20;background:rgba(3,4,8,.72);backdrop-filter:blur(6px);display:none}
+.tw{position:fixed;inset:var(--bar-h) 0 0 0;z-index:20;background:rgba(3,4,8,.72);backdrop-filter:blur(6px);display:none}
 .tw.on{display:block}
 .tw .in{position:absolute;inset:16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
 .tw canvas{width:100%;height:100%;display:block;border-radius:14px}
@@ -156,13 +155,13 @@ function fluxAt(s,day){const ma=s.A[0],mb=s.B[0],th=2*Math.PI*day/s.Pb,ph=2*Math
   const da=Math.hypot(px-ax,py-ay),db=Math.hypot(px-bx,py-by);return{fa:lum(s.A[1],s.A[2])/da/da,fb:lum(s.B[1],s.B[2])/db/db,ax,ay,bx,by,px,py,da,db}}
 function twStats(){const s=CB[tw.h];let mn=1e9,mx=0,sum=0;const N=400;for(let i=0;i<N;i++){const f=fluxAt(s,i/N*s.Pp),F=f.fa+f.fb;mn=Math.min(mn,F);mx=Math.max(mx,F);sum+=F}const m=sum/N;
   $("twk").innerHTML=`<span class="mut">Planet</span><b>${s.pl}</b><span class="mut">Stars</span><b>${s.A[2]} K + ${s.B[2]} K</b><span class="mut">Stars orbit each other every</span><b>${s.Pb} days</b><span class="mut">Planet year</span><b>${s.Pp} days</b><span class="mut">Average sunlight</span><b>${m.toFixed(2)} × Earth</b><span class="mut">Range over a year</span><b>${mn.toFixed(2)} to ${mx.toFixed(2)}</b><span class="mut">Equilibrium temperature</span><b>${Math.round(255*Math.pow(m,.25)-273)} °C (range ${Math.round(255*Math.pow(mn,.25)-273)} to ${Math.round(255*Math.pow(mx,.25)-273)})</b>`;
-  const fc=$("flux"),dp=Math.min(devicePixelRatio,2);fc.width=fc.clientWidth*dp;fc.height=fc.clientHeight*dp;const g=fc.getContext("2d");g.scale(dp,dp);const w=fc.clientWidth,h=fc.clientHeight;g.strokeStyle="rgba(255,255,255,.1)";g.beginPath();const y1=h-10-(1/(mx*1.1))*(h-20);g.moveTo(0,y1);g.lineTo(w,y1);g.stroke();g.fillStyle="#8b97ab";g.font="11px Inter";g.fillText("Earth = 1",4,y1-3);
+  const fc=$("flux"),dp=SK.pixelRatio();fc.width=fc.clientWidth*dp;fc.height=fc.clientHeight*dp;const g=fc.getContext("2d");g.scale(dp,dp);const w=fc.clientWidth,h=fc.clientHeight;g.strokeStyle="rgba(255,255,255,.1)";g.beginPath();const y1=h-10-(1/(mx*1.1))*(h-20);g.moveTo(0,y1);g.lineTo(w,y1);g.stroke();g.fillStyle="#8b97ab";g.font="11px Inter";g.fillText("Earth = 1",4,y1-3);
   g.beginPath();for(let i=0;i<=N;i++){const f=fluxAt(s,i/N*s.Pp),F=f.fa+f.fb,x=i/N*w,y=h-10-F/(mx*1.1)*(h-20);i?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle="#ffd35c";g.lineWidth=1.6;g.stroke();
   const o=$("orb"),og=o.getContext("2d");o.width=o.clientWidth*dp;o.height=o.clientHeight*dp;tw.og=og;tw.oc=o}
 const tCol=t=>t>5500?"#fff4e0":t>4800?"#ffd9a0":t>4000?"#ffb46b":"#ff8a4d";
 function twFrame(now){if(!tw)return;const s=CB[tw.h],day=(now-tw.t0)/1000*(s.Pp/24),f=fluxAt(s,day);
   // orbit view
-  const o=tw.oc,g=tw.og,dp=Math.min(devicePixelRatio,2),w=o.clientWidth,h=o.clientHeight;g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,w,h);const k=Math.min(w,h)*.44/s.ap,cx=w/2,cy=h/2;
+  const o=tw.oc,g=tw.og,dp=SK.pixelRatio(),w=o.clientWidth,h=o.clientHeight;g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,w,h);const k=Math.min(w,h)*.44/s.ap,cx=w/2,cy=h/2;
   g.strokeStyle="rgba(169,139,255,.35)";g.beginPath();g.arc(cx,cy,s.ap*k,0,7);g.stroke();
   for(const [x,y,st] of [[f.ax,f.ay,s.A],[f.bx,f.by,s.B]]){const rr=Math.max(3,st[1]*7);const gr=g.createRadialGradient(cx+x*k,cy+y*k,0,cx+x*k,cy+y*k,rr*3);gr.addColorStop(0,tCol(st[2]));gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.beginPath();g.arc(cx+x*k,cy+y*k,rr*3,0,7);g.fill()}
   g.fillStyle="#6cb8ff";g.beginPath();g.arc(cx+f.px*k,cy+f.py*k,4,0,7);g.fill();g.fillStyle="#8b97ab";g.font="12px Inter";g.fillText(`day ${Math.floor(day%s.Pp)} of ${Math.round(s.Pp)}`,8,16);

@@ -2,11 +2,21 @@
 
 **Live:** https://steve81uk.github.io/yggdrasil-observatory/ · **Android:** [latest APK](https://github.com/steve81uk/yggdrasil-observatory/releases/latest) · installable as a web app on any phone
 
-![The planet page: yesterday's NASA photo of Earth with live waves, winds, aircraft, fires and hazards](docs/screens/planet.jpg)
+![The new observatory hub, with sunlight on Earth and five illustrated destinations](docs/screens/observatory.jpg)
 
-- **A real data pipeline.** A GitHub Action collects 19 free public feeds every hour (space weather, earthquakes, satellites, aircraft, wildfires, weather, oceans, asteroids, launches), checks each one's shape, retries when a provider is busy, falls back to the last good copy, writes a health report, and deploys the site.
-- **Twenty modules on that one feed.** A 3D globe, a walkable planet with the real sky, an aurora forecast with an in-browser neural network, a data lab with real statistics, an exoplanet atlas, an impact physics lab and three games, all reading the same hourly snapshot.
-- **No servers, no accounts, no cost.** Static files on GitHub Pages, everything computed in the browser, offline after the first visit.
+- **A real data pipeline.** A GitHub Action requests updates to 23 public feeds on a schedule (space weather, earthquakes, satellites, aircraft, wildfires, weather, oceans, asteroids, launches), checks each one's shape, retries when a provider is busy, falls back to the last good copy, writes a health report, and deploys the site.
+- **47 destinations.** A 3D globe, a walkable planet with the real sky, an aurora forecast with an in-browser neural network, a data lab with real statistics, an exoplanet atlas, an impact physics lab and games share the latest available snapshot.
+- **Offline core.** GitHub Pages serves static files. The app caches the shell and most data for offline visits. Live lookups and the Studio video encoder need a connection.
+
+## Start exploring
+
+- Select the fullscreen icon, then **Explore** or **/** to travel between places. **Back** returns to the starting scene. In Midgard, the player stays where you left them. The small chevron folds the controls away. Long articles still scroll inside the view.
+- Choose **Explore → 4K detail** to prioritise sharpness over frame rate. A full 16∶9 map or game on a 1280 × 720 screen can render internally at 3840 × 2160. Smaller devices use up to 3× supersampling. Auto mode adapts the games to the device.
+- Drag the Earth, use the arrow keys on it or press **Sunlight** to move through 24 hours. **Track ISS** shows a calculated ground track for 16 minutes either side of the selected time. **↺** returns to the present.
+- **Guided trips** connect nine short predictions to instruments and simulations. Take a trip through the solar wind, an orbit or a moving planet. Return from an activity with **← Trip**. Completion marks stay on this device.
+- Find the original globe under **ASCII terminal** or walk to Signal Station in Midgard.
+
+For rendering instructions, known limits and proposed experiments, see [the 4K guide](docs/OBSERVATORY-4K.md).
 
 ## What this demonstrates
 
@@ -24,11 +34,11 @@
 
 ```mermaid
 flowchart LR
-  P[19 public feeds<br/>NOAA, USGS, NASA, CelesTrak,<br/>adsb.lol, Open-Meteo, JPL...] -->|hourly| C[collect.py<br/>validate · retry · fallback]
+  P[23 public feeds<br/>NOAA, USGS, NASA, CelesTrak,<br/>adsb.lol, Open-Meteo, JPL...] -->|hourly| C[collect.py<br/>validate · retry · fallback]
   L[last published data.js] --> C
   C --> F[data/feeds.js<br/>one snapshot]
   C --> H[data/health.json]
-  F --> S[20 static pages<br/>core.js shared nav, sound, sensors]
+  F --> S[47 static pages<br/>core.js shared nav, sound, sensors]
   S --> B((Browser / PWA / APK))
   H --> G{health gate in CI}
 ```
@@ -50,7 +60,8 @@ flowchart LR
 
 | Module | What it does | Drawn with |
 |---|---|---|
-| index.html | Hub: ASCII globe lit by the real Sun with the live aurora oval, live tiles | ASCII terminal |
+| index.html | Sunlight and ISS explorer, current readings and guided trips | WebGL and Canvas |
+| terminal.html | Classic hub with the ASCII globe, aurora oval and data tiles | ASCII terminal |
 | planet.html | Yesterday's real NASA VIIRS photo of Earth, with global waves, winds, sea and air temperature, quake pillars, hazards, ships, aircraft and aurora; tap to probe anywhere | WebGL particle streams |
 | links.html | Sun-to-your-sky cause and effect map with live values, GOES flares, 275 years of sunspots, DONKI CMEs, and a plain-English Oracle | SVG systems map |
 | sky.html | Real sky over you (5,044 stars, constellations, Milky Way, planets, Moon phase, Greek and Norse myths) and a solar-system orrery with time travel, light-time cards, asteroid flybys, launches and the UFO behind Mercury | Canvas planisphere + orrery |
@@ -75,12 +86,12 @@ flowchart LR
 
 Online: the GitHub Pages site refreshes its data every hour and can be installed as an app (Add to Home Screen on a phone, or the install icon in Chrome or Edge).
 
-Offline: download the repo, run `python collect.py` once, then double-click `index.html`.
+For a local copy, run `python collect.py` and serve the repository using `python -m http.server 3000`. Open `http://localhost:3000`. For offline use, wait for the service worker to finish installing while connected. File URLs work for many pages but browser restrictions can affect frames, textures and offline caching.
 
 
 ## Known limitations
 
-- Each page is a single HTML file with inline code; there is no build step or test suite yet. The trade-off was speed of iteration for a solo project.
+- Most pages contain inline scripts. The app has no build step. Browser and data tests live in `tests/`.
 - three.js is pinned at r128 (2021) so every page shares one renderer API; moving to a current release is planned.
 - Free AIS ship data only covers the Baltic; there is no free, keyless global source.
 - The aircraft layer samples 12 busy airspace hubs (adsb.lol rate limits), not the whole world.
@@ -121,7 +132,7 @@ NOAA SWPC, CelesTrak, adsb.lol, USGS, NASA EONET, Open-Meteo, Fintraffic Digitra
 
 ## Privacy
 
-The public build is centred on Greenwich. Your own location is chosen in the browser and stays on your device. Outbreak only sends a location to OpenStreetMap, Wikipedia and Nominatim when you click the map.
+The public build is centred on Greenwich. The browser saves your selected location locally. Forecast Lab sends rounded coordinates to Open-Meteo for model comparisons. Outbreak only sends a location to OpenStreetMap, Wikipedia and Nominatim when you click the map.
 
 ## Licence
 

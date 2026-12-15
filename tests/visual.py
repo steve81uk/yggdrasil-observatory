@@ -42,18 +42,24 @@ def main():
     pages = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "*.html")))
     srv = serve()
     with sync_playwright() as pw:
-        br = pw.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
+        br = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
         for name in pages:
             for tag, w, h in SIZES:
-                pg = br.new_page(viewport={"width": w, "height": h})
+                pg = br.new_page(viewport={"width": w, "height": h}, service_workers="block")
+                print(name, tag, flush=True)
+                pg.on("pageerror", lambda err: hard.append(f"{name} {tag}: {err}"))
+                if os.getenv("YGG_LOCAL_ONLY"):
+                    pg.route("https://**/*", lambda route: route.abort())
                 try:
-                    pg.goto(f"http://127.0.0.1:{PORT}/{name}", wait_until="load", timeout=30000)
+                    pg.goto(f"http://127.0.0.1:{PORT}/{name}", wait_until="load", timeout=90000)
                     pg.wait_for_timeout(1500)
+                    if not pg.query_selector(".skbar,html[data-nonav]"):
+                        hard.append(f"{name} {tag}: no navigation")
                     over = pg.evaluate("document.documentElement.scrollWidth - window.innerWidth")
                     if over > 2:
                         hard.append(f"{name} {tag}: scrolls sideways by {over}px")
                     key = f"{name}@{tag}"
-                    new[key] = tiny(pg.screenshot())
+                    new[key] = tiny(pg.screenshot(timeout=90000))
                     if key in old:
                         d = sum(abs(a - b) for a, b in zip(new[key], old[key])) / len(new[key])
                         if d > LIMIT:

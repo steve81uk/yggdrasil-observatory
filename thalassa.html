@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thalassa</title>
 <meta name="claude:search" content="Ocean explorer: sea temperature and surface currents, and follow a parcel of water as the model currents carry it across the sea.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: Neri, the oceanographer. PICTURE: sea colour is heat, a glowing bead of water rides the model currents and leaves a trail. */
@@ -20,7 +19,7 @@
  <div class="hud card l"><h1>Thalassa</h1><p class="mut" style="margin:4px 0 0;font-size:14px">Tap any sea to release a parcel of water. It rides the model surface currents, with time sped up so about a week passes each second.</p>
   <div class="ctl pe"><button type="button" id="gs">Gulf Stream</button><button type="button" id="ag">Agulhas</button><button type="button" id="kc">Kuroshio</button><button type="button" id="clr">Clear</button></div></div>
  <div class="hud card b pe" id="info" aria-live="polite"></div></div>
-<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="core.js"></script><script src="sci.js"></script>
+<script src="data/feeds.js"></script><script src="data/model.js"></script><script src="data/land.js"></script><script src="core.js"></script><script src="sci.js"></script>
 <script>
 SK.nav("thalassa.html","#3fe0d0");
 const $=id=>document.getElementById(id),cv=$("cv"),ctx=cv.getContext("2d");

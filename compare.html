@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compare Worlds</title>
 <meta name="claude:search" content="Pick any two planets and compare size, gravity, day, year and temperature side by side, with what you would weigh there. Values from the NASA planetary fact sheet.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: Mímir, plain numbers first. PICTURE: two worlds drawn to scale with bars underneath. */
@@ -48,4 +47,5 @@ function draw(){
  $("said").innerHTML="<b>In plain words</b><p style=\"margin:6px 0 0;font-size:15px\">"+E(B[0])+" is about "+(B[1]/A[1]).toFixed(2)+" times as wide as "+E(A[0])+", and would hold about "+(vol>=10?vol.toFixed(0):vol.toFixed(2))+" times as much space inside. A day on "+E(B[0])+" lasts "+E(fmtDay(B[3]))+". At "+E(A[0])+" you would feel "+(A[2]/9.8).toFixed(2)+" times Earth's pull, at "+E(B[0])+" "+(B[2]/9.8).toFixed(2)+" times.</p><p class=\"mut\" style=\"margin:6px 0 0;font-size:13px\">Weight here means how hard the ground pushes on you. Your mass does not change.</p>";
 }
 draw();
+SK.diagram($("cv"),draw);
 </script></body></html>

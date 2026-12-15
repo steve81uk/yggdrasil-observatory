@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Accretion</title>
 <meta name="claude:search" content="A simple swipe puzzle: merge matching bodies to grow dust into pebbles, moons, planets and stars, and learn how worlds really form.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: Nova, who was dust once. PICTURE: a four by four board of growing bodies, swipe to merge. */
@@ -40,7 +39,7 @@ function slide(dir){ // dir 0 left 1 right 2 up 3 down
  if(top>last){last=top;$("fact").innerHTML="<b>New: "+E(T[top][0])+"</b>. "+E(T[top][2])}
  add();draw();if(!any())$("fact").innerHTML="<b>No moves left.</b> You grew a "+E(T[last][0])+". Press New game to try for the next one."}
 function any(){for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=G[y][x];if(v<0)return true;if(x<N-1&&G[y][x+1]===v)return true;if(y<N-1&&G[y+1][x]===v)return true}return false}
-function draw(){const c=$("cv"),dp=Math.min(window.devicePixelRatio||1,3),W=c.clientWidth||560;if(c.width!==Math.round(W*dp)){c.width=Math.round(W*dp);c.height=c.width}
+function draw(){const c=$("cv"),dp=SK.pixelRatio(3)*SK.uiScale(),W=c.clientWidth||560;if(c.width!==Math.round(W*dp)){c.width=Math.round(W*dp);c.height=c.width}
  const x=c.getContext("2d"),S=c.width,g=S/N;x.clearRect(0,0,S,S);
  for(let r=0;r<N;r++)for(let q=0;q<N;q++){x.fillStyle="#0e1626";x.beginPath();x.roundRect(q*g+6*dp,r*g+6*dp,g-12*dp,g-12*dp,14*dp);x.fill();const v=G[r][q];if(v<0)continue;
   const rad=(g/2-14*dp)*(.32+.68*v/(T.length-1)),cx=q*g+g/2,cy=r*g+g/2;x.fillStyle=T[v][1];x.beginPath();x.arc(cx,cy,rad,0,7);x.fill();

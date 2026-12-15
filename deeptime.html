@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Deep time</title>
 <meta name="claude:search" content="A rotating globe of Earth reconstructed by real plate tectonics from 750 million years ago to today, using the GPlates Merdith 2021 model. Scrub through Snowball Earth, the Great Dying, the dinosaurs and the Chicxulub impact; see where your own patch of crust was, how long the day was, and where the Sun was in the galaxy.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: a geologist reading Völuspá aloud by a fire.
@@ -142,7 +141,7 @@ function you(t){const c=DEEP.pts.England[t],days=daysAt(t),hrs=24*365.25/days,lt
   if(t){rows.push(["Light from that Earth is now",`${t} million light-years out`]);rows.push(["To see it with a telescope",`a mirror ${t/2} million light-years away`])}
   $("you").innerHTML=rows.map(([a,b])=>`<span class="mut">${esc(a)}</span><b>${esc(b)}</b>`).join("")}
 /* galaxy: Sun orbits ~26,000 ly out, one lap ~230 million years */
-function galaxy(t){const c=$("gal"),dp=Math.min(devicePixelRatio,2),w=c.clientWidth,h=c.clientHeight;c.width=w*dp;c.height=h*dp;const g=c.getContext("2d");g.scale(dp,dp);const cx=w/2,cy=h/2,R=Math.min(w,h)*.42;
+function galaxy(t){const c=$("gal"),dp=SK.pixelRatio(),w=c.clientWidth,h=c.clientHeight;c.width=w*dp;c.height=h*dp;const g=c.getContext("2d");g.scale(dp,dp);const cx=w/2,cy=h/2,R=Math.min(w,h)*.42;
   for(let a=0;a<2;a++){g.beginPath();for(let k=0;k<200;k++){const th=k/200*9+a*Math.PI,rr=R*.15+k/200*R*1.1;const x=cx+Math.cos(th)*rr,y=cy+Math.sin(th)*rr*.55;k?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle="rgba(180,170,255,.25)";g.lineWidth=6;g.stroke()}
   const core=g.createRadialGradient(cx,cy,0,cx,cy,R*.3);core.addColorStop(0,"rgba(255,230,180,.9)");core.addColorStop(1,"rgba(255,230,180,0)");g.fillStyle=core;g.beginPath();g.arc(cx,cy,R*.3,0,7);g.fill();
   const ang=t/230*Math.PI*2,s=(a,col,lab)=>{const x=cx+Math.cos(a)*R*.62,y=cy+Math.sin(a)*R*.62*.55;g.beginPath();g.arc(x,y,4,0,7);g.fillStyle=col;g.fill();g.font="600 11px Inter";g.fillStyle=col;g.fillText(lab,x+6,y-4)};

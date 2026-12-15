@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Sky radar</title>
 <meta name="claude:search" content="A phosphor radar scope showing real aircraft around a chosen place from ADS-B data, with a rotating sweep, fading echoes, coastlines, range rings and optional beeps pitched by altitude. Visitors pick a plane to see its callsign, type, height and speed, and read the closest, highest and fastest flights. Air traffic control radar style.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: an air traffic controller's scope at 3am: green-amber glow, calm.
@@ -55,7 +54,7 @@ function stats(vis){const by=(k,f)=>vis.slice().sort(f)[0];if(!vis.length){$("st
   const c=by(0,(a,b)=>a.p.d-b.p.d),h=by(0,(a,b)=>b.alt-a.alt),f=by(0,(a,b)=>b.gs-a.gs);
   $("stats").innerHTML=`<b style="font-family:Sora">${vis.length} in range</b>`+[["Closest",c,Math.round(c.p.d)+" km"],["Highest",h,Math.round(h.alt).toLocaleString()+" ft"],["Fastest",f,Math.round(f.gs*1.852)+" km/h"]].map(([n,a,v])=>`<div><span>${n}<br><span class="mut">${esc(a.cs)} ${esc(a.ty)}</span></span><b>${v}</b></div>`).join("")}
 const coast=[];
-function frame(t){if(!W){requestAnimationFrame(frame);return}const dt=Math.min(.1,(t-last)/1000);last=t;ang=(ang+dt*(SK.reducedMotion?0:70))%360;
+function frame(t){if(window.SKPORTAL){requestAnimationFrame(frame);return}if(!W){requestAnimationFrame(frame);return}const dt=Math.min(.1,(t-last)/1000);last=t;ang=(ang+dt*(SK.reducedMotion?0:70))%360;
   const cx=W/2,cy=H/2+10,R=Math.min(W,H)/2-30,k=R/range,L=SK.loc();
   ctx.setTransform(DP,0,0,DP,0,0);
   ctx.fillStyle="rgba(5,7,13,.18)";ctx.fillRect(0,0,W,H);

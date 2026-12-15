@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reality Lab</title>
 <meta name="claude:search" content="A small physics experiment: 600 asteroids orbit the Sun while you change Jupiter's mass, and see how many asteroids it throws out.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: Tock the mechanic. PICTURE: a top-down orbit view and a histogram of orbit sizes where the gaps open up. */
@@ -42,7 +41,7 @@ function step(){const mj=m();for(let s=0;s<20;s++){const ja=J.ang+J.w*DT/2,jx0=A
   for(const p of P){if(p.dead)continue;let [ax,ay]=acc(p.x,p.y,jx0,jy0,mj);p.vx+=ax*DT/2;p.vy+=ay*DT/2;p.x+=p.vx*DT;p.y+=p.vy*DT;[ax,ay]=acc(p.x,p.y,jx2,jy2,mj);p.vx+=ax*DT/2;p.vy+=ay*DT/2;const r=Math.hypot(p.x,p.y);if(r<.4||r>12||Math.hypot(p.x-jx2,p.y-jy2)<.02)p.dead=true;else{const v2=p.vx*p.vx+p.vy*p.vy,inv=2/r-v2/GM;p.a=inv>0?1/inv:99}}
   J.ang+=J.w*DT;t+=DT}}
 const cv=$("cv"),c=cv.getContext("2d"),hc=$("hist"),h=hc.getContext("2d");
-function size(){for(const k of [cv,hc]){const dp=Math.min(devicePixelRatio||1,2);k.width=k.clientWidth*dp;k.height=320*dp;k.getContext("2d").setTransform(dp,0,0,dp,0,0)}}
+function size(){for(const k of [cv,hc]){const dp=SK.pixelRatio()*SK.uiScale();k.width=k.clientWidth*dp;k.height=320*dp;k.getContext("2d").setTransform(dp,0,0,dp,0,0)}}
 function draw(){const W=cv.clientWidth,H=320,s=Math.min(W,H)/2/6.2,cx=W/2,cy=H/2;c.fillStyle="#08111f";c.fillRect(0,0,W,H);c.strokeStyle="#1c2433";[1,2.5,5.2].forEach(r=>{c.beginPath();c.arc(cx,cy,r*s,0,6.3);c.stroke()});
  c.fillStyle="#FFB86B";c.beginPath();c.arc(cx,cy,4,0,6.3);c.fill();c.fillStyle="#DCE8F5";for(const p of P){if(p.dead)continue;c.fillRect(cx+p.x*s-1,cy-p.y*s-1,2,2)}
  c.fillStyle="#C6F27B";c.beginPath();c.arc(cx+AJ*Math.cos(J.ang)*s,cy-AJ*Math.sin(J.ang)*s,3+Math.cbrt(+$("jm").value)*2.2,0,6.3);c.fill();

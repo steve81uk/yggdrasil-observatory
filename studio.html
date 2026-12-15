@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Mission Rehearsal · Yggdrasil</title>
 <meta name="claude:search" content="Plan a short film shot by shot with real camera lenses, true sizes in metres and hard cuts, then watch it as a grey-box 3D animatic, record it as a video in your browser and export the shot list, colour key and a contact sheet. Free, no accounts, nothing uploaded.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: a calm first AD on a cold morning: precise, practical, a bit of fun.
@@ -12,7 +11,7 @@
    COLOUR and TYPE: neutral greys, colour-key accents, Sora headings, JetBrains Mono numbers.
    LAYOUT: full-screen 3D; shot list left, key and notes right, transport bar bottom. Everything tucks away on phones. */
 body{overflow:hidden;--acc:#ffb547}
-#stage{position:fixed;left:0;right:0;top:53px;height:calc(100vh - 53px);height:calc(100dvh - 53px);background:#20232a}
+#stage{position:fixed;left:0;right:0;top:var(--bar-h);height:calc(100vh - var(--bar-h));height:calc(100dvh - var(--bar-h));background:#20232a}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #frame{position:absolute;border:1px solid rgba(255,255,255,.35);pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
 #burn{position:absolute;left:8px;top:6px;font:500 12px "JetBrains Mono";color:#fff;text-shadow:0 1px 2px #000;white-space:pre}
@@ -117,7 +116,7 @@ let F=null,T=0,playing=false,dirView=false;
 function load(id){F=JSON.parse(JSON.stringify(PRESETS[id]));F.id=id;build();paint()}
 try{const h=location.hash.slice(1);if(h.startsWith("f="))F=JSON.parse(decodeURIComponent(escape(atob(h.slice(2)))));else{const s=localStorage.getItem("ygg-studio");if(s)F=JSON.parse(s)}}catch(e){F=null}
 /* ---------- three.js grey box ---------- */
-const cv=$("c"),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer:coarse)").matches?1.25:1.75));
+const cv=$("c"),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ea4ad);scene.fog=new THREE.Fog(0x9ea4ad,3000,18000);
 scene.add(new THREE.HemisphereLight(0xffffff,0x6b7078,.85));const dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(300,600,200);scene.add(dl);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(20000,20000),new THREE.MeshLambertMaterial({color:0x8a8f97}));ground.rotation.x=-Math.PI/2;scene.add(ground);
@@ -162,7 +161,7 @@ cv.addEventListener("pointermove",e=>{if(!PT.has(e.pointerId))return;PT.set(e.po
 cv.addEventListener("wheel",e=>{if(!dirView)return;e.preventDefault();orb.dist=Math.max(20,Math.min(8000,orb.dist*(e.deltaY>0?1.12:.89)))},{passive:false});
 const curCam=()=>dirView?freeCam:shotCam;
 /* ---------- render: 16:9 frame inside the stage, burn-in on top ---------- */
-function size(){const r=$("stage").getBoundingClientRect();ren.setSize(r.width,r.height,false);freeCam.aspect=r.width/r.height;freeCam.updateProjectionMatrix();
+function size(){const r=$("stage").getBoundingClientRect();ren.setPixelRatio(SK.pixelRatio(matchMedia("(pointer:coarse)").matches?1.5:2));ren.setSize(r.width,r.height,false);freeCam.aspect=r.width/r.height;freeCam.updateProjectionMatrix();
   let w=r.width,h=w*9/16;if(h>r.height){h=r.height;w=h*16/9}const fr=$("frame");fr.style.width=w+"px";fr.style.height=h+"px";fr.style.left=(r.width-w)/2+"px";fr.style.top=(r.height-h)/2+"px";fr.style.display=dirView?"none":"block"}
 addEventListener("resize",size);
 function draw(){const r=$("stage").getBoundingClientRect();poseWorld(T);const i=placeShot(T);
@@ -171,7 +170,7 @@ function draw(){const r=$("stage").getBoundingClientRect();poseWorld(T);const i=
   const s=F.shots[i],st=starts()[i];$("burn").textContent=`SHOT ${i+1}/${F.shots.length}  ${T.toFixed(2)}s  [${st.toFixed(2)}–${(st+ +s.d).toFixed(2)}]  ${s.lens}mm  ${moveName(s)}  cam h ${shotCam.position.y.toFixed(1)}m`;$("act").textContent=s.what||"";
   $("tt").textContent=T.toFixed(2)+" / "+total().toFixed(2)+" s";$("scrub").value=Math.round(T/total()*1000);
   document.querySelectorAll("#chips button").forEach((b,j)=>b.classList.toggle("on",j===i));document.querySelectorAll(".shot").forEach((b,j)=>b.classList.toggle("on",j===i));return i}
-let last=performance.now();function loop(now){const dt=(now-last)/1000;last=now;if(playing){T+=dt;if(T>=total()){T=rec?total():0;if(rec)stopRec()}}try{draw()}catch(e){console.error(e)}requestAnimationFrame(loop)}
+let last=performance.now();function loop(now){if(window.SKPORTAL){requestAnimationFrame(loop);return}const dt=(now-last)/1000;last=now;if(playing){T+=dt;if(T>=total()){T=rec?total():0;if(rec)stopRec()}}try{draw()}catch(e){console.error(e)}requestAnimationFrame(loop)}
 /* ---------- shot list editor ---------- */
 function v3in(lbl,k,i,arr){return `<div><label>${lbl}</label><input data-i="${i}" data-k="${k}" value="${arr.map(v=>+(+v).toFixed(2)).join(", ")}" inputmode="decimal" aria-label="${lbl}"></div>`}
 function paint(){$("len").value=F.len;const tot=total();$("lenmsg").innerHTML=Math.abs(tot-F.len)<.01?`Shots add up to exactly ${F.len} s.`:`<span class="warn">Shots add up to ${tot.toFixed(2)} s, not ${F.len} s.</span>`;
@@ -216,14 +215,14 @@ function stopRec(){if(rec&&rec.state!=="inactive")rec.stop();playing=false;$("pl
 /* frame-exact MP4: every frame rendered at its own timestamp (k/24 s) and encoded with WebCodecs, muxed by Mediabunny (MPL-2.0).
    Cuts land on exact frames and the length is exact. Falls back to live MediaRecorder capture where WebCodecs is missing. */
 async function exportMP4(){const MB=await import("https://cdn.jsdelivr.net/npm/mediabunny@1.66.7/dist/bundles/mediabunny.min.mjs");
-  const W=1920,H=1080,FPS=24,N=Math.round(total()*FPS);let codec="avc",fmt=new MB.Mp4OutputFormat(),type="video/mp4";if(!(await MB.canEncodeVideo("avc",{width:W,height:H}))){if(await MB.canEncodeVideo("vp9",{width:W,height:H})){codec="vp9";fmt=new MB.WebMOutputFormat();type="video/webm"}else throw new Error("no video encoder")}
+  const W=SK.ultra?3840:1920,H=W*9/16,FPS=24,N=Math.round(total()*FPS);let codec="avc",fmt=new MB.Mp4OutputFormat(),type="video/mp4";if(!(await MB.canEncodeVideo("avc",{width:W,height:H}))){if(await MB.canEncodeVideo("vp9",{width:W,height:H})){codec="vp9";fmt=new MB.WebMOutputFormat();type="video/webm"}else throw new Error("no video encoder")}
   const oc=document.createElement("canvas");oc.width=W;oc.height=H;const r=new THREE.WebGLRenderer({canvas:oc,antialias:true,preserveDrawingBuffer:true});r.setSize(W,H,false);
   const out=new MB.Output({format:fmt,target:new MB.BufferTarget()}),src=new MB.CanvasSource(oc,{codec,bitrate:MB.QUALITY_HIGH,keyFrameInterval:1});out.addVideoTrack(src,{frameRate:FPS});await out.start();
   const keep=dirView;dirView=false;shotCam.aspect=16/9;shotCam.updateProjectionMatrix();
   for(let k=0;k<N;k++){const t=k/FPS;poseWorld(t);placeShot(t);r.render(scene,shotCam);await src.add(t,1/FPS);if(k%6===0){$("prog").style.width=(k/N*100).toFixed(1)+"%";$("progt").textContent=`Frame ${k+1} of ${N}`;await new Promise(q=>setTimeout(q))}}
   await out.finalize();r.dispose();dirView=keep;return new Blob([out.target.buffer],{type})}
-$("brec").onclick=async()=>{if(window.VideoEncoder){dialog("Rendering MP4",`<p class="mut">1920 × 1080, 24 fps, ${total().toFixed(2)} s, silent, ${Math.round(total()*24)} frames. Every frame is drawn at its exact time, so cuts land on the frame.</p><div style="height:10px;border-radius:99px;background:#1c2433;overflow:hidden"><div id="prog" style="height:100%;width:0;background:var(--acc)"></div></div><p class="mut" id="progt" style="font-size:13px">Starting…</p>`);
-    try{const blob=await exportMP4(),url=URL.createObjectURL(blob),ext=blob.type.includes("mp4")?"mp4":"webm";dialog(`Your animatic (${ext.toUpperCase()})`,`<video src="${url}" controls style="width:100%;border-radius:10px;background:#000"></video><p class="mut" style="font-size:13px">${ext==="mp4"?"MP4 (H.264)":"WebM (VP9: this browser has no free H.264 encoder; Chrome on Android and desktop Chrome or Safari give MP4)"}, 1920 × 1080, 24 fps, exactly ${(Math.round(total()*24)/24).toFixed(2)} s, silent. ${(blob.size/1e6).toFixed(1)} MB.</p><div class="row2"><a class="btn" href="${url}" download="animatic.${ext}" style="display:inline-grid;place-items:center;text-decoration:none">Download ${ext.toUpperCase()}</a></div>`);return}
+$("brec").onclick=async()=>{if(window.VideoEncoder){dialog("Rendering MP4",`<p class="mut">${SK.ultra?"3840 × 2160":"1920 × 1080"}, 24 fps, ${total().toFixed(2)} s, silent, ${Math.round(total()*24)} frames. Every frame is drawn at its exact time, so cuts land on the frame.</p><div style="height:10px;border-radius:99px;background:#1c2433;overflow:hidden"><div id="prog" style="height:100%;width:0;background:var(--acc)"></div></div><p class="mut" id="progt" style="font-size:13px">Starting…</p>`);
+    try{const blob=await exportMP4(),url=URL.createObjectURL(blob),ext=blob.type.includes("mp4")?"mp4":"webm";dialog(`Your animatic (${ext.toUpperCase()})`,`<video src="${url}" controls style="width:100%;border-radius:10px;background:#000"></video><p class="mut" style="font-size:13px">${ext==="mp4"?"MP4 (H.264)":"WebM (VP9: this browser has no free H.264 encoder; Chrome on Android and desktop Chrome or Safari give MP4)"}, ${SK.ultra?"3840 × 2160":"1920 × 1080"}, 24 fps, exactly ${(Math.round(total()*24)/24).toFixed(2)} s, silent. ${(blob.size/1e6).toFixed(1)} MB.</p><div class="row2"><a class="btn" href="${url}" download="animatic.${ext}" style="display:inline-grid;place-items:center;text-decoration:none">Download ${ext.toUpperCase()}</a></div>`);return}
     catch(e){console.warn(e);SK.toast("Frame-exact export isn't available here ("+esc(e.message)+"), so recording live instead.",4000);$("dlg").classList.remove("on")}}
   liveRec()};
 function liveRec(){if(!cv.captureStream||!window.MediaRecorder){SK.toast("This browser can't record the canvas. Try Chrome or Edge.",4000);return}

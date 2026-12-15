@@ -104,7 +104,7 @@ step=function(now){_st(now);const dt=Math.min(.05,(now-t0)/1000);t0=now;
  if(best&&bd<3.6&&!best.follow&&!busy&&!(best.dismiss&&now<best.dismiss)&&!window.SKPORTAL&&!(typeof near!=="undefined"&&near)){if(cardFor!==best){showCard(best)}}
  else if(cardFor&&(bd>7||near)){card.style.display="none";cardFor=null}};
 /* ---------- the Atlas ---------- */
-const AT=document.createElement("div");AT.id="atlas";AT.style.cssText="position:fixed;inset:53px 0 0 0;z-index:13;display:none;place-items:center;background:rgba(3,4,8,.6);backdrop-filter:blur(4px)";
+const AT=document.createElement("div");AT.id="atlas";AT.style.cssText="position:fixed;inset:var(--bar-h) 0 0 0;z-index:13;display:none;place-items:center;background:rgba(3,4,8,.6);backdrop-filter:blur(4px)";
 AT.innerHTML=`<div class="card" style="width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 70px);display:flex;flex-direction:column;padding:14px"><div style="display:flex;align-items:center;gap:8px"><h2 style="font:700 22px Sora;margin:0;flex:1">Atlas</h2><button class="btn pe" id="atx" type="button" style="min-height:38px">Close</button></div>
 <div id="attabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"></div><div id="atb" style="overflow:auto;flex:1;min-height:0"></div></div>`;
 document.body.appendChild(AT);

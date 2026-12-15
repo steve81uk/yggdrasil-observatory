@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sky Machine</title>
 <meta name="claude:search" content="Pick any date and time and see where the Sun, Moon and planets are in the sky from your place, with rise and set times and the Moon's phase. Calculated in your browser with Astronomy Engine.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: Mímir, the sky is just geometry plus patience. PICTURE: a dome seen from below, north at the top. */
@@ -71,4 +70,5 @@ $("now").onclick=()=>{base=new Date();setInput(base);$("sl").value=0;go()};
 $("play").onclick=()=>{playing=!playing;$("play").setAttribute("aria-pressed",!!playing);$("play").textContent=playing?"Pause":"Play"};
 setInterval(()=>{if(playing){let v=+$("sl").value+0.5;if(v>48)v=-48;$("sl").value=v;go()}},120);
 SK.onLoc&&SK.onLoc(go);go();
+SK.diagram($("cv"),draw);
 </script></body></html>

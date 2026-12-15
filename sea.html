@@ -3,7 +3,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Sea state</title>
 <meta name="claude:search" content="An animated chart of northern European seas: thousands of particles flow with real wave direction and height from a marine forecast, coloured by sea temperature, while real ships from Baltic AIS move on their course. Visitors tap a ship, toggle layers, and release rubber ducks that drift with the waves. Nautical chart meets wind map.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="core.css">
 <style>
 /* VOICE: a night-watch chart table, a little playful.
@@ -43,7 +42,7 @@ function load(){const d=SK.data;const G=(d.gmarine||[]).filter(r=>r[2]!=null).ma
   const hs=M.map(r=>r[2]),mx=hs.length?Math.max(...hs):0;
   $("sub").textContent=`${WORLD?"Every ocean":"Northern Europe close-up"}: wave forecast at ${M.length} sea points (Open-Meteo marine), biggest waves ${mx.toFixed(1)} m. ${SH.length} live ships from open Baltic AIS (Fintraffic), ${SK.made()?SK.ago(SK.made()):""}. Free open AIS only covers the Baltic so far. Ships replay their projected next 90 minutes every 30 seconds, from their reported speed and course.`}
 load();SK.watchFeeds(load);
-$("mode").textContent=WORLD?"Europe close-up":"Whole world";$("mode").onclick=e=>{e.preventDefault();location.hash=WORLD?"europe":"";location.reload()};
+$("mode").textContent=WORLD?"Europe close-up":"Whole world";$("mode").onclick=e=>{e.preventDefault();location.hash=WORLD?"europe":"";SK.refreshView()};
 function field(la,lo){let ws=0,u=0,v=0,h=0,t=0,tw=0;for(const r of M){const d2=(r[0]-la)**2+((r[1]-lo)*Math.cos(la*SK.R))**2+.05;if(d2>(WORLD?110:9))continue;const w=1/d2;const dir=(r[3]+180)*SK.R;u+=Math.sin(dir)*w;v+=Math.cos(dir)*w;h+=r[2]*w;if(r[6]!=null){t+=r[6]*w;tw+=w}ws+=w}if(!ws)return null;return{u:u/ws,v:v/ws,h:h/ws,t:tw?t/tw:8}}
 {landC=document.createElement("canvas");landC.width=BW;landC.height=BH;const c=landC.getContext("2d");c.fillStyle="#000";c.fillRect(0,0,BW,BH);SK.drawLand(c,pr,"#fff");seaMask=c.getImageData(0,0,BW,BH).data}
 var seaMask;const sea=(x,y)=>{if(x<0||y<0||x>=BW||y>=BH)return false;return seaMask[((y|0)*BW+(x|0))*4]<100};
@@ -67,7 +66,7 @@ cv.addEventListener("click",e=>{if(PZ.moved)return;const r=cv.getBoundingClientR
   let best=null,bd=16;for(const s of SH){if(s.sx==null)continue;const [qx,qy]=PZ.toScreen(s.sx,s.sy);const d=Math.hypot(qx-x,qy-y);if(d<bd){bd=d;best=s}}sel=best;
   $("sel").innerHTML=best?`<b style="font-family:Sora;font-size:18px">Ship MMSI ${esc(best.id)}</b><div class="mut" style="font-size:14px">${esc(NAV[best.st]||"Status "+best.st)}</div><div style="display:flex;gap:20px;margin-top:8px"><div><span class="mut" style="font-size:13px">Speed</span><br><b>${(+best.sog).toFixed(1)} knots</b></div><div><span class="mut" style="font-size:13px">Course</span><br><b>${Math.round(best.cog)}°</b></div><div><span class="mut" style="font-size:13px">Position</span><br><b>${best.la.toFixed(2)}, ${best.lo.toFixed(2)}</b></div></div>`:`<span class="mut">Tap a ship to see what it is doing.</span>`});
 const cache=new Map();const F=(x,y)=>{const k=(x/12|0)+","+(y/12|0);if(!cache.has(k)){const [la,lo]=pr.inv(x,y);cache.set(k,field(la,lo))}return cache.get(k)};
-function frame(t){if(!W){requestAnimationFrame(frame);return}const dt=Math.min(.05,(t-last)/1000);last=t;const k=PZ.k,u=1/PZ.z;
+function frame(t){if(window.SKPORTAL){requestAnimationFrame(frame);return}if(!W){requestAnimationFrame(frame);return}const dt=Math.min(.05,(t-last)/1000);last=t;const k=PZ.k,u=1/PZ.z;
   if(P.length<N)for(let i=0;i<200;i++)P.push(spawn({}));
   ctx.setTransform(DP,0,0,DP,0,0);ctx.fillStyle=clear?"#08111f":"rgba(8,17,31,.13)";ctx.fillRect(0,0,W,H);
   ctx.setTransform(DP*k,0,0,DP*k,DP*PZ.tx,DP*PZ.ty);ctx.globalAlpha=clear?1:.2;ctx.lineWidth=1/k;SK.drawLand(ctx,pr,"#0f1622","#22304a");ctx.globalAlpha=1;clear=false;

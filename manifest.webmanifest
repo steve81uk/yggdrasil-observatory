@@ -4,7 +4,7 @@
   "description": "Live space weather, satellites, oceans, earthquakes, deep time, exoplanets, a question engine and an explorable world, from free open data.",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#05070d",
   "theme_color": "#05070d",
   "icons": [

@@ -46,3 +46,9 @@ Not used: the OpenSky Network, whose data licence forbids public redistribution.
 | Open-Meteo multi-model forecasts (Forecast Lab) | ECMWF IFS, NOAA GFS and DWD ICON runs via Open-Meteo, fetched in the visitor browser | CC BY 4.0, non-commercial use |
 | Reality Lab / Connections | original simulation, standard celestial mechanics | n/a |
 | Compare Worlds / Earth X-Ray | NASA Planetary Fact Sheet, USGS | public domain |
+
+## Globe and fonts
+
+[Earth day, night and cloud maps by Solar System Scope](https://www.solarsystemscope.com/textures/) are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original files are served locally as `data/earth-day.jpg` (8k_earth_daymap.jpg), `data/earth-night.jpg` (8k_earth_nightmap.jpg) and `data/clouds.jpg` (2k_earth_clouds.jpg). The browser combines and shades them for the viewing time. The cloud texture is illustrative. The dated VIIRS mosaic in Planet is a separate product.
+
+Inter and Sora are distributed via Fontsource under the SIL Open Font License 1.1. The copyright notices and licence texts are in `vendor/fonts/`.
