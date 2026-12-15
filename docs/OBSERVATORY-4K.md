@@ -35,7 +35,7 @@ python tests/render.py /tmp/yggdrasil-4k
 python tests/gallery.py /tmp/yggdrasil-4k /tmp/Yggdrasil-4K.zip
 ```
 
-Pass page names after the destination directory to render a subset. The renderer uses a 3840 × 2160 Chromium viewport. It blocks external requests for repeatable local capture. It saves a single viewport per page, so some longer pages have content below the capture. A forecast requiring Open-Meteo can show an offline message.
+Pass page names after the destination directory to render a subset. The renderer uses a 3840 × 2160 Chromium viewport. It blocks external requests for repeatable local capture. It saves a single viewport per page, so longer pages have content below the capture. The renderer also visits the ten World Tree chambers, selects the satellite chase camera and skips to the last frame of Genesis. For the gallery, extract the ZIP and open index.html. Use the arrow keys or swipe to move through 57 stills. Press F for fullscreen. A forecast requiring Open-Meteo can show an offline message.
 
 ## Further experiments
 

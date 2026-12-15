@@ -3,6 +3,7 @@
 python tests/render.py /tmp/observatory [planet.html ...]
 Set CHROMIUM_PATH to use a system browser. Only local files are requested.
 """
+import json
 import os
 import sys
 from pathlib import Path
@@ -17,6 +18,26 @@ GEOMETRY = """() => {
    stage:screen?[screen.clientWidth,screen.clientHeight]:null,
    canvases:[...document.querySelectorAll('canvas')].filter(c=>c.clientWidth).map(c=>[c.id,c.width,c.height]) };
 }"""
+
+
+def chambers(page, folder):
+    """Export the interactive instruments below the World Tree overview."""
+    folder.mkdir(exist_ok=True)
+    titles = page.locator(".tabs [data-tab]").evaluate_all(
+        "nodes=>nodes.map(b=>[b.dataset.tab,b.textContent])")
+    manifest = []
+    for key, title in titles:
+        page.evaluate("""key=>{
+          window.tab(key);
+          document.querySelector('.tgrp').scrollIntoView();
+        }""",key)
+        page.locator("#p-"+key).wait_for()
+        page.wait_for_timeout(450)
+        name = key + ".jpg"
+        page.screenshot(path=folder / name,quality=94)
+        manifest.append([name,title])
+        print("Chamber", title, flush=True)
+    (folder / "titles.json").write_text(json.dumps(manifest))
 
 
 def main(folder, files):
@@ -43,6 +64,11 @@ def main(folder, files):
                     page.evaluate("document.fonts.ready.then(()=>true)")
                     if name == "world.html":
                         page.evaluate("document.getElementById('ccok').click()")
+                    if name == "satview.html":
+                        # Include the horizon even when the station is over an unlit ocean.
+                        page.evaluate("""document.querySelector('[data-m="chase"]').click()""")
+                    if name == "genesis.html":
+                        page.click("#skip")
                     page.wait_for_timeout(1500)
                     if name == "index.html":
                         page.wait_for_function("window.hubReady === true")
@@ -55,6 +81,8 @@ def main(folder, files):
                         if info["stage"] != [WIDTH,HEIGHT]:
                             errors.append((name, "stage does not fill viewport"))
                     page.screenshot(path=folder / (Path(name).stem+".jpg"),quality=94, timeout=180000)
+                    if name == "tree.html":
+                        chambers(page,folder / "chambers")
                 except Exception as err:
                     print("Render error", name, err, flush=True)
                     errors.append((name,str(err)))

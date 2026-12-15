@@ -369,9 +369,13 @@ function bridgeDraw(){
   curve(S,m);
 }
 function curve(S,m){
-  const W=ccv.logicalWidth,H=ccv.logicalHeight,L=60,B=34,T=14,w=W-L-20,h=H-T-B,Y=v=>T+h-clamp(v/2,0,1)*h,X=s=>L+s*w;
+  const W=ccv.logicalWidth,H=ccv.logicalHeight,L=60,B=40,T=45,w=W-L-20,h=H-T-B,Y=v=>T+h-clamp(v/2,0,1)*h,X=s=>L+s*w;
   cX.clearRect(0,0,W,H);cX.fillStyle="#0a1220";cX.fillRect(0,0,W,H);cX.font="28px Inter,sans-serif";cX.fillStyle="#8b97ab";
-  for(const v of [0,1,2]){cX.fillText(v===2?"2+":v,16,Y(v)+6)}cX.fillText("pillars",L,H-8);cX.fillText("springs",L+w-70,H-8);cX.fillText("damage",16,T+4);
+  cX.textAlign="right";
+  for(const v of [0,1,2])cX.fillText(v===2?"2+":v,L-10,Y(v)+8);
+  cX.fillText("springs",L+w,H-8);
+  cX.textAlign="left";
+  cX.fillText("pillars",L,H-8);cX.fillText("Damage",L,29);
   cX.strokeStyle="#8b97ab";cX.setLineDash([8,6]);cX.beginPath();cX.moveTo(L,Y(1));cX.lineTo(L+w,Y(1));cX.stroke();cX.setLineDash([]);
   cX.fillStyle="#ff5d5d22";cX.fillRect(L,T,w,Y(1)-T);
   cX.strokeStyle="#5dffa8";cX.lineWidth=3;cX.beginPath();for(let i=0;i<=100;i++){const D=WS.bridge(S.M,S.d,i/100).D;const x=X(i/100),y=Y(D);i?cX.lineTo(x,y):cX.moveTo(x,y)}cX.stroke();
