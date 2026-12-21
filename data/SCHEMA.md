@@ -16,7 +16,7 @@ Every field below is always present. A field is `null` when its feed failed this
 |---|---|---|
 | `schema` | `"yggdrasil.space/1"` | bump on any breaking change |
 | `made` | int | unix time the data was collected |
-| `kp` | `{now, at, kind, forecast_max_24h, storm, storm_forecast}` | planetary Kp (0–9) for the latest period that has started, `kind` `observed` or `estimated` (NOAA's nowcast for the period in progress), the highest forecast in the next 24 h, NOAA G-scale for each |
+| `kp` | `{now, at, forecast_max_24h, storm, storm_forecast, nowcast, nowcast_at}` | last **observed** 3-hour planetary Kp (0–9); `nowcast` is NOAA's measured 1-minute estimated Kp (null if unavailable). NOAA's 'e' row for the period in progress is a forecast, so it is not used as now; the highest forecast in the next 24 h, NOAA G-scale for each |
 | `wind` | `{speed_kms, density_cc, at}` | solar wind at L1 |
 | `mag` | `{bt_nt, bz_nt, at}` | interplanetary magnetic field; Bz below about −5 nT opens the door to aurora |
 | `xray` | `{flux, class, at}` | GOES long-channel flux in W/m², and its flare class (`B1.9`, `M2.0`, …) |
@@ -39,7 +39,8 @@ Rows are arrays to keep the file small. These are relied on outside this repo (r
 
 | Path | Row |
 |---|---|
-| `space.kp` | `[time, kp, 'o' observed \| 'e' estimated (period in progress) \| 'p' predicted]` |
+| `space.kp` | `[time, kp, 'o' observed \| 'e' estimated (a forecast for the period in progress) \| 'p' predicted]` |
+| `space.kpnow` | `[time, estimated_kp]`, NOAA 1-minute estimated planetary Kp, last 6 h at 10-minute steps |
 | `space.wind` | `[time, speed_kms, density_cc]` |
 | `space.mag` | `[time, bt, bz_gsm, by_gsm]` |
 | `quakes` | `[mag, lat, lon, depth_km, time_ms, place, …]` |

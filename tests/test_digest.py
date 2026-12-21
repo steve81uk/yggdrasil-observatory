@@ -9,6 +9,7 @@ FEED = {
     "space": {
         "kp": [["2026-12-21T09:00", 2.0, "o"], ["2026-12-21T12:00", 4.0, "o"], ["2026-12-21T15:00", 5.33, "e"],
                ["2026-12-21T18:00", 6.0, "e"], ["2026-12-21T21:00", 4.0, "p"]],
+        "kpnow": [["2026-12-21T17:40", 4.33], ["2026-12-21T17:50", 4.67]],
         "wind": [["2026-12-21T17:35", 400.0, 2.0], ["2026-12-21T17:40", 612.4, 8.31]],
         "mag": [["2026-12-21T17:40", 12.0, -9.5, 1.0]],
         "ovation": {"obs": "x", "fc": "2026-12-21T18:56:00Z", "p": [[0, 50, 3], [0, 52, 40], [180, 70, 90]]},
@@ -24,9 +25,9 @@ class DigestTests(unittest.TestCase):
     def test_full_feed(self):
         s = digest.make_space(FEED)
         self.assertEqual(digest.check(s), [])
-        self.assertEqual(s["kp"]["now"], 5.33)            # the estimated period in progress, not a future one
-        self.assertEqual(s["kp"]["kind"], "estimated")
-        self.assertEqual(s["kp"]["storm"], "G1")
+        self.assertEqual(s["kp"]["now"], 4.0)             # last observed: the 'e' rows are a forecast
+        self.assertEqual((s["kp"]["nowcast"], s["kp"]["nowcast_at"]), (4.67, "2026-12-21T17:50"))
+        self.assertEqual(s["kp"]["storm"], "G0")              # Kp 4 is below storm level
         self.assertEqual(s["kp"]["forecast_max_24h"], 6.0)
         self.assertEqual(s["kp"]["storm_forecast"], "G2")
         self.assertEqual(s["wind"]["speed_kms"], 612.4)
