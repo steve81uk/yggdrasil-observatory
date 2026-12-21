@@ -10,6 +10,7 @@ android-app/www/
 android-app/assets/
 Yggdrasil.apk
 data/health.json
+data/space.json
 # secrets and local files: never commit
 .env
 .env.*

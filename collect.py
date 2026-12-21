@@ -373,6 +373,17 @@ def run():
         f.write("window.SKOLL_DATA=" + json.dumps(data, separators=(",", ":")) + ";\n")
     os.replace(tmp, OUT)
     print("  wrote", OUT, f"{os.path.getsize(OUT)//1024} KB")
+    # the small "now" digest for games, bots and lamps (yggdrasil.space/1, see data/SCHEMA.md)
+    import digest
+    space = digest.make_space(data)
+    problems = digest.check(space)
+    if problems:
+        print("  space.json problems:", "; ".join(problems))
+    space_out = os.path.join(HERE, "data", "space.json")
+    with open(space_out + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(space, f, separators=(",", ":"))
+    os.replace(space_out + ".tmp", space_out)
+    print("  wrote", space_out, f"{os.path.getsize(space_out)} bytes")
 
 if "--loop" in args:
     mins = arg("--loop", 10)
