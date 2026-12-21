@@ -7,8 +7,8 @@ import digest  # noqa: E402
 FEED = {
     "made": 1797875429, "loc": [51.4769, -0.0005],
     "space": {
-        "kp": [["2026-12-21T09:00", 2.0, "o"], ["2026-12-21T12:00", 5.33, "o"], ["2026-12-21T15:00", 6.0, "p"],
-               ["2026-12-21T18:00", 4.0, "p"]],
+        "kp": [["2026-12-21T09:00", 2.0, "o"], ["2026-12-21T12:00", 4.0, "o"], ["2026-12-21T15:00", 5.33, "e"],
+               ["2026-12-21T18:00", 6.0, "e"], ["2026-12-21T21:00", 4.0, "p"]],
         "wind": [["2026-12-21T17:35", 400.0, 2.0], ["2026-12-21T17:40", 612.4, 8.31]],
         "mag": [["2026-12-21T17:40", 12.0, -9.5, 1.0]],
         "ovation": {"obs": "x", "fc": "2026-12-21T18:56:00Z", "p": [[0, 50, 3], [0, 52, 40], [180, 70, 90]]},
@@ -24,7 +24,8 @@ class DigestTests(unittest.TestCase):
     def test_full_feed(self):
         s = digest.make_space(FEED)
         self.assertEqual(digest.check(s), [])
-        self.assertEqual(s["kp"]["now"], 5.33)            # last observed, not the forecast
+        self.assertEqual(s["kp"]["now"], 5.33)            # the estimated period in progress, not a future one
+        self.assertEqual(s["kp"]["kind"], "estimated")
         self.assertEqual(s["kp"]["storm"], "G1")
         self.assertEqual(s["kp"]["forecast_max_24h"], 6.0)
         self.assertEqual(s["kp"]["storm_forecast"], "G2")

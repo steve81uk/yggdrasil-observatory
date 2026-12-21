@@ -9,6 +9,7 @@ check(); any field whose feed is missing is null rather than absent, so readers 
 """
 import json
 import sys
+import time
 
 SCHEMA = "yggdrasil.space/1"
 LD_PER_AU = 149597870.7 / 384400   # lunar distances in one astronomical unit
@@ -36,12 +37,16 @@ def storm_scale(kp):
     return next(g for floor, g in STORM if kp >= floor)
 
 
-def kp_digest(rows):
-    observed = [r for r in rows if r[2] == "o"]
-    now = observed[-1] if observed else rows[0]
+def kp_digest(rows, made=None):
+    """NOAA flags each 3-hour Kp as 'o' observed, 'e' estimated (the period in progress, from live data)
+    or 'p' predicted. "Now" is the latest observed or estimated period that has started."""
+    started = time.strftime("%Y-%m-%dT%H:%M", time.gmtime(made)) if made else "9999"
+    known = [r for r in rows if r[2] in ("o", "e") and r[0] <= started]
+    now = known[-1] if known else rows[0]
     later = [r[1] for r in rows if r[0] > now[0]][:8]   # 3-hour steps: the next 24 hours
     peak = max(later) if later else None
-    return {"now": round(now[1], 2), "at": now[0], "forecast_max_24h": round(peak, 2) if peak is not None else None,
+    return {"now": round(now[1], 2), "at": now[0], "kind": {"o": "observed", "e": "estimated"}.get(now[2], "predicted"),
+            "forecast_max_24h": round(peak, 2) if peak is not None else None,
             "storm": storm_scale(now[1]), "storm_forecast": storm_scale(peak) if peak is not None else None}
 
 
@@ -59,7 +64,7 @@ def make_space(data):
     loc = data.get("loc", [51.4769, -0.0005])
     out = {"schema": SCHEMA, "made": data.get("made"),
            "source": "https://steve81uk.github.io/yggdrasil-observatory/data/feeds.js"}
-    out["kp"] = _try(lambda: kp_digest(space["kp"]))
+    out["kp"] = _try(lambda: kp_digest(space["kp"], data.get("made")))
     out["wind"] = _try(lambda: {"speed_kms": round(space["wind"][-1][1], 1), "density_cc": round(space["wind"][-1][2], 2),
                                 "at": space["wind"][-1][0]})
     out["mag"] = _try(lambda: {"bt_nt": round(space["mag"][-1][1], 2), "bz_nt": round(space["mag"][-1][2], 2),
