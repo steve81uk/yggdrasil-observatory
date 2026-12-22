@@ -111,6 +111,9 @@ def swpc():
         return out
     return {"ovation": {"obs": ov["Observation Time"], "fc": ov["Forecast Time"], "p": [c for c in ov["coordinates"] if c[2] > 0]},
             "kp": [[r["time_tag"][:16], r["kp"], r["observed"][0]] for r in kp],
+            # measured nowcast: NOAA's 1-minute estimated planetary Kp, last 6 hours at 10-minute steps
+            "kpnow": [[r["time_tag"][:16], r["estimated_kp"]] for r in get(B + "json/planetary_k_index_1m.json")
+                      if r["time_tag"][15] == "0"][-36:],
             "wind": series(get(B + "json/rtsw/rtsw_wind_1m.json"), ["proton_speed", "proton_density"]),
             "mag": series(get(B + "json/rtsw/rtsw_mag_1m.json"), ["bt", "bz_gsm", "by_gsm"])}
 
@@ -373,6 +376,17 @@ def run():
         f.write("window.SKOLL_DATA=" + json.dumps(data, separators=(",", ":")) + ";\n")
     os.replace(tmp, OUT)
     print("  wrote", OUT, f"{os.path.getsize(OUT)//1024} KB")
+    # the small "now" digest for games, bots and lamps (yggdrasil.space/1, see data/SCHEMA.md)
+    import digest
+    space = digest.make_space(data)
+    problems = digest.check(space)
+    if problems:
+        print("  space.json problems:", "; ".join(problems))
+    space_out = os.path.join(HERE, "data", "space.json")
+    with open(space_out + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(space, f, separators=(",", ":"))
+    os.replace(space_out + ".tmp", space_out)
+    print("  wrote", space_out, f"{os.path.getsize(space_out)} bytes")
 
 if "--loop" in args:
     mins = arg("--loop", 10)

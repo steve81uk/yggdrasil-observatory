@@ -37,6 +37,10 @@ jobs:
       - name: Collect live feeds (centred on Greenwich), with schema checks and retries
         id: collect
         run: python collect.py --lat 51.4769 --lon -0.0005
+      - name: Check data/space.json (the small digest games and bots read; see data/SCHEMA.md)
+        run: |
+          python tests/test_digest.py
+          python digest.py data/feeds.js > /dev/null
       - name: Show data health
         if: always()
         run: cat data/health.json || true

@@ -28,6 +28,8 @@ flowchart LR
   L[last published data.js] --> C
   C --> F[data/feeds.js<br/>one snapshot]
   C --> H[data/health.json]
+  C --> J[data/space.json<br/>1 KB digest]
+  J --> X((games, bots, lamps:<br/>neon-drifter, relicmix,<br/>chrono-quine))
   F --> S[20 static pages<br/>core.js shared nav, sound, sensors]
   S --> B((Browser / PWA / APK))
   H --> G{health gate in CI}
@@ -74,6 +76,8 @@ flowchart LR
 ## Use it
 
 Online: the GitHub Pages site refreshes its data every hour and can be installed as an app (Add to Home Screen on a phone, or the install icon in Chrome or Edge).
+
+Other projects: `data/space.json` is the current space weather in about 1 KB (Kp, wind, Bz, flare class, aurora odds, biggest quake, nearest asteroid), CORS-open; its shape is documented in [data/SCHEMA.md](data/SCHEMA.md) and checked in CI.
 
 Offline: download the repo, run `python collect.py` once, then double-click `index.html`.
 
